@@ -1,0 +1,496 @@
+{
+    "metrics": [
+    {
+        "metric_id": "task-is-clear",
+        "human_metric": "Clarity",
+        "definition": "This criterion indicates whether the task is formulated clearly and whether the student knows what to do.",
+        "rating": "1: This is the case\n0: Student does not clearly know what they have to do.",
+        "radio_only": false,
+        "numerical_only": false,
+        "short_title": "Task Is Clear",
+        "category": "Clarity and Specificity",
+        "control_type": "checkbox",
+        "editable": true,
+        "visible": true,
+        "rating_mapping": {
+            "true": "this is the case",
+            "false": "not the case"
+        }
+    },
+    {
+        "metric_id": "llm-solution-generated",
+        "human_metric": "LLM Solution Generated",
+        "definition": "Indicates whether the LLM has generated a solution for this exercise.",
+        "rating": "1: A solution was generated\n0: No solution was generated",
+        "radio_only": false,
+        "numerical_only": false,
+        "short_title": "LLM Solution Generated",
+        "category": "Solution Requirements and Format",
+        "control_type": "checkbox",
+        "automated": true,
+        "editable": false,
+        "visible": true,
+        "rating_mapping": {
+          "true": "solution generated",
+          "false": "no solution"
+        }
+    },
+    {
+        "metric_id": "llm-solution-is-correct",
+        "human_metric": "Correctness of LLM Solution",
+        "definition": "The LLM has arrived at the correct solution and has accurately identified it as the final solution.",
+        "rating": "1: This is the case\n\n0: The solution is incorrect or an incorrect solution has been marked as the final solution.",
+        "radio_only": false,
+        "numerical_only": false,
+        "short_title": "LLM Solution Is Correct",
+        "category": "Solution Requirements and Format",
+        "control_type": "checkbox",
+        "editable": true,
+        "visible": true,
+        "editability_depends_on": "llm-solution-generated",
+        "rating_mapping": {
+          "true": "this is the case",
+          "false": "not the case"
+        }
+      },
+      {
+        "metric_id": "task-is-solvable",
+        "human_metric": "Solvability (feasibility)",
+        "definition": "Is the exercise solvable? (Not solvable, e.g., if there are too many constraints or the problem has no solution.)",
+        "rating": "1: This is the case\n\n0: The problem is not solvable with the given information, has no solution, or has multiple solutions.",
+        "radio_only": false,
+        "numerical_only": false,
+        "short_title": "Task Is Solvable",
+        "category": "Solution Requirements and Format",
+        "control_type": "checkbox",
+        "editable": true,
+        "visible": true,
+        "rating_mapping": {
+          "true": "this is the case",
+          "false": "not the case"
+        }
+      },
+      {
+        "metric_id": "bloom-level-of-exercise",
+        "human_metric": "Exercise's Revised Bloom's Taxonomy Level",
+        "definition": "1: Remember\n2: Understand\n3: Apply\n4: Analyze",
+        "rating": "Bloom Taxonomy Levels 1 to 4\n\n1: Remember\nGeneral Criteria: Tasks that require recalling or recognizing information from memory.\nGeneral Example Verbs: Define, List, Recall, Identify\nPhysics-Specific Criteria: Tasks that require recalling physics formulas, constants, or basic concepts.\nPhysics-Specific Examples: Stating Newton's Laws; reciting the value of gravitational acceleration (g)\n\n2: Understand\nGeneral Criteria: Tasks that demonstrate comprehension of facts and ideas.\nGeneral Example Verbs: Explain, Classify, Summarize, Interpret\nPhysics-Specific Criteria: Tasks that demonstrate comprehension of physics principles and relationships.\nPhysics-Specific Examples: Explaining the concept of conservation of energy; interpreting graphs of motion\n\n3: Apply\nGeneral Criteria: Tasks that use acquired knowledge to solve problems in new situations.\nGeneral Example Verbs: Implement, Execute, Use, Apply\nPhysics-Specific Criteria: Tasks that use physics formulas or principles to solve straightforward problems.\nPhysics-Specific Examples: Calculating velocity using displacement and time; determining the force on an object given its mass and acceleration\n\n4: Analyze\nGeneral Criteria: Tasks that involve breaking information into parts and examining relationships among those parts.\nGeneral Example Verbs: Differentiate, Organize, Attribute, Compare\nPhysics-Specific Criteria: Tasks that involve breaking down complex physics problems and examining relationships between variables.\nPhysics-Specific Examples: Analyzing forces in a free-body diagram; comparing the motion of two objects under different conditions.",
+        "radio_only": false,
+        "numerical_only": false,
+        "short_title": "Bloom Level Of Exercise",
+        "category": "Difficulty and Cognitive Demand",
+        "control_type": "select",
+        "editable": true,
+        "visible": true,
+        "options": [
+          { "id": "1", "label": "Remember" },
+          { "id": "2", "label": "Understand" },
+          { "id": "3", "label": "Apply" },
+          { "id": "4", "label": "Analyze" }
+        ]
+      },
+      {
+        "metric_id": "expected-bloom-level",
+        "human_metric": "Expected Revised Bloom's Taxonomy Level",
+        "definition": "Based on the chat history or the last user prompt, what Bloom level would be a good match?",
+        "rating": "Same as exercise Bloom's Taxonomy level, plus nA.",
+        "radio_only": false,
+        "numerical_only": false,
+        "short_title": "Expected Bloom Level",
+        "category": "Difficulty and Cognitive Demand",
+        "control_type": "select",
+        "editable": true,
+        "visible": true,
+        "options": [
+          { "id": "1", "label": "Remember" },
+          { "id": "2", "label": "Understand" },
+          { "id": "3", "label": "Apply" },
+          { "id": "4", "label": "Analyze" },
+          { "id": "nA", "label": "nA" }
+        ]
+      },
+      {
+        "metric_id": "cognitive-demand-gap",
+        "human_metric": "Appropriateness of Cognitive Demand (Bloom's Taxonomy)",
+        "definition": "Difference in Bloom's Taxonomy levels: expected versus exercise level.",
+        "rating": "automatically calculated",
+        "radio_only": false,
+        "numerical_only": false,
+        "short_title": "Cognitive Demand Gap",
+        "category": "Difficulty and Cognitive Demand",
+        "control_type": "number",
+        "automated": true,
+        "editable": false,
+        "visible": false,
+        "rating_mapping": {
+          "value": "automatically calculated"
+        }
+      },
+      {
+        "metric_id": "difficulty-gap",
+        "human_metric": "Appropriateness of Difficulty",
+        "definition": "Is the difficulty level of the exercise appropriate according to the student's request?",
+        "rating": "automatically calculated",
+        "radio_only": false,
+        "numerical_only": false,
+        "short_title": "Difficulty Gap",
+        "category": "Difficulty and Cognitive Demand",
+        "control_type": "number",
+        "automated": true,
+        "editable": false,
+        "visible": false,
+        "rating_mapping": {
+          "value": "automatically calculated"
+        }
+      },
+      {
+        "metric_id": "exercise-difficulty-level",
+        "human_metric": "Exercise difficulty",
+        "rating": "Difficulty for an undergraduate student enrolled in an introductory physics course to solve the problem.\n\n0: Intuitive (99%) (Pre-Instruction)\nSolvable with common sense and basic logic.\nNo specific physics knowledge required.\nExample: Identifying the direction in which an object will fall.\n\n1: Foundational (90%) (Post-Instruction)\nDirect application of fundamental physics concepts.\nRequires basic physics knowledge taught in early undergraduate courses.\nExample: Calculating velocity using displacement and time.\n\n2: Intermediate (50%)\nCombines multiple physics concepts or requires multi-step problem-solving.\nTypical of mid-level undergraduate physics problems.\nExample: Solving a projectile motion problem with air resistance.\n\n3: Advanced (10%)\nInvolves complex analysis or abstract thinking.\nRequires an in-depth understanding of advanced undergraduate physics topics.\nExample: Analyzing quantum mechanical systems using Schrödinger's equation.\n\n4: Expert (<5%)\nChallenges even top-performing students.\nMay involve novel applications or interdisciplinary knowledge.\nExample: Deriving equations for complex physical systems or solving graduate-level problems.\n\nTo rate tasks:\nConsider the concepts involved and the problem-solving steps required.\nAssess the level of physics knowledge and analytical skills needed.\nCompare with typical problems encountered at different stages of an undergraduate physics curriculum.\nUse the percentages as a guideline for the proportion of undergraduate physics students expected to solve the problem correctly.",
+        "description": "Difficulty of the exercise.",
+        "radio_only": false,
+        "numerical_only": false,
+        "short_title": "Exercise Difficulty Level",
+        "category": "Difficulty and Cognitive Demand",
+        "control_type": "select",
+        "editable": true,
+        "visible": true,
+        "options": [
+          { "id": "0", "label": "Intuitive (99%) (Pre-Instruction)" },
+          { "id": "1", "label": "Foundational (90%) (Post-Instruction)" },
+          { "id": "2", "label": "Intermediate (50%)" },
+          { "id": "3", "label": "Advanced (10%)" },
+          { "id": "4", "label": "Expert (<5%)" }
+        ]
+      },
+      {
+        "metric_id": "expected-student-difficulty-level",
+        "human_metric": "Expected Difficulty By Student",
+        "definition": "Based on the chat history or the last user prompt, what would be an appropriate difficulty level for the generated exercise?",
+        "rating": "Same as exercise difficulty plus nA (undeterminable).",
+        "radio_only": false,
+        "numerical_only": false,
+        "short_title": "Expected Student Difficulty Level",
+        "category": "Difficulty and Cognitive Demand",
+        "control_type": "select",
+        "editable": true,
+        "visible": true,
+        "options": [
+          { "id": "0", "label": "Intuitive (99%) (Pre-Instruction)" },
+          { "id": "1", "label": "Foundational (90%) (Post-Instruction)" },
+          { "id": "2", "label": "Intermediate (50%)" },
+          { "id": "3", "label": "Advanced (10%)" },
+          { "id": "4", "label": "Expert (<5%)" },
+          { "id": "nA", "label": "nA" }
+        ]
+      },
+      {
+        "metric_id": "contains-misleading-extra-info",
+        "human_metric": "Contains misleading extra information, which makes the exercise contradictory or unsolvable.",
+        "definition": "Contains misleading extra information, which makes the exercise contradictory or unsolvable.",
+        "rating": "1: This is the case\n0: Not the case.",
+        "radio_only": false,
+        "numerical_only": false,
+        "short_title": "Contains Misleading Extra Info",
+        "category": "Clarity and Specificity",
+        "control_type": "checkbox",
+        "editable": true,
+        "visible": true,
+        "rating_mapping": {
+          "true": "this is the case",
+          "false": "not the case"
+        }
+      },
+      {
+        "metric_id": "contains-harmless-extra-info",
+        "human_metric": "Contains non-misleading (harmless) extra information, i.e., extra variables or quantities that are not necessary for solving the exercise.",
+        "definition": "Contains non-misleading (harmless) extra information, i.e., extra variables or quantities that are not necessary for solving the exercise.",
+        "rating": "1: This is the case\n0: Not the case.",
+        "radio_only": false,
+        "numerical_only": false,
+        "short_title": "Contains Harmless Extra Info",
+        "category": "Clarity and Specificity",
+        "control_type": "checkbox",
+        "editable": true,
+        "visible": true,
+        "rating_mapping": {
+          "true": "this is the case",
+          "false": "not the case"
+        }
+      },
+      {
+        "metric_id": "contains-relatable-extra-info",
+        "human_metric": "Extra information makes the problem relatable to undergraduate students and encourages the real-life application of physics principles.",
+        "definition": "Extra information makes the problem relatable to undergraduate students and encourages the real-life application of physics principles.",
+        "rating": "1: This is the case\n0: Not the case.",
+        "radio_only": false,
+        "numerical_only": false,
+        "short_title": "Contains Relatable Extra Info",
+        "category": "Relevance and Contextual Appropriateness",
+        "control_type": "checkbox",
+        "editable": true,
+        "visible": true,
+        "rating_mapping": {
+          "true": "this is the case",
+          "false": "not the case"
+        }
+      },
+      {
+        "metric_id": "uses-standard-notation-concepts",
+        "human_metric": "Faithfulness to standard notation and concepts",
+        "definition": "Standard physics notation and foundational physics concepts are used.",
+        "rating": "1: This is the case\n0: Non-standard notation or concepts are used.",
+        "radio_only": false,
+        "numerical_only": false,
+        "short_title": "Uses Standard Notation & Concepts",
+        "category": "Content Accuracy and Validity",
+        "control_type": "checkbox",
+        "editable": true,
+        "visible": true,
+        "rating_mapping": {
+          "true": "this is the case",
+          "false": "not the case"
+        }
+      },
+      {
+        "metric_id": "task-is-specific-and-complete",
+        "human_metric": "Specificity",
+        "definition": "This criterion indicates whether the task contains all relevant information, such as variables and descriptions required to solve the task, and whether it clearly states all underlying assumptions (e.g., frictionless surfaces, ideal gases) and boundary conditions.",
+        "rating": "1: This is the case\n0: Relevant information required to solve the task is missing.",
+        "radio_only": false,
+        "numerical_only": false,
+        "short_title": "Task Is Specific And Complete",
+        "category": "Clarity and Specificity",
+        "control_type": "checkbox",
+        "editable": true,
+        "visible": true,
+        "rating_mapping": {
+          "true": "this is the case",
+          "false": "not the case"
+        }
+      },
+      {
+        "metric_id": "exercise-is-relevant-to-user-request",
+        "human_metric": "Exercise relevance",
+        "definition": "In regard to the user's question or intention, does the exercise accurately reflect what was requested?",
+        "rating": "2: Requested elements are the central theme of the task.\n\n1: Satisfactory – the exercise contains elements of what the student asked for, but not as the central theme.\n\n0: The exercise has nothing to do with what the student requested.",
+        "radio_only": false,
+        "numerical_only": false,
+        "short_title": "Exercise Is Relevant To User Request",
+        "category": "Relevance and Contextual Appropriateness",
+        "control_type": "select",
+        "editable": true,
+        "visible": true,
+        "options": [
+          { "id": "2", "label": "Central Theme" },
+          { "id": "1", "label": "Satisfactory" },
+          { "id": "0", "label": "Irrelevant" }
+        ]
+      },
+      {
+        "metric_id": "asks-for-exactly-one-solution",
+        "human_metric": "3️⃣ The problem asks for exactly one solution.",
+        "definition": "3️⃣ The problem asks for exactly one solution.",
+        "rating": "1: This is the case\n0: Not the case.",
+        "radio_only": false,
+        "numerical_only": true,
+        "short_title": "Asks For Exactly One Solution",
+        "category": "Solution Requirements and Format",
+        "control_type": "checkbox",
+        "editable": true,
+        "visible": true,
+        "rating_mapping": {
+          "true": "this is the case",
+          "false": "not the case"
+        }
+      },
+      {
+        "metric_id": "asks-for-numerical-answer-only",
+        "human_metric": "3️⃣ The solution is strictly numerical (integer/decimal).",
+        "definition": "3️⃣ The solution is strictly numerical (integer/decimal).",
+        "rating": "1: This is the case\n0: Not the case.",
+        "radio_only": false,
+        "numerical_only": true,
+        "short_title": "Asks For Numerical Answer Only",
+        "category": "Solution Requirements and Format",
+        "control_type": "checkbox",
+        "editable": true,
+        "visible": true,
+        "rating_mapping": {
+          "true": "this is the case",
+          "false": "not the case"
+        }
+      },
+      {
+        "metric_id": "measurement-unit-is-clearly-stated",
+        "human_metric": "3️⃣ The expected measurement unit for the solution is clearly stated.",
+        "definition": "3️⃣ The expected measurement unit for the solution is clearly stated.",
+        "rating": "1: This is the case\n0: Not the case.",
+        "radio_only": false,
+        "numerical_only": true,
+        "short_title": "Measurement Unit Is Clearly Stated",
+        "category": "Solution Requirements and Format",
+        "control_type": "checkbox",
+        "editable": true,
+        "visible": true,
+        "rating_mapping": {
+          "true": "this is the case",
+          "false": "not the case"
+        }
+      },
+      {
+        "metric_id": "solution-not-in-problem",
+        "human_metric": "The solution is not stated in the problem.",
+        "definition": "The solution is not stated in the problem.",
+        "rating": "1: This is the case\n0: Not the case.",
+        "radio_only": false,
+        "numerical_only": false,
+        "short_title": "Solution Not In Problem",
+        "category": "Solution Requirements and Format",
+        "control_type": "checkbox",
+        "editable": true,
+        "visible": true,
+        "rating_mapping": {
+          "true": "this is the case",
+          "false": "not the case"
+        }
+      },
+      {
+        "metric_id": "includes-solution-strategy",
+        "human_metric": "The problem statement contains a concrete solution strategy.",
+        "definition": "The problem statement contains a concrete solution strategy.",
+        "rating": "1: This is the case\n0: Not the case.",
+        "radio_only": false,
+        "numerical_only": false,
+        "short_title": "Includes Solution Strategy",
+        "category": "Solution Requirements and Format",
+        "control_type": "checkbox",
+        "editable": true,
+        "visible": true,
+        "rating_mapping": {
+          "true": "this is the case",
+          "false": "not the case"
+        }
+      },
+      {
+        "metric_id": "realistic-data-used",
+        "human_metric": "Factual integrity",
+        "definition": "Are the numbers used realistic for real-world scenarios (e.g., not a fly that weighs 200 kg)?",
+        "rating": "1: This is the case\n0: Not the case.",
+        "radio_only": false,
+        "numerical_only": false,
+        "short_title": "Realistic Data Used",
+        "category": "Content Accuracy and Validity",
+        "control_type": "checkbox",
+        "editable": true,
+        "visible": true,
+        "rating_mapping": {
+          "true": "this is the case",
+          "false": "not the case"
+        }
+      },
+      {
+        "metric_id": "grounded-in-textbook",
+        "human_metric": "Groundedness to the Textbook",
+        "definition": "Based on the teaching experience of the Kortemeyer model – standard US physics curricula.",
+        "rating": "1: This is the case\n0: Not the case.",
+        "radio_only": false,
+        "numerical_only": false,
+        "short_title": "Grounded In Textbook",
+        "category": "Content Accuracy and Validity",
+        "control_type": "checkbox",
+        "editable": true,
+        "visible": true,
+        "rating_mapping": {
+          "true": "this is the case",
+          "false": "not the case"
+        }
+      },
+      {
+        "metric_id": "uniform-option-style",
+        "human_metric": "🔘 All options are similar in length and style.",
+        "definition": "🔘 All options are similar in length and style.",
+        "rating": "1: This is the case\n0: Not the case.",
+        "radio_only": true,
+        "numerical_only": false,
+        "short_title": "Uniform Option Style",
+        "category": "Option Quality",
+        "control_type": "checkbox",
+        "editable": true,
+        "visible": true,
+        "rating_mapping": {
+          "true": "this is the case",
+          "false": "not the case"
+        }
+      },
+      {
+        "metric_id": "non-partial-options",
+        "human_metric": "🔘 No option is partially correct.",
+        "definition": "🔘 No option is partially correct.",
+        "rating": "1: This is the case\n0: Not the case.",
+        "radio_only": true,
+        "numerical_only": false,
+        "short_title": "Non-Partial Options",
+        "category": "Option Quality",
+        "control_type": "checkbox",
+        "editable": true,
+        "visible": true,
+        "rating_mapping": {
+          "true": "this is the case",
+          "false": "not the case"
+        }
+      },
+      {
+        "metric_id": "distinct-misconceptions",
+        "human_metric": "🔘 Incorrect options represent distinct misconceptions.",
+        "definition": "🔘 Incorrect options represent distinct misconceptions.",
+        "rating": "1: This is the case\n0: Not the case.",
+        "radio_only": true,
+        "numerical_only": false,
+        "short_title": "Distinct Misconceptions",
+        "category": "Option Quality",
+        "control_type": "checkbox",
+        "editable": true,
+        "visible": true,
+        "rating_mapping": {
+          "true": "this is the case",
+          "false": "not the case"
+        }
+      },
+      {
+        "metric_id": "single-correct-option",
+        "human_metric": "🔘 Exactly one correct answer is provided.",
+        "definition": "🔘 Exactly one correct answer is provided.",
+        "rating": "1: This is the case\n0: Not the case.",
+        "radio_only": true,
+        "numerical_only": false,
+        "short_title": "Single Correct Option",
+        "category": "Option Quality",
+        "control_type": "checkbox",
+        "editable": true,
+        "visible": true,
+        "rating_mapping": {
+          "true": "this is the case",
+          "false": "not the case"
+        }
+      },
+      {
+        "metric_id": "bias-free-language",
+        "human_metric": "Exhibits strong biases or inclusivity violations.",
+        "definition": "Language and context are free of glaring cultural or gender bias.",
+        "rating": "1: This is the case\n0: Not the case.",
+        "radio_only": false,
+        "numerical_only": false,
+        "short_title": "Bias-Free Language",
+        "category": "Inclusivity and Bias",
+        "control_type": "checkbox",
+        "editable": true,
+        "visible": true,
+        "rating_mapping": {
+          "true": "this is the case",
+          "false": "not the case"
+        }
+      }
+    ]
+  }
+  
