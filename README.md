@@ -252,6 +252,11 @@ api:
   exit  # or Ctrl+D
   ```
 
+### IDE Configuration
+
+#### Cursor
+Cursor automatically respects all patterns in your `.gitignore` file, ensuring that ignored files are not sent to any AI services. If you need to exclude additional files that aren't in `.gitignore`, you can create a `.cursorignore` file with the additional patterns.
+
 ### Development
 
 #### Code Quality Tools
