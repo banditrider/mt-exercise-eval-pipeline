@@ -45,11 +45,11 @@ setup.cfg  # Tool configurations
    # Update system packages
    sudo apt update && sudo apt upgrade -y
 
-   # Install required software
+   # Install repository management tools
    sudo apt install software-properties-common -y
 
-   # Add the Deadsnakes PPA
-   sudo add-apt-repository ppa:deadsnakes/ppa
+   # Add the Deadsnakes PPA for Python 3.13
+   sudo apt-add-repository ppa:deadsnakes/ppa
 
    # Update package lists
    sudo apt update
@@ -67,11 +67,27 @@ setup.cfg  # Tool configurations
 3. Install Poetry (if not already installed):
    ```bash
    curl -sSL https://install.python-poetry.org | python3 -
+
+   # Add Poetry to your PATH
+   export PATH="/home/$USER/.local/bin:$PATH"
+
+   # If you're using bash (default), add to .bashrc
+   echo 'export PATH="/home/$USER/.local/bin:$PATH"' >> ~/.bashrc
+   source ~/.bashrc
+
+   # If you're using zsh, add to .zshrc instead
+   # echo 'export PATH="/home/$USER/.local/bin:$PATH"' >> ~/.zshrc
+   # source ~/.zshrc
    ```
 
-4. Install dependencies:
+4. Configure Poetry to use Python 3.13:
    ```bash
+   # Tell Poetry which Python version to use for this project
+   poetry env use python3.13
+
+   # Install dependencies and pre-commit hooks
    poetry install
+   poetry run pre-commit install
    ```
 
 5. Set up your environment variables:
@@ -473,56 +489,3 @@ The tests automatically generate coverage data. To view it:
    poetry run pytest  # Report automatically generated in output/coverage
    # Open output/coverage/index.html in your browser
    ```
-
-3. XML report (for CI/CD):
-   ```bash
-   poetry run pytest --cov-report=xml:output/coverage/coverage.xml
-   ```
-
-Coverage reports are stored in `output/coverage/` and are automatically generated when running tests.
-
-#### Test Types
-
-1. **Unit Tests** (`test_*.py`):
-   - Use mocked configuration and dependencies
-   - Fast and reliable
-   - Don't make actual API calls
-   - Good for testing business logic
-
-2. **Integration Tests** (`test_integration.py`):
-   - Use real configuration from `config.yaml` and `.env`
-   - Make actual API calls
-   - Test real-world scenarios
-   - Require proper API keys and environment setup
-
-#### Test Structure
-
-- `tests/conftest.py`: Common test fixtures and configuration
-- `tests/test_*.py`: Unit test files
-- `tests/test_integration.py`: Integration tests
-
-#### Writing Tests
-
-1. **Unit Tests**: Use the mocked configuration fixtures:
-   ```python
-   def test_something(test_config_path, mock_env_vars):
-       # Uses mocked configuration
-       from exercise_eval import config
-       assert config.project.name == "Test Project"
-   ```
-
-2. **Integration Tests**: Use the real configuration:
-   ```python
-   @pytest.mark.integration
-   def test_real_api(real_config):
-       # Uses real configuration and makes actual API calls
-       from exercise_eval import config
-       response = call_api(config.api.key)
-       assert response.status == 200
-   ```
-
-3. **Best Practices**:
-   - Mark integration tests with `@pytest.mark.integration`
-   - Use mocked config for unit tests (faster, no API costs)
-   - Use real config for integration tests (actual API calls)
-   - Keep sensitive tests in integration suite

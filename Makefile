@@ -1,6 +1,7 @@
 .PHONY: install format lint test coverage clean
 
 install:
+	poetry env use python3.13
 	poetry install
 
 format:
