@@ -5,16 +5,46 @@ project:
 
 # Model configurations
 models:
-  default:
-    temperature: 0.7
-    max_tokens: 2000
-    model: "gpt-4"
+  by_use_case:
+    default:
+      temperature: 0.7
+      max_tokens: 2000
+      model: "gpt-4"
+
+  available_models: # keys: model names
+    gpt-4o:
+      deployment_name: "Ethel_4o"
+      api_version: "2024-11-20"
+    dall-e-3:
+      deployment_name: "Ethel_Dall_E"
+      api_version: "3.0"
+    o1:
+      deployment_name: "Ethel_o1"
+      api_version: "2024-12-17"
+    o1-mini:
+      deployment_name: "Ethel_o1_mini"
+      api_version: "2024-09-12"
+    o3-mini:
+      deployment_name: "Ethel_o3_mini"
+      api_version: "2025-01-31"
+    text-embedding-3-large:
+      deployment_name: "EthelEmb3large"
+      api_version: "1"
+    o1-preview:
+      deployment_name: "EthelReasoning"
+      api_version: "2024-09-12"
+    text-embedding-ada-002:
+      deployment_name: "EthelTestEmb"
+      api_version: "2"
+    gpt-4:
+      deployment_name: "EthelTurbo"
+      api_version: "turbo-2024-04-09"
 
 # API settings
-api:
-  base_url: "https://api.openai.com/v1"
-  timeout: 30
-  key: ${OPENAI_API_KEY}  # Will be loaded from .env
+azure_openai_api:
+  base_url: ${AZURE_OPENAI_ENDPOINT}
+  key: ${AZURE_OPENAI_API_KEY}  # Will be loaded from .env
+  timeout: 60
 
 # Output settings
 output:
@@ -23,5 +53,13 @@ output:
 
 # Logging configuration
 logging:
-  level: "INFO"
-  file: "logs/app.log"
+  console:
+    level: "INFO"  # Options: DEBUG, INFO, WARNING, ERROR, CRITICAL
+    format: "%(asctime)s - %(levelname)s - %(message)s"
+  file:
+    level: "DEBUG"  # Typically more detailed than console
+    path: "app.log"  # Relative to logs directory
+    format: "%(asctime)s - %(name)s - %(levelname)s - %(filename)s:%(lineno)d - %(message)s"
+    max_size_mb: 10
+    backup_count: 5  # Number of backup files to keep
+    encoding: "utf-8"

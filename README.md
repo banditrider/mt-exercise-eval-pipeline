@@ -259,6 +259,91 @@ Cursor automatically respects all patterns in your `.gitignore` file, ensuring t
 
 ### Development
 
+#### Logging
+
+The project uses a comprehensive logging system that writes to both console and file:
+
+1. **Basic Usage**:
+   ```python
+   from exercise_eval.utils.logging import get_logger
+
+   # Get a logger for your module (recommended)
+   logger = get_logger(__name__)  # Automatically includes module context
+
+   # Alternative: Get the root package logger
+   root_logger = get_logger()  # For general application-level logging
+
+   # Use different log levels
+   logger.debug("Detailed debug information")
+   logger.info("General information")
+   logger.warning("Warning message")
+   logger.error("Error message")
+   logger.critical("Critical error")
+   ```
+
+2. **Configuration** (in `config.yaml`):
+   ```yaml
+   logging:
+     console:
+       level: "INFO"  # Options: DEBUG, INFO, WARNING, ERROR, CRITICAL
+       format: "%(asctime)s - %(levelname)s - %(name)s - %(funcName)s - %(message)s"
+     file:
+       level: "DEBUG"  # Typically more detailed than console
+       path: "app.log"  # Relative to logs directory
+       format: "%(asctime)s - %(name)s - %(levelname)s - %(filename)s:%(lineno)d - %(funcName)s - %(message)s"
+       max_size_mb: 10
+       backup_count: 5  # Number of backup files to keep
+       encoding: "utf-8"
+   ```
+
+3. **Features**:
+   - Automatic initialization on package import
+   - Console output for immediate feedback (default: INFO level)
+   - File logging for debugging and auditing (default: DEBUG level)
+   - Automatic log rotation (10MB per file, 5 backup files)
+   - Different formats for console (concise) and file (detailed)
+   - Module-level logging with source file, line numbers, and function names
+   - Automatic log directory creation
+   - Proper namespace hierarchy under "exercise_eval"
+
+4. **Log Files**:
+   - Location: `logs/app.log`
+   - Rotated files: `app.log.1`, `app.log.2`, etc.
+   - Debug level and above logged to file
+   - Detailed format including:
+     - Timestamp
+     - Module name
+     - Log level
+     - Source file and line number
+     - Function name
+     - Message
+
+5. **Best Practices**:
+   - Always use `get_logger(__name__)` in modules for proper context
+   - Use appropriate log levels:
+     - DEBUG: Detailed information for debugging
+     - INFO: General operational messages
+     - WARNING: Something unexpected but handled
+     - ERROR: More serious problems
+     - CRITICAL: Program may not function correctly
+   - Configure console level based on environment (PROD: WARNING+, DEV: INFO+)
+   - Keep file logging at DEBUG for troubleshooting
+   - Use f-strings or %-formatting for complex messages:
+     ```python
+     # Good: Efficient string formatting
+     logger.debug("Processing item %d: %s", item_id, item_name)
+     logger.info(f"User {username} logged in from {ip_address}")
+
+     # Bad: String concatenation
+     logger.debug("Processing item " + str(item_id) + ": " + item_name)
+     ```
+
+6. **Testing**:
+   - Logs are automatically cleared between tests
+   - Test output is captured and displayed on failure
+   - Coverage tracking includes logging code
+   - Log rotation is tested with large messages
+
 #### Code Quality Tools
 
 The project uses several tools to maintain code quality:

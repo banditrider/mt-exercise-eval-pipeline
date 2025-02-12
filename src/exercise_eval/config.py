@@ -2,12 +2,12 @@
 
 import os
 from pathlib import Path
-from typing import Any, Dict, Union
+from typing import Any, Dict
 
 import yaml
 from dotenv import load_dotenv
 
-from exercise_eval import get_project_root
+from exercise_eval.utils.paths import get_project_root
 
 
 class DotDict:
