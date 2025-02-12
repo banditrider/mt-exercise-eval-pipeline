@@ -1,0 +1,45 @@
+repos:
+-   repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.5.0
+    hooks:
+    -   id: trailing-whitespace
+        exclude: ^(data/|output/|logs/)
+    -   id: end-of-file-fixer
+        exclude: ^(data/|output/|logs/)
+    -   id: check-yaml
+        exclude: ^(data/|output/)
+    -   id: check-added-large-files
+        args: ['--maxkb=1024']  # Allow files up to 1MB
+    -   id: check-toml
+    -   id: debug-statements
+        exclude: ^tests/
+
+-   repo: https://github.com/psf/black
+    rev: 24.2.0
+    hooks:
+    -   id: black
+        language_version: python3.13
+        exclude: ^(data/|output/|logs/|\.eggs/|\.git/|\.hg/|\.mypy_cache/|\.tox/|\.venv/|_build/|buck-out/|build/|dist/)
+
+-   repo: https://github.com/pycqa/isort
+    rev: 5.13.2
+    hooks:
+    -   id: isort
+        name: isort (python)
+        args: ["--profile", "black", "--filter-files"]
+        exclude: ^(data/|output/|logs/|\.eggs/|\.git/|\.hg/|\.mypy_cache/|\.tox/|\.venv/|_build/|buck-out/|build/|dist/)
+
+-   repo: https://github.com/pycqa/flake8
+    rev: 7.0.0
+    hooks:
+    -   id: flake8
+        args: ["--config=setup.cfg"]
+        exclude: ^(data/|output/|logs/|\.eggs/|\.git/|\.hg/|\.mypy_cache/|\.tox/|\.venv/|_build/|buck-out/|build/|dist/)
+        additional_dependencies: ['flake8-bugbear']  # Add some useful extra checks
+
+-   repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.8.0
+    hooks:
+    -   id: mypy
+        additional_dependencies: [types-PyYAML]
+        exclude: ^(tests/|data/|output/|logs/|setup\.py$)

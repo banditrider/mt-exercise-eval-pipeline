@@ -1,0 +1,27 @@
+# General project settings
+project:
+  name: "Exercise Evaluation Framework"
+  version: "0.1.0"
+
+# Model configurations
+models:
+  default:
+    temperature: 0.7
+    max_tokens: 2000
+    model: "gpt-4"
+
+# API settings
+api:
+  base_url: "https://api.openai.com/v1"
+  timeout: 30
+  key: ${OPENAI_API_KEY}  # Will be loaded from .env
+
+# Output settings
+output:
+  base_dir: "output"
+  file_format: "json"
+
+# Logging configuration
+logging:
+  level: "INFO"
+  file: "logs/app.log"

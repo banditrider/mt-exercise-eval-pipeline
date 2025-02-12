@@ -2,14 +2,79 @@
 name = "exercise-eval"
 version = "0.0.0"
 description = "LLM Evaluation Framework"
-authors = ["Your Name <geislert@ethz.ch>"]
+authors = ["Tobias Geisler <geislert@ethz.ch>"]
+license = "MIT"
 readme = "README.md"
-package-mode = false
+repository = "https://gitlab.ethz.ch/geislert/mt-exercise-eval-pipeline"
+packages = [{include = "exercise_eval", from = "src"}]
 
 [tool.poetry.dependencies]
 python = "^3.13"
 python-dotenv = "^1.0.0"
+PyYAML = "^6.0.1"
+pydantic = "^2.6.1"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.0.0"
+pytest-cov = "^4.1.0"
+pytest-mock = "^3.12.0"
+black = "^24.2.0"
+isort = "^5.13.2"
+flake8 = "^7.0.0"
+mypy = "^1.8.0"
+pre-commit = "^4.1.0"
 
 [build-system]
 requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api" 
+build-backend = "poetry.core.masonry.api"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
+addopts = "-v --cov=exercise_eval --cov-report=term-missing --cov-report=html:output/coverage"
+markers = [
+    "integration: marks tests that use real configuration and make API calls"
+]
+# By default, skip integration tests unless explicitly requested
+norecursedirs = ["env", "venv"]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.black]
+line-length = 100
+target-version = ["py312"]
+include = '\.pyi?$'
+extend-exclude = '''
+# Exclude these files/folders
+/(
+    \.git
+  | \.mypy_cache
+  | build
+  | dist
+)/
+'''
+
+[tool.isort]
+profile = "black"
+line_length = 100
+multi_line_output = 3
+include_trailing_comma = true
+skip_gitignore = true
+filter_files = true
+# Don't be too strict about imports
+combine_as_imports = true
+ignore_whitespace = true
+force_sort_within_sections = false
+skip = [".git", "__pycache__", "*.pyc", "*.egg-info", ".eggs"]
+
+[tool.mypy]
+python_version = "3.13"
+warn_return_any = false  # Don't warn about returning Any
+ignore_missing_imports = true  # Don't complain about missing stubs
+disallow_untyped_defs = false  # Allow functions without type hints during development
+check_untyped_defs = true
+exclude = [
+    'tests/',  # Don't be too strict with test files
+    'setup.py',
+]
+follow_imports = "silent"
+show_error_codes = true  # Helpful for debugging
