@@ -1,0 +1,18 @@
+---
+description: Rules for updating Python files
+globs: **/*.py
+---
+## General Instructions
+
+- **Dependency & Module Management:**
+  - Use Poetry for dependencies, scripts, and adding new modules (`poetry install`).
+
+- **Logging & Configuration:**
+  - Use the custom logger at [logger.py](mdc:src/utils/logger.py).
+  - Use the configuration from [config.py](mdc:src/config.py) with data in [config.yaml](mdc:config/config.yaml); add new configurations if necessary.
+
+- **Development Practices:**
+  - Research the latest software versions online before making statements (knowledge may be outdated).
+  - Understand existing functionality in the workspace before starting to code.
+  - When possible, integrate existing Python modules rather than writing new code unless impractical.
+  - Advise on and implement Python best practices.

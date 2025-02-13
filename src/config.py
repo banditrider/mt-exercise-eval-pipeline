@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 
 from src.utils.dot_dict import DotDict
 from src.utils.logger import get_logger
-from src.utils.paths import get_project_root
+from src.utils.paths import get_config_path
 
 # Get module logger
 logger = get_logger(__name__)
@@ -22,7 +22,7 @@ def _load_config() -> DotDict:
     logger.debug("Environment variables loaded")
 
     # Load YAML configuration
-    config_path = get_project_root() / "config" / "config.yaml"
+    config_path = get_config_path()
     logger.debug(f"Loading configuration from {config_path}")
     with open(config_path, "r", encoding="utf-8") as config_file:
         config_dict = yaml.safe_load(config_file)

@@ -1,12 +1,11 @@
 ---
-model: gpt-4o
-input:
-  schema:
-    exercise: string
-    solution: string
-output:
+model: gpt-4o-mini
+input_schema:
+  exercise: string
+  solution: string
+output_schema:
   format: json
-  schema:
+  field_definitions:
     score: number, overall score out of 10
     feedback: string, brief constructive feedback explaining the score
     errors?: string[], list of specific errors found in the solution

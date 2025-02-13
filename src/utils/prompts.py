@@ -4,15 +4,209 @@ import glob
 import os
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Type, TypeVar, Union, cast
 
 import yaml
-from pydantic import BaseModel, Field, ValidationInfo, field_validator
+from pydantic import (
+    BaseModel,
+    Field,
+    ValidationError,
+    ValidationInfo,
+    create_model,
+    field_validator,
+)
 
 from src.utils.logger import get_logger
 from src.utils.paths import get_prompts_dir
 
 logger = get_logger(__name__)
+
+
+class SchemaFieldDefinition(BaseModel):
+    """Definition of a schema field."""
+
+    field_type: str
+    required: bool = True
+    description: Optional[str] = None
+
+
+class BaseSchemaDefinition(BaseModel):
+    """Base class for schema definitions."""
+
+    field_definitions: Dict[str, SchemaFieldDefinition] = Field(default_factory=dict)
+
+    @classmethod
+    def from_yaml_schema(cls, schema_dict: Dict[str, str]) -> "BaseSchemaDefinition":
+        """Create schema definition from YAML schema dictionary."""
+        fields = {}
+        for field_name, type_desc in schema_dict.items():
+            # Handle optional fields
+            required = not field_name.endswith("?")
+            clean_name = field_name.rstrip("?")
+
+            # Split type and description
+            parts = type_desc.split(",", 1)
+            field_type = parts[0].strip()
+            description = parts[1].strip() if len(parts) > 1 else None
+
+            fields[clean_name] = SchemaFieldDefinition(
+                field_type=field_type, required=required, description=description
+            )
+        return cls(field_definitions=fields)
+
+
+class InputSchemaDefinition(BaseSchemaDefinition):
+    """Input schema that enforces flat structure."""
+
+    @field_validator("field_definitions")
+    def validate_flat_structure(
+        cls, v: Dict[str, SchemaFieldDefinition]
+    ) -> Dict[str, SchemaFieldDefinition]:
+        for field_name, field in v.items():
+            if "." in field_name or "." in field.field_type or "object" in field.field_type:
+                raise ValueError("Input schema must be flat - nested structures not allowed")
+        return v
+
+
+class OutputSchemaDefinition(BaseModel):
+    """Output schema that allows nested structures for JSON format."""
+
+    format: str
+    field_definitions: Optional[Dict[str, SchemaFieldDefinition]] = None
+
+    @field_validator("field_definitions")
+    def validate_json_schema(
+        cls, v: Optional[Dict[str, SchemaFieldDefinition]], info: ValidationInfo
+    ) -> Optional[Dict[str, SchemaFieldDefinition]]:
+        if not v or info.data.get("format") != "json":
+            return v
+        return v
+
+
+def _convert_type(type_str: str) -> Type[Any]:
+    """Convert schema type string to Python type."""
+    type_mapping: Dict[str, Type[Any]] = {
+        "string": str,
+        "number": float,
+        "integer": int,
+        "boolean": bool,
+        "object": dict,
+    }
+
+    if type_str.endswith("[]"):
+        item_type = type_mapping.get(type_str[:-2], str)
+        return List[item_type]  # type: ignore
+    return type_mapping.get(type_str, Any)  # type: ignore
+
+
+def create_schema_model(
+    schema: Dict[str, SchemaFieldDefinition], name: str = "DynamicSchema"
+) -> Type[BaseModel]:
+    """Creates a Pydantic model from schema definition.
+
+    Handles both flat and nested structures. For field names should use dot notation
+    (e.g., "user.name" creates a nested model with a "name" field under "user").
+    """
+    # First pass: collect all nested structures
+    nested_models: Dict[str, Dict[str, Any]] = {}
+    flat_fields: Dict[str, Any] = {}
+
+    for field_name, field_spec in schema.items():
+        if "." in field_name:
+            # Handle nested field
+            parts = field_name.split(".")
+            current_dict = nested_models
+
+            # Build up the nested structure
+            for part in parts[:-1]:
+                if part not in current_dict:
+                    current_dict[part] = {}
+                current_dict = current_dict[part]
+
+            # Add the final field
+            field_type = _convert_type(field_spec.field_type)
+            if not field_spec.required:
+                field_type = Optional[field_type]
+                current_dict[parts[-1]] = (
+                    field_type,
+                    Field(description=field_spec.description, default=None, exclude=True),
+                )
+            else:
+                current_dict[parts[-1]] = (field_type, Field(description=field_spec.description))
+        else:
+            # Handle flat field
+            field_type = _convert_type(field_spec.field_type)
+            if not field_spec.required:
+                field_type = Optional[field_type]
+                flat_fields[field_name] = (
+                    field_type,
+                    Field(description=field_spec.description, default=None, exclude=True),
+                )
+            else:
+                flat_fields[field_name] = (field_type, Field(description=field_spec.description))
+
+    # Second pass: create nested models bottom-up
+    def create_nested_models(prefix: str, struct: Dict[str, Any]) -> Dict[str, Any]:
+        """Recursively create nested models."""
+        fields = {}
+        for key, value in struct.items():
+            if isinstance(value, dict):
+                # This is a nested structure, create a model for it
+                nested_name = f"{prefix}{key.title()}Model"
+                nested_fields = create_nested_models(f"{prefix}{key.title()}", value)
+                nested_model = create_model(nested_name, **nested_fields)
+                fields[key] = (nested_model, Field())
+            else:
+                # This is a field specification
+                fields[key] = value
+        return fields
+
+    # Create all nested models and combine with flat fields
+    all_fields = flat_fields.copy()
+    for key, struct in nested_models.items():
+        nested_name = f"{name}{key.title()}Model"
+        nested_fields = create_nested_models(f"{name}{key.title()}", struct)
+        nested_model = create_model(nested_name, **nested_fields)
+        all_fields[key] = (nested_model, Field())
+
+    # Create and return the final model
+    model = create_model(name, **all_fields)
+
+    # Add model config
+    model.model_config = {
+        "extra": "forbid",
+        "validate_assignment": True,
+        "validate_default": True,
+        "populate_by_name": True,
+        "use_enum_values": True,
+        "validate_all": True,
+        "from_attributes": True,
+        "strict": True,
+        "exclude_unset": True,
+        "exclude_defaults": True,
+        "exclude_none": True,
+    }
+
+    # Add custom constructor
+    def model_construct(*args: Any, **kwargs: Any) -> Any:
+        # Check for missing required fields
+        required_fields = {name for name, field in schema.items() if field.required}
+        missing_fields = required_fields - set(kwargs.keys())
+        if missing_fields:
+            errors = []
+            for field in missing_fields:
+                errors.append(
+                    {"type": "missing", "loc": (field,), "msg": "Field required", "input": kwargs}
+                )
+            raise ValidationError.from_exception_data("ValidationError", errors)
+
+        # Remove None values from kwargs
+        kwargs = {k: v for k, v in kwargs.items() if v is not None}
+        return super(model, model).model_construct(*args, **kwargs)
+
+    model.model_construct = classmethod(model_construct)
+
+    return model
 
 
 class PromptParameters(BaseModel):
@@ -22,79 +216,12 @@ class PromptParameters(BaseModel):
     temperature: Optional[float] = None
 
 
-class InputSchema(BaseModel):
-    """Model for input schema specification."""
-
-    schema: Dict[str, str]
-
-
-class OutputSchema(BaseModel):
-    """Model for output schema specification."""
-
-    format: str
-    schema: Optional[Dict[str, str]] = None
-
-    @field_validator("schema")
-    @classmethod
-    def validate_json_schema(
-        cls, v: Optional[Dict[str, str]], info: ValidationInfo
-    ) -> Optional[Dict[str, str]]:
-        """Validate that JSON schema is properly formatted."""
-        if not v or info.data.get("format") != "json":
-            return v
-
-        # Check each field follows format: type[, description]
-        for field, type_desc in v.items():
-            if not re.match(r"^[a-zA-Z\[\]]+(?:, .+)?$", type_desc):
-                raise ValueError(
-                    f"Invalid JSON schema for field {field}: {type_desc}. "
-                    "Expected format: 'type[, description]'"
-                )
-        return v
-
-    def parse_json_schema(self) -> Dict[str, Dict[str, Any]]:
-        """Parse the JSON schema into a structured format.
-
-        Returns:
-            Dictionary mapping field names to their properties:
-            {
-                "field_name": {
-                    "type": str,
-                    "required": bool,
-                    "description": Optional[str]
-                }
-            }
-        """
-        if not self.schema or self.format != "json":
-            return {}
-
-        schema = {}
-        for field_name, type_desc in self.schema.items():
-            # Split into type and description
-            parts = type_desc.split(",", 1)
-            field_type = parts[0].strip()
-            description = parts[1].strip() if len(parts) > 1 else None
-
-            # Check if field is optional
-            required = not field_name.endswith("?")
-            if not required:
-                field_name = field_name[:-1]
-
-            schema[field_name] = {
-                "type": field_type,
-                "required": required,
-                "description": description,
-            }
-
-        return schema
-
-
 class PromptConfig(BaseModel):
     """Model for prompt configuration in frontmatter."""
 
     model: str
-    input: InputSchema
-    output: Optional[OutputSchema] = None
+    input_schema: InputSchemaDefinition
+    output_schema: Optional[OutputSchemaDefinition] = None
     parameters: Optional[PromptParameters] = None
 
 
@@ -103,6 +230,16 @@ class Prompt(BaseModel):
 
     config: PromptConfig
     template: str
+
+    def create_input_model(self) -> Type[BaseModel]:
+        """Create a Pydantic model for input validation."""
+        return create_schema_model(self.config.input_schema.field_definitions, name="InputModel")
+
+    def create_output_model(self) -> Optional[Type[BaseModel]]:
+        """Create a Pydantic model for output validation."""
+        if not self.config.output_schema or not self.config.output_schema.field_definitions:
+            return None
+        return create_schema_model(self.config.output_schema.field_definitions, name="OutputModel")
 
 
 def parse_prompt_file(content: str) -> Prompt:
@@ -122,8 +259,80 @@ def parse_prompt_file(content: str) -> Prompt:
     # Parse frontmatter (YAML config)
     config = yaml.safe_load(parts[1])
 
+    # Convert input schema
+    if "input_schema" in config:
+        input_schema = {}
+        for field_name, type_desc in config["input_schema"].items():
+            # Handle optional fields
+            required = not field_name.endswith("?")
+            clean_name = field_name.rstrip("?")
+
+            # Split type and description
+            parts = type_desc.split(",", 1)
+            field_type = parts[0].strip()
+            description = parts[1].strip() if len(parts) > 1 else None
+
+            # Check for nested structures
+            if "." in field_type or "object" in field_type:
+                raise ValueError("Input schema must be flat - nested structures not allowed")
+
+            input_schema[clean_name] = SchemaFieldDefinition(
+                field_type=field_type, required=required, description=description
+            )
+        config["input_schema"] = InputSchemaDefinition(field_definitions=input_schema)
+    elif "input" in config and "schema" in config["input"]:
+        config["input_schema"] = InputSchemaDefinition.from_yaml_schema(config["input"]["schema"])
+        del config["input"]
+
+    # Convert output schema
+    if "output_schema" in config:
+        output_format = config["output_schema"]["format"]
+        output_schema = config["output_schema"].get("field_definitions")
+        if output_schema:
+            field_definitions = {}
+            for field_name, type_desc in output_schema.items():
+                # Handle optional fields
+                required = not field_name.endswith("?")
+                clean_name = field_name.rstrip("?")
+
+                # Split type and description
+                parts = type_desc.split(",", 1)
+                field_type = parts[0].strip()
+                description = parts[1].strip() if len(parts) > 1 else None
+
+                field_definitions[clean_name] = SchemaFieldDefinition(
+                    field_type=field_type, required=required, description=description
+                )
+            config["output_schema"] = OutputSchemaDefinition(
+                format=output_format, field_definitions=field_definitions
+            )
+    elif "output" in config:
+        output_format = config["output"]["format"]
+        output_schema = config["output"].get("schema")
+        if output_schema:
+            field_definitions = {}
+            for field_name, type_desc in output_schema.items():
+                # Handle optional fields
+                required = not field_name.endswith("?")
+                clean_name = field_name.rstrip("?")
+
+                # Split type and description
+                parts = type_desc.split(",", 1)
+                field_type = parts[0].strip()
+                description = parts[1].strip() if len(parts) > 1 else None
+
+                field_definitions[clean_name] = SchemaFieldDefinition(
+                    field_type=field_type, required=required, description=description
+                )
+            config["output_schema"] = OutputSchemaDefinition(
+                format=output_format, field_definitions=field_definitions
+            )
+        else:
+            config["output_schema"] = OutputSchemaDefinition(format=output_format)
+        del config["output"]
+
     # Get template (everything after second ---)
-    template = "---\n".join(parts[2:]).strip()
+    template = content.split("---\n", 2)[2].strip()
 
     return Prompt(config=PromptConfig(**config), template=template)
 
@@ -196,15 +405,22 @@ def format_prompt(prompt: Prompt, **kwargs: Any) -> str:
         ValueError: If required variables are missing
     """
     # Get required variables from input schema
-    required_vars = set(prompt.config.input.schema.keys())
+    required_vars = {
+        name
+        for name, field in prompt.config.input_schema.field_definitions.items()
+        if field.required
+    }
 
     missing_vars = required_vars - set(kwargs.keys())
     if missing_vars:
         raise ValueError(f"Missing required variables: {missing_vars}")
 
-    extra_vars = set(kwargs.keys()) - required_vars
+    extra_vars = set(kwargs.keys()) - set(prompt.config.input_schema.field_definitions.keys())
     if extra_vars:
         logger.warning(f"Extra variables provided but not used in template: {extra_vars}")
+
+    # Convert None values to empty strings
+    kwargs = {k: "" if v is None else v for k, v in kwargs.items()}
 
     # Replace {{var}} with {var} for Python string formatting
     template = prompt.template.replace("{{", "{").replace("}}", "}")

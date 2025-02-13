@@ -1,0 +1,36 @@
+---
+model: gpt-4o-mini
+input_schema:
+  exercise: string, the exercise description
+  solution: string, the submitted solution code
+output_schema:
+  format: json
+  field_definitions:
+    score: number, overall score out of 10
+    feedback: string, brief constructive feedback
+    evaluation.correctness.score: number, score for solution correctness
+    evaluation.correctness.issues?: string[], list of correctness issues
+    evaluation.style.score: number, score for code style and readability
+    evaluation.style.issues?: string[], list of style issues
+    evaluation.efficiency.score: number, score for algorithmic efficiency
+    evaluation.efficiency.complexity.time: string, time complexity (e.g., O(n))
+    evaluation.efficiency.complexity.space: string, space complexity (e.g., O(1))
+    evaluation.efficiency.suggestions?: string[], optimization suggestions
+    metadata.timestamp: number, evaluation timestamp
+    metadata.evaluator.version: string, evaluator version
+    metadata.evaluator.model: string, model used for evaluation
+parameters:
+  max_tokens: 2000
+  temperature: 0.7
+---
+You are an expert evaluator of programming exercises. Please evaluate the following submission and provide detailed hierarchical feedback:
+
+Exercise: {{exercise}}
+Solution: {{solution}}
+
+Evaluate the solution considering:
+1. Correctness - Does it solve the problem correctly?
+2. Style - Is the code well-written and readable?
+3. Efficiency - Is it implemented efficiently?
+
+Provide your assessment in a structured JSON format with nested evaluation criteria. 

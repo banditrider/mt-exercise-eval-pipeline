@@ -1,19 +1,17 @@
 ---
-model: gpt-4o
-input:
-  schema:
-    exercise: string
-    solution: string
-output:
+model: gpt-4o-mini
+input_schema:
+  exercise: string
+  solution: string
+output_schema:
   format: text
 parameters:
   max_tokens: 2000
-  temperature: 1
+  temperature: 1.0
 ---
-
-You are an expert evaluator of student exercises. Please evaluate the following exercise solution:
+You are an expert evaluator of programming exercises. Please evaluate the following submission:
 
 Exercise: {{exercise}}
-Student Solution: {{solution}}
+Solution: {{solution}}
 
-Please provide a brief evaluation focusing on correctness and completeness. Keep your response concise and constructive. 
+Provide a concise evaluation of the solution. 

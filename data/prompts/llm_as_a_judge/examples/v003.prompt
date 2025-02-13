@@ -1,0 +1,42 @@
+---
+model: gpt-4o-mini
+input_schema:
+  exercise: string, the exercise description
+  solution: string, the submitted solution code
+  test_cases?: string[], optional list of test cases to run
+  time_limit?: number, optional time limit in seconds
+  memory_limit?: number, optional memory limit in MB
+  language: string, programming language used
+  difficulty: string, difficulty level of the exercise
+output_schema:
+  format: json
+  field_definitions:
+    score: number, overall score out of 10
+    feedback: string, brief constructive feedback
+parameters:
+  max_tokens: 2000
+  temperature: 0.7
+---
+You are an expert evaluator of programming exercises. Please evaluate the following submission:
+
+Exercise: {{exercise}}
+Language: {{language}}
+Difficulty: {{difficulty}}
+Solution: {{solution}}
+
+{% if test_cases %}
+Test Cases:
+{% for test in test_cases %}
+- {{test}}
+{% endfor %}
+{% endif %}
+
+{% if time_limit %}
+Time Limit: {{time_limit}} seconds
+{% endif %}
+
+{% if memory_limit %}
+Memory Limit: {{memory_limit}} MB
+{% endif %}
+
+Please evaluate the solution and provide structured feedback. 

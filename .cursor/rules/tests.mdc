@@ -1,11 +1,10 @@
 ---
 description: Creating and updating tests
-globs: tests/**
+globs: tests/**/*.py
 ---
-
-# Your rule content
-
 - If you're writing a test, only mock what's strictly necessary to mock and use project methods for anything else.
+- Use data from the data directory directly, and never write to the data directory from tests.
+- After adding tests, always run the tests for debugging.
 - Import from this projects src whenever possible
 - Build file paths based on [paths.py](mdc:src/utils/paths.py)
 - Use our project config loaded with [config.py](mdc:src/config.py) from [config.yaml](mdc:config/config.yaml)

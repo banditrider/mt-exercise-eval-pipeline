@@ -25,6 +25,7 @@ config/config.yaml  # Main configuration
 src/exercise_eval/  # Source code
 tests/  # Test files
 output/  # Generated files (gitignored)
+data/prompts/  # Prompt templates
 Makefile  # Common development commands
 setup.cfg  # Tool configurations
 
@@ -628,3 +629,140 @@ The framework can be enhanced with modern tools for prompt engineering and perfo
 7. Model conversion workflows for cost optimization
 
 These improvements will enhance prompt engineering workflow and enable data-driven optimization of the evaluation process.
+
+## Prompt Management
+
+The project includes a robust prompt management system that supports versioned prompts with input/output schema validation.
+
+### Prompt Structure
+
+Prompts are stored in `data/prompts/` with a structured format:
+```
+data/prompts/
+└── llm_as_a_judge/
+    └── examples/
+        ├── v001.prompt  # Text output format
+        ├── v002.prompt  # JSON output format
+        ├── v003.prompt  # Flat schema example
+        └── v004.prompt  # Nested schema example
+```
+
+Each prompt file uses YAML frontmatter for configuration:
+```yaml
+---
+model: gpt-4o-mini
+input_schema:
+  exercise: string, the exercise description
+  solution: string, the submitted solution code
+output_schema:
+  format: json
+  field_definitions:
+    score: number, overall score out of 10
+    feedback: string, brief feedback
+parameters:
+  max_tokens: 2000
+  temperature: 0.7
+---
+Template content here with {{variables}}
+```
+
+### Using Prompts in Code
+
+```python
+from src.utils.prompts import load_prompt
+from src.utils.run_models import run_prompt
+
+# Load a specific version of a prompt
+prompt = load_prompt("llm_as_a_judge/examples", version=2)
+
+# Run the prompt with inputs
+response = run_prompt(
+    prompt_name="llm_as_a_judge/examples",
+    prompt_inputs={
+        "exercise": "Write a factorial function",
+        "solution": "def factorial(n): return 1 if n <= 1 else n * factorial(n-1)"
+    },
+    version=2  # Optional, uses latest version if not specified
+)
+
+# The response will be validated against the output schema
+```
+
+### Schema Validation
+
+The prompt system supports both flat and nested schemas:
+
+#### Flat Schema (Input)
+```yaml
+input_schema:
+  exercise: string
+  solution: string
+  test_cases?: string[]  # Optional field (note the ?)
+  time_limit?: number
+```
+
+#### Nested Schema (Output)
+```yaml
+output_schema:
+  format: json
+  field_definitions:
+    score: number
+    feedback: string
+    evaluation.correctness.score: number
+    evaluation.style.issues?: string[]
+    metadata.timestamp: number
+```
+
+### Features
+
+- **Version Control**: Prompts are versioned (v001, v002, etc.)
+- **Schema Validation**: Input and output validation using Pydantic
+- **Format Support**: Both text and JSON output formats
+- **Optional Fields**: Support for optional fields with `?` suffix
+- **Nested Structures**: Support for nested JSON schemas
+- **Parameter Control**: Configure model parameters per prompt
+- **Template Variables**: Use `{{variable}}` syntax in templates
+- **Automatic Latest**: Automatically use latest version if not specified
+
+### Best Practices
+
+1. **Version Your Prompts**:
+   ```python
+   # Explicit version
+   prompt = load_prompt("llm_as_a_judge/examples", version=2)
+
+   # Latest version
+   prompt = load_prompt("llm_as_a_judge/examples")
+   ```
+
+2. **Use Schema Validation**:
+   ```python
+   # Input validation
+   input_model = prompt.create_input_model()
+   validated_input = input_model(exercise="...", solution="...")
+
+   # Output validation (for JSON format)
+   output_model = prompt.create_output_model()
+   validated_output = output_model(**response_json)
+   ```
+
+3. **Handle Optional Fields**:
+   ```python
+   # In schema
+   input_schema:
+     required_field: string
+     optional_field?: string
+
+   # In code
+   if hasattr(response, "optional_field"):
+       print(response.optional_field)
+   ```
+
+4. **Use Type Hints**:
+   ```python
+   from src.utils.prompts import Prompt, PromptConfig
+
+   def process_prompt(prompt: Prompt) -> None:
+       config: PromptConfig = prompt.config
+       # ...
+   ```

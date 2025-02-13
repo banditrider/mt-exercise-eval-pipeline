@@ -1,12 +1,40 @@
 """Integration tests using real configuration and API calls."""
 
+import logging
 import os
+import time
 from typing import Generator
 
 import pytest
 
 from src.config import config
+from src.utils.logger import get_logger
 from src.utils.run_models import run_prompt
+
+# Configure logging for tests
+logging.basicConfig(level=logging.INFO)
+logger = get_logger(__name__)
+
+
+def measure_latency(func):
+    """Decorator to measure and log function execution time."""
+
+    def wrapper(*args, **kwargs):
+        logger.info(f"Starting {func.__name__}...")
+        start_time = time.time()
+        try:
+            result = func(*args, **kwargs)
+            end_time = time.time()
+            latency_ms = round((end_time - start_time) * 1000)
+            logger.info(f"{func.__name__} completed in {latency_ms}ms")
+            return result
+        except Exception as e:
+            end_time = time.time()
+            latency_ms = round((end_time - start_time) * 1000)
+            logger.error(f"{func.__name__} failed after {latency_ms}ms: {str(e)}")
+            raise
+
+    return wrapper
 
 
 @pytest.mark.integration
@@ -23,6 +51,7 @@ def test_real_config_loads(real_config: Generator[None, None, None]) -> None:
     not os.getenv("AZURE_OPENAI_API_KEY"),
     reason="Azure OpenAI API key not configured",
 )
+@measure_latency
 def test_openai_api_connection(real_config: Generator[None, None, None]) -> None:
     """Test that we can connect to the OpenAI API."""
     # This test will be skipped if the API key isn't properly configured
@@ -54,6 +83,7 @@ def example_solution() -> str:
 
 
 @pytest.mark.integration
+@measure_latency
 def test_text_prompt_evaluation(
     example_exercise: str, example_solution: str, real_config: None
 ) -> None:
@@ -79,6 +109,7 @@ def test_text_prompt_evaluation(
 
 
 @pytest.mark.integration
+@measure_latency
 def test_json_prompt_evaluation(
     example_exercise: str, example_solution: str, real_config: None
 ) -> None:
@@ -99,28 +130,28 @@ def test_json_prompt_evaluation(
 
     # Load the prompt to get its schema
     prompt = load_prompt("llm_as_a_judge/examples", version=2)
-    schema = prompt.config.output.parse_json_schema()
 
     # Validate the response against the schema
-    result = validate_json_response(response, schema)
+    result = validate_json_response(response, prompt)
 
     # Validate the structure and content
-    assert isinstance(result["score"], (int, float))
-    assert 0 <= result["score"] <= 10
-    assert isinstance(result["feedback"], str)
-    assert len(result["feedback"]) > 0
+    assert isinstance(result.score, (int, float))
+    assert 0 <= result.score <= 10
+    assert isinstance(result.feedback, str)
+    assert len(result.feedback) > 0
 
     # Optional fields validation
-    if "errors" in result:
-        assert isinstance(result["errors"], list)
-        assert all(isinstance(error, str) for error in result["errors"])
+    if hasattr(result, "errors"):
+        assert isinstance(result.errors, list)
+        assert all(isinstance(error, str) for error in result.errors)
 
-    if "suggestions" in result:
-        assert isinstance(result["suggestions"], list)
-        assert all(isinstance(suggestion, str) for suggestion in result["suggestions"])
+    if hasattr(result, "suggestions"):
+        assert isinstance(result.suggestions, list)
+        assert all(isinstance(suggestion, str) for suggestion in result.suggestions)
 
 
 @pytest.mark.integration
+@measure_latency
 def test_prompt_with_invalid_solution(example_exercise: str, real_config: None) -> None:
     """Test evaluation with an invalid solution to ensure proper feedback."""
     invalid_solution = """def factorial(n)
@@ -142,11 +173,10 @@ def test_prompt_with_invalid_solution(example_exercise: str, real_config: None) 
     from src.utils.prompts import load_prompt
 
     prompt = load_prompt("llm_as_a_judge/examples", version=2)
-    schema = prompt.config.output.parse_json_schema()
-    result = validate_json_response(response, schema)
+    result = validate_json_response(response, prompt)
 
     # Validate that the feedback reflects the solution's issues
-    assert result["score"] < 5  # Score should be low for invalid solution
-    assert len(result["feedback"]) > 0
-    assert "errors" in result  # Should have some errors listed
-    assert len(result["errors"]) > 0  # Should have at least one error
+    assert result.score < 5  # Score should be low for invalid solution
+    assert len(result.feedback) > 0
+    assert hasattr(result, "errors")  # Should have some errors listed
+    assert len(result.errors) > 0  # Should have at least one error

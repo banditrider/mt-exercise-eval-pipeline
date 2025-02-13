@@ -1,0 +1,18 @@
+---
+description: Global Custom Commands
+globs: **/*
+---
+## Custom Commands
+
+When a custom command below is triggered, print "Using custom commmand [command used] from [project.mdc](mdc:.cursor/rules/project.mdc)." in the beginning of your message.
+
+- **update readme:**
+  - Use Git commands to identify changes within the last 5 commits.
+  - Identify the features that are not yet documented in the [README.md](mdc:README.md) yet and would be useful for a new developer on this project.
+  - Update [README.md](mdc:README.md) with concise, up-to-date development instructions covering all relevant changes. We are NOT interested in an "Updates" section, but in documenting and updating the documentation of features useful for development.
+
+- **git commit:**
+  - Check git status and update [.gitignore](mdc:.gitignore) for any new files that need exclusion.
+  - Check `git diff HEAD | cat` of ALL FILES (staged AND unstaged) to craft commit message.
+  - Add new files and commit with a descriptive message reflecting changes since the last commit. Only use one-liners as commit messages, using imperative mood.
+  - List, thoroughly reasearch and debug any errors that occur in the commit process.

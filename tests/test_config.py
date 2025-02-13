@@ -1,26 +1,26 @@
 """Tests for the configuration system."""
 
+from pathlib import Path
 from typing import Generator
 
 import pytest
 import yaml
 
-from exercise_eval import get_project_root
-from exercise_eval.config import DotDict
+from src.utils.paths import get_project_root
 
 
 def test_config_loads_correctly(
     clean_config_import: Generator[None, None, None],
-    test_config_path: pytest.Path,
+    test_config_path: Path,
     mock_env_vars: None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Test that configuration loads correctly with environment variables."""
     # Mock the config path to use our test config
-    monkeypatch.setattr("exercise_eval.get_project_root", lambda: test_config_path.parent.parent)
+    monkeypatch.setattr("src.utils.paths.get_config_path", lambda: test_config_path)
 
     # Import config afresh (clean_config_import ensures this)
-    from exercise_eval.config import config
+    from src.config import config
 
     # Test basic config values
     assert config.project.name == "Test Project"
@@ -39,13 +39,13 @@ def test_config_loads_correctly(
 
 def test_config_validation(
     clean_config_import: Generator[None, None, None],
-    test_config_path: pytest.Path,
+    test_config_path: Path,
     mock_env_vars: None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Test that configuration works with invalid YAML."""
     # Mock the config path
-    monkeypatch.setattr("exercise_eval.get_project_root", lambda: test_config_path.parent.parent)
+    monkeypatch.setattr("src.utils.paths.get_config_path", lambda: test_config_path)
 
     # Modify the test config to have invalid YAML
     invalid_config = "invalid: yaml: content: ["
@@ -53,4 +53,5 @@ def test_config_validation(
 
     # Attempt to load config with invalid YAML should raise an error
     with pytest.raises(yaml.YAMLError):
-        from exercise_eval.config import config
+        # Import config afresh to trigger reload
+        from src.config import config  # noqa: F401

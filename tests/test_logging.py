@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from exercise_eval import get_project_root
-from exercise_eval.utils.logging import get_logger, setup_logging
+from src.utils.logger import get_logger, setup_logging
+from src.utils.paths import get_project_root
 
 
 @pytest.fixture

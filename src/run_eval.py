@@ -1,24 +1,26 @@
 """Exercise evaluation runner."""
 
 import json
-from typing import Any, Dict, Optional, Type, Union, cast
+from typing import Any, Dict, Optional, Type, Union
+
+from pydantic import BaseModel
 
 from src.utils.logger import get_logger
-from src.utils.prompts import load_prompt
+from src.utils.prompts import Prompt, load_prompt
 from src.utils.run_models import generate_text
 
 logger = get_logger(__name__)
 
 
-def validate_json_response(response: str, schema: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
+def validate_json_response(response: str, prompt: Prompt) -> BaseModel:
     """Validate and parse a JSON response against the schema.
 
     Args:
         response: JSON response string from the model
-        schema: Parsed JSON schema from the prompt
+        prompt: Prompt containing the output schema
 
     Returns:
-        Parsed and validated JSON response
+        Parsed and validated JSON response as a Pydantic model
 
     Raises:
         ValueError: If response doesn't match schema requirements
@@ -40,54 +42,15 @@ def validate_json_response(response: str, schema: Dict[str, Dict[str, Any]]) -> 
     except json.JSONDecodeError as e:
         raise ValueError(f"Invalid JSON response: {e}")
 
-    # Check required fields
-    missing_fields = [
-        field for field, spec in schema.items() if spec["required"] and field not in data
-    ]
-    if missing_fields:
-        raise ValueError(f"Missing required fields: {missing_fields}")
+    # Create and validate with output model
+    output_model = prompt.create_output_model()
+    if not output_model:
+        raise ValueError("No output schema defined for JSON validation")
 
-    # Check types
-    type_mapping: Dict[str, Union[Type, tuple[Type, ...]]] = {
-        "string": str,
-        "number": (int, float),
-        "boolean": bool,
-        "string[]": list,
-    }
-
-    for field, value in data.items():
-        if field not in schema:
-            logger.warning(f"Extra field in response: {field}")
-            continue
-
-        expected_type = schema[field]["type"]
-        if expected_type.endswith("[]"):
-            # Array type validation
-            if not isinstance(value, list):
-                raise ValueError(f"Field {field} should be an array")
-            item_type = type_mapping[expected_type[:-2]]
-            if not all(isinstance(item, item_type) for item in value):
-                type_name = (
-                    cast(Type, item_type).__name__
-                    if isinstance(item_type, type)
-                    else item_type[0].__name__
-                )
-                raise ValueError(f"All items in {field} should be of type {type_name}")
-        else:
-            # Simple type validation
-            expected_type_class = type_mapping[expected_type]
-            if not isinstance(value, expected_type_class):
-                type_name = (
-                    cast(Type, expected_type_class).__name__
-                    if isinstance(expected_type_class, type)
-                    else expected_type_class[0].__name__
-                )
-                raise ValueError(
-                    f"Field {field} should be of type {expected_type} "
-                    f"but got {type(value).__name__}"
-                )
-
-    return data
+    try:
+        return output_model(**data)
+    except Exception as e:
+        raise ValueError(f"Response validation failed: {str(e)}")
 
 
 def evaluate_exercise(
@@ -96,7 +59,7 @@ def evaluate_exercise(
     prompt_name: str = "llm_as_a_judge/evaluate_exercise",
     version: Optional[int] = None,
     model_override: Optional[str] = None,
-) -> Any:
+) -> Union[str, BaseModel]:
     """Evaluate an exercise solution using the specified prompt.
 
     Args:
@@ -112,16 +75,19 @@ def evaluate_exercise(
     # Load prompt to check output format
     prompt = load_prompt(prompt_name, version)
 
+    # Validate input with input model
+    input_model = prompt.create_input_model()
+    input_data = input_model(exercise=exercise, solution=solution)
+
     # Generate response
     response = generate_text(
         prompt=prompt,
-        user_input={"exercise": exercise, "solution": solution},
+        user_input=input_data.model_dump(),
         model_override=model_override,
     )
 
     # Handle response based on output format
-    if prompt.config.output and prompt.config.output.format == "json":
-        schema = prompt.config.output.parse_json_schema()
-        return validate_json_response(response, schema)
+    if prompt.config.output_schema and prompt.config.output_schema.format == "json":
+        return validate_json_response(response, prompt)
 
     return response

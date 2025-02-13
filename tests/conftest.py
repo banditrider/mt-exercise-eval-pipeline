@@ -64,8 +64,8 @@ def clean_config_import() -> Generator[None, None, None]:
     # Remove config module from sys.modules if it exists
     import sys
 
-    if "exercise_eval.config" in sys.modules:
-        del sys.modules["exercise_eval.config"]
+    if "src.config" in sys.modules:
+        del sys.modules["src.config"]
     yield
 
 
@@ -79,8 +79,8 @@ def real_config() -> Generator[None, None, None]:
     # First, ensure we have a clean import
     import sys
 
-    if "exercise_eval.config" in sys.modules:
-        del sys.modules["exercise_eval.config"]
+    if "src.config" in sys.modules:
+        del sys.modules["src.config"]
 
     # No mocking needed - we'll use the real config
     yield
