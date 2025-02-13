@@ -60,6 +60,7 @@ def get_azure_model(
     temperature: float = 0.7,
     disable_streaming: bool = True,
     reasoning_effort: Optional[float] = None,
+    max_tokens: Optional[int] = None,
 ) -> Union[AzureChatOpenAI, AzureOpenAIEmbeddings]:
     """
     Create an Azure OpenAI model instance for the specified model.
@@ -69,6 +70,7 @@ def get_azure_model(
         temperature: Temperature for model responses (only for models that support it)
         disable_streaming: Whether to disable response streaming (only for models that support it)
         reasoning_effort: Reasoning effort setting (only for reasoning models that support it)
+        max_tokens: Maximum number of tokens to generate (only for models that support it)
 
     Returns:
         AzureChatOpenAI or AzureOpenAIEmbeddings instance configured for the specified model
@@ -105,11 +107,15 @@ def get_azure_model(
         raise ValueError(f"Image model {model_name} is not supported for testing")
     elif model_config.model_type in ("chat", "reasoning_chat"):
         # Build model kwargs based on supported features
-        model_kwargs = {}
+        model_kwargs: Dict[str, Any] = {}
+
+        # Add max_tokens if provided
+        if max_tokens is not None:
+            model_kwargs["max_tokens"] = max_tokens
 
         # Add temperature only if supported
         if model_config.supports_temperature_setting:
-            model_kwargs["temperature"] = temperature
+            model_kwargs["temperature"] = float(temperature)
         elif temperature != 0.7:  # Only warn if user specified a non-default temperature
             logger.warning(
                 f"Model {model_name} does not support temperature setting, ignoring value: {temperature}"
@@ -126,7 +132,7 @@ def get_azure_model(
         # Add reasoning effort if supported and provided
         if model_config.model_type == "reasoning_chat" and reasoning_effort is not None:
             if model_config.supports_reasoning_effort_setting:
-                model_kwargs["reasoning_effort"] = reasoning_effort
+                model_kwargs["reasoning_effort"] = float(reasoning_effort)
             else:
                 logger.warning(
                     f"Model {model_name} does not support reasoning effort setting, ignoring value: {reasoning_effort}"
@@ -137,7 +143,7 @@ def get_azure_model(
             azure_deployment=model_config.deployment_name,
             azure_endpoint=api_config.base_url,
             api_version=model_config.api_version,
-            request_timeout=api_config.timeout,
+            request_timeout=int(api_config.timeout),
             **model_kwargs,
         )
     else:

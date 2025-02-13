@@ -1,0 +1,132 @@
+"""Model running functionality."""
+
+from typing import Any, Dict, Optional, Union
+
+from src.utils.logger import get_logger
+from src.utils.models import get_azure_model
+from src.utils.prompts import Prompt, format_prompt, load_prompt
+
+logger = get_logger(__name__)
+
+
+def run_prompt(
+    prompt_name: str,
+    prompt_inputs: Dict[str, Any],
+    version: Optional[int] = None,
+    model_override: Optional[str] = None,
+    max_tokens_override: Optional[int] = None,
+    temperature_override: Optional[float] = None,
+    disable_streaming: bool = True,
+) -> str:
+    """Run a prompt with the specified inputs.
+
+    Args:
+        prompt_name: Path to the prompt directory (e.g. 'llm_as_a_judge/evaluate_exercise')
+        prompt_inputs: Dictionary of input variables for the prompt
+        version: Optional version number. If not provided, latest version is used
+        model_override: Optional model name to override the one specified in the prompt
+        max_tokens_override: Optional max tokens to override the one specified in the prompt
+        temperature_override: Optional temperature to override the one specified in the prompt
+        disable_streaming: Whether to disable response streaming
+
+    Returns:
+        Model response
+    """
+    # Load and format prompt
+    prompt = load_prompt(prompt_name, version)
+    formatted_prompt = format_prompt(prompt, **prompt_inputs)
+
+    # Get model name
+    model_name = model_override or prompt.config.model
+    logger.debug(f"Using model: {model_name}")
+
+    # Get parameters from config or override
+    max_tokens = None
+    if prompt.config.parameters and prompt.config.parameters.max_tokens:
+        max_tokens = prompt.config.parameters.max_tokens
+        logger.debug(f"Using max_tokens from prompt config: {max_tokens}")
+    if max_tokens_override:
+        max_tokens = max_tokens_override
+        logger.debug(f"Using max_tokens override: {max_tokens}")
+
+    temperature = None
+    if prompt.config.parameters and prompt.config.parameters.temperature:
+        temperature = prompt.config.parameters.temperature
+        logger.debug(f"Using temperature from prompt config: {temperature}")
+    if temperature_override:
+        temperature = temperature_override
+        logger.debug(f"Using temperature override: {temperature}")
+
+    # Initialize model
+    model = get_azure_model(
+        model_name=model_name,
+        disable_streaming=disable_streaming,
+        max_tokens=max_tokens,
+        temperature=temperature,
+    )
+
+    # Run model
+    logger.debug("Running model with prompt...")
+    response = model.invoke(formatted_prompt)
+
+    return response.content
+
+
+def generate_text(
+    prompt: Union[str, Prompt],
+    user_input: Optional[Dict[str, Any]] = None,
+    model_override: Optional[str] = None,
+    max_tokens_override: Optional[int] = None,
+    temperature_override: Optional[float] = None,
+    disable_streaming: bool = True,
+) -> str:
+    """Generate text using a prompt.
+
+    This is a convenience function that supports both raw prompts and Prompt objects.
+
+    Args:
+        prompt: Either a prompt path string or a Prompt object
+        user_input: Optional dictionary of input variables for the prompt
+        model_override: Optional model name to override the one specified in the prompt
+        max_tokens_override: Optional max tokens to override the one specified in the prompt
+        temperature_override: Optional temperature to override the one specified in the prompt
+        disable_streaming: Whether to disable response streaming
+
+    Returns:
+        Model response
+    """
+    if isinstance(prompt, str):
+        return run_prompt(
+            prompt_name=prompt,
+            prompt_inputs=user_input or {},
+            model_override=model_override,
+            max_tokens_override=max_tokens_override,
+            temperature_override=temperature_override,
+            disable_streaming=disable_streaming,
+        )
+    else:
+        formatted_prompt = format_prompt(prompt, **(user_input or {}))
+        model_name = model_override or prompt.config.model
+
+        # Get parameters from config or override
+        max_tokens = None
+        if prompt.config.parameters and prompt.config.parameters.max_tokens:
+            max_tokens = prompt.config.parameters.max_tokens
+        if max_tokens_override:
+            max_tokens = max_tokens_override
+
+        temperature = None
+        if prompt.config.parameters and prompt.config.parameters.temperature:
+            temperature = prompt.config.parameters.temperature
+        if temperature_override:
+            temperature = temperature_override
+
+        model = get_azure_model(
+            model_name=model_name,
+            disable_streaming=disable_streaming,
+            max_tokens=max_tokens,
+            temperature=temperature,
+        )
+
+        response = model.invoke(formatted_prompt)
+        return response.content

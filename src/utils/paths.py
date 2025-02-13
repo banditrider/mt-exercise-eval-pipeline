@@ -19,6 +19,12 @@ def get_data_dir() -> Path:
     return data_dir
 
 
+def get_prompts_dir() -> Path:
+    """Get the absolute path to the prompts directory."""
+    prompts_dir = get_data_dir() / "prompts"
+    return prompts_dir
+
+
 def get_output_dir() -> Path:
     """Get the absolute path to the output directory."""
     output_dir = get_project_root() / "output"

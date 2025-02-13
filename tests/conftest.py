@@ -6,6 +6,8 @@ from typing import Generator
 
 import pytest
 
+from src.utils.paths import get_prompts_dir
+
 
 @pytest.fixture
 def test_config_path(tmp_path: Path) -> Path:
@@ -88,4 +90,70 @@ def pytest_configure(config: pytest.Config) -> None:
     """Add custom markers."""
     config.addinivalue_line(
         "markers", "integration: mark test as integration test that uses real config and API calls"
+    )
+
+
+@pytest.fixture
+def test_prompts_dir(tmp_path: Path) -> Path:
+    """Create a temporary prompts directory with test prompts."""
+    # Create the full directory structure
+    prompts_dir = tmp_path / "data" / "prompts" / "test"
+    prompts_dir.mkdir(parents=True)
+
+    # Create v001.yaml - text output
+    v001_content = """---
+model: gpt-4o
+input:
+  schema:
+    text: string
+output:
+  format: text
+parameters:
+  max_tokens: 2000
+  temperature: 0.7
+---
+Process the following text:
+
+Text: {{text}}
+
+Provide a concise summary."""
+
+    v001_path = prompts_dir / "v001.yaml"
+    v001_path.write_text(v001_content)
+
+    # Create v002.yaml - JSON output
+    v002_content = """---
+model: gpt-4o
+input:
+  schema:
+    text: string
+output:
+  format: json
+  schema:
+    summary: string, brief summary of the text
+    sentiment?: string, detected sentiment if any
+    keywords?: string[], key topics or themes
+parameters:
+  max_tokens: 1000
+  temperature: 0.5
+---
+Analyze the following text and provide structured output:
+
+Text: {{text}}
+
+Provide analysis in the requested JSON format."""
+
+    v002_path = prompts_dir / "v002.yaml"
+    v002_path.write_text(v002_content)
+
+    return tmp_path
+
+
+@pytest.fixture
+def mock_project_root(monkeypatch: pytest.MonkeyPatch, test_prompts_dir: Path) -> None:
+    """Mock the project root to use our test directory."""
+    # Mock both get_project_root and get_prompts_dir
+    monkeypatch.setattr("src.utils.paths.get_project_root", lambda: test_prompts_dir)
+    monkeypatch.setattr(
+        "src.utils.paths.get_prompts_dir", lambda: test_prompts_dir / "data" / "prompts"
     )
