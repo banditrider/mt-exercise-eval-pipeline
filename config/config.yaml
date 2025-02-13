@@ -9,7 +9,7 @@ models:
     default:
       temperature: 0.7
       max_tokens: 2000
-      model: "gpt-4"
+      model: "gpt-4o"
 
   available_models: # keys: model names
   # Model info: https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/models?tabs=global-standard%2Cstandard-chat-completions#o1-and-o1-mini-models-limited-access
