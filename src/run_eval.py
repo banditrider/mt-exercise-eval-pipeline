@@ -23,6 +23,18 @@ def validate_json_response(response: str, schema: Dict[str, Dict[str, Any]]) -> 
     Raises:
         ValueError: If response doesn't match schema requirements
     """
+    # Extract JSON from markdown code blocks if present
+    if "```json" in response:
+        try:
+            # Find the JSON block
+            start = response.find("```json") + 7
+            end = response.find("```", start)
+            if end == -1:
+                end = len(response)
+            response = response[start:end].strip()
+        except Exception as e:
+            raise ValueError(f"Failed to extract JSON from markdown: {e}")
+
     try:
         data = json.loads(response)
     except json.JSONDecodeError as e:

@@ -21,4 +21,12 @@ You are an expert evaluator of student exercises. Please evaluate the following 
 Exercise: {{exercise}}
 Student Solution: {{solution}}
 
-Evaluate the solution and provide your assessment in the requested JSON format. Focus on correctness and provide constructive feedback. 
+Evaluate the solution and provide your assessment in a JSON object with these required fields:
+- score (number): A score out of 10 points
+- feedback (string): Brief constructive feedback explaining the score
+
+And these optional fields:
+- errors (array of strings): List of specific errors found in the solution
+- suggestions (array of strings): List of improvement suggestions
+
+Do not include any explanatory text before or after the JSON. The response should be a single JSON object. 
