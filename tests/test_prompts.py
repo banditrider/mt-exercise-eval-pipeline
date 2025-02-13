@@ -27,7 +27,7 @@ def test_prompts_dir(tmp_path: Path) -> Path:
     prompts_dir = tmp_path / "data" / "prompts" / "test"
     prompts_dir.mkdir(parents=True)
 
-    # Create v001.yaml - text output
+    # Create v001.prompt - text output
     v001_content = """---
 model: gpt-4o
 input:
@@ -45,10 +45,10 @@ Text: {{text}}
 
 Provide a concise summary."""
 
-    v001_path = prompts_dir / "v001.yaml"
+    v001_path = prompts_dir / "v001.prompt"
     v001_path.write_text(v001_content)
 
-    # Create v002.yaml - JSON output
+    # Create v002.prompt - JSON output
     v002_content = """---
 model: gpt-4o
 input:
@@ -70,7 +70,7 @@ Text: {{text}}
 
 Provide analysis in the requested JSON format."""
 
-    v002_path = prompts_dir / "v002.yaml"
+    v002_path = prompts_dir / "v002.prompt"
     v002_path.write_text(v002_content)
 
     return tmp_path

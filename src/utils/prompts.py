@@ -147,20 +147,20 @@ def get_prompt_path(prompt_name: str, version: Optional[int] = None) -> Path:
         raise FileNotFoundError(f"Prompt directory not found: {prompt_dir}")
 
     # Get all version files
-    version_files = glob.glob(str(prompt_dir / "v*.yaml"))
+    version_files = glob.glob(str(prompt_dir / "v*.prompt"))
     if not version_files:
         raise FileNotFoundError(f"No prompt versions found in {prompt_dir}")
 
     if version is not None:
         # Look for specific version
-        version_file = prompt_dir / f"v{version:03d}.yaml"
+        version_file = prompt_dir / f"v{version:03d}.prompt"
         if not version_file.exists():
             raise ValueError(f"Version {version} not found for prompt {prompt_name}")
         return version_file
 
     # Get latest version
     latest_version = max(int(os.path.splitext(os.path.basename(f))[0][1:]) for f in version_files)
-    return prompt_dir / f"v{latest_version:03d}.yaml"
+    return prompt_dir / f"v{latest_version:03d}.prompt"
 
 
 def load_prompt(prompt_name: str, version: Optional[int] = None) -> Prompt:
