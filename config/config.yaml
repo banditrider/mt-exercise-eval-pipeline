@@ -22,6 +22,15 @@ models:
       supports_streaming: true
       supports_temperature_setting: true
       supports_structured_output: true
+    gpt-4o-mini:
+      deployment_name: "Ethel_4o_mini"
+      api_version: "2024-10-21"
+      model_type: "chat"
+      api_provider: "azure_openai"
+      location: "sweden-central"
+      supports_streaming: true
+      supports_temperature_setting: true
+      supports_structured_output: true
     dall-e-3:
       deployment_name: "Ethel_Dall_E"
       api_version: "3.0"
