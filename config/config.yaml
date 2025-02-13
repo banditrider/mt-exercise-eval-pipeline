@@ -12,54 +12,89 @@ models:
       model: "gpt-4"
 
   available_models: # keys: model names
+  # Model info: https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/models?tabs=global-standard%2Cstandard-chat-completions#o1-and-o1-mini-models-limited-access
     gpt-4o:
       deployment_name: "Ethel_4o"
-      api_version: "2024-11-20"
+      api_version: "2024-10-21"
+      model_type: "chat"
+      api_provider: "azure_openai"
+      location: "sweden-central"
+      supports_streaming: true
+      supports_temperature_setting: true
+      supports_structured_output: true
     dall-e-3:
       deployment_name: "Ethel_Dall_E"
       api_version: "3.0"
+      model_type: "image"
+      api_provider: "azure_openai"
+      location: "sweden-central"
+      supports_streaming: false
+      supports_temperature_setting: false
+    o1-preview:
+      deployment_name: "EthelReasoning"
+      api_version: "2024-09-01-preview"
+      model_type: "reasoning_chat"
+      api_provider: "azure_openai"
+      location: "sweden-central"
+      supports_streaming: false
+      supports_temperature_setting: false
+      supports_reasoning_effort_setting: false
+      supports_structured_output: false
     o1:
       deployment_name: "Ethel_o1"
-      api_version: "2024-12-17"
+      api_version: "2024-12-01-preview"
+      model_type: "reasoning_chat"
+      api_provider: "azure_openai"
+      location: "sweden-central"
+      supports_streaming: false
+      supports_temperature_setting: false
+      supports_reasoning_effort_setting: false
+      supports_structured_output: true
     o1-mini:
       deployment_name: "Ethel_o1_mini"
-      api_version: "2024-09-12"
+      api_version: "2024-12-01-preview"
+      model_type: "reasoning_chat"
+      api_provider: "azure_openai"
+      location: "sweden-central"
+      supports_streaming: false
+      supports_temperature_setting: false
+      supports_reasoning_effort_setting: false
+      supports_structured_output: true
     o3-mini:
       deployment_name: "Ethel_o3_mini"
-      api_version: "2025-01-31"
+      api_version: "2024-12-01-preview"
+      model_type: "reasoning_chat"
+      api_provider: "azure_openai"
+      location: "sweden-central"
+      supports_streaming: true
+      supports_temperature_setting: false
+      supports_reasoning_effort_setting: true
+      supports_structured_output: true
     text-embedding-3-large:
       deployment_name: "EthelEmb3large"
       api_version: "1"
-    o1-preview:
-      deployment_name: "EthelReasoning"
-      api_version: "2024-09-12"
+      model_type: "embedding"
+      api_provider: "azure_openai"
+      location: "sweden-central"
+      supports_streaming: false
+      supports_temperature_setting: false
     text-embedding-ada-002:
       deployment_name: "EthelTestEmb"
       api_version: "2"
-    gpt-4:
-      deployment_name: "EthelTurbo"
-      api_version: "turbo-2024-04-09"
+      model_type: "embedding"
+      api_provider: "azure_openai"
+      location: "sweden-central"
+      supports_streaming: false
+      supports_temperature_setting: false
 
 # API settings
-azure_openai_api:
-  base_url: ${AZURE_OPENAI_ENDPOINT}
-  key: ${AZURE_OPENAI_API_KEY}  # Will be loaded from .env
-  timeout: 60
+apis:
+  azure_openai:
+    base_url: ${AZURE_OPENAI_ENDPOINT}
+    key: ${AZURE_OPENAI_API_KEY}  # Will be loaded from .env
+    timeout: 60
 
 # Output settings
 output:
   base_dir: "output"
   file_format: "json"
-
-# Logging configuration
-logging:
-  console:
-    level: "INFO"  # Options: DEBUG, INFO, WARNING, ERROR, CRITICAL
-    format: "%(asctime)s - %(levelname)s - %(message)s"
-  file:
-    level: "DEBUG"  # Typically more detailed than console
-    path: "app.log"  # Relative to logs directory
-    format: "%(asctime)s - %(name)s - %(levelname)s - %(filename)s:%(lineno)d - %(message)s"
-    max_size_mb: 10
-    backup_count: 5  # Number of backup files to keep
-    encoding: "utf-8"

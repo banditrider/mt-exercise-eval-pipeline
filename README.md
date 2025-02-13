@@ -186,20 +186,111 @@ OPENAI_ORG_ID=your-org-id
 
 ### Using Configuration in Code
 
-The configuration is available throughout the project with both dot notation and dictionary access:
+The configuration system uses a custom `DotDict` class that provides both dot notation and dictionary-style access to configuration values:
 
 ```python
-from exercise_eval import config
+from exercise_eval.config import config
 
 # Dot notation (recommended)
 print(config.project.name)
 print(config.models.default.temperature)
-print(config.api.key)  # Automatically loaded from .env
 
-# Dictionary-style access (alternative)
+# Dictionary-style access
 print(config["project"]["name"])
 print(config["models"]["default"]["temperature"])
+
+# Accessing model configurations
+for model_name in config.models.available_models.keys():
+    model_config = config.models.available_models[model_name]
+    print(f"Model: {model_name}")
+    print(f"  Type: {model_config.model_type}")
+    print(f"  API Version: {model_config.api_version}")
+
+# Using get() with default values
+debug_level = config.logging.console.get("level", "INFO")
+
+# Converting to regular dictionary if needed
+config_dict = config.to_dict()
+
+# Iterating over configuration sections
+for section, settings in config.items():
+    print(f"Section: {section}")
+    for key, value in settings.items():
+        print(f"  {key}: {value}")
+
+# Checking for existence of configuration options
+if hasattr(config.models, "custom_settings"):
+    custom_settings = config.models.custom_settings
+else:
+    custom_settings = {}
+
+# Getting all available models
+available_models = list(config.models.available_models.keys())
+
+# Working with nested configurations
+api_config = config.apis.azure_openai
+print(f"API Base URL: {api_config.base_url}")
+print(f"API Timeout: {api_config.timeout}")
 ```
+
+The configuration system automatically:
+- Loads values from `config/config.yaml`
+- Substitutes environment variables (e.g., `${OPENAI_API_KEY}` becomes the actual key from `.env`)
+- Provides nested access to all configuration values
+- Supports dictionary-like operations (keys(), values(), items(), get())
+- Allows iteration over configuration sections
+- Maintains type hints and IDE autocompletion support
+
+#### Best Practices
+
+1. **Prefer Dot Notation**:
+   ```python
+   # Good: Clear and concise
+   model_type = config.models.default.model_type
+
+   # Less preferred: More verbose
+   model_type = config["models"]["default"]["model_type"]
+   ```
+
+2. **Use get() for Optional Values**:
+   ```python
+   # Good: Provides default value if key doesn't exist
+   timeout = config.api.get("timeout", 30)
+
+   # Avoid: May raise AttributeError
+   timeout = config.api.timeout
+   ```
+
+3. **Check for Existence**:
+   ```python
+   # Good: Safe checking for optional sections
+   if hasattr(config.models, "experimental"):
+       experimental_config = config.models.experimental
+   ```
+
+4. **Type Safety**:
+   ```python
+   # The configuration system preserves types from YAML
+   temperature: float = config.models.default.temperature
+   max_tokens: int = config.models.default.max_tokens
+   model_name: str = config.models.default.model
+   ```
+
+5. **Working with Lists/Dictionaries**:
+   ```python
+   # Iterating over models
+   for model_name, model_config in config.models.available_models.items():
+       if model_config.model_type == "chat":
+           print(f"{model_name} is a chat model")
+   ```
+
+6. **Converting to Dictionary**:
+   ```python
+   # When you need a regular dictionary (e.g., for serialization)
+   config_dict = config.to_dict()
+   import json
+   json.dumps(config_dict)
+   ```
 
 ### Adding New Configuration
 

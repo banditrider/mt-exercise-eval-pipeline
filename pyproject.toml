@@ -6,13 +6,17 @@ authors = ["Tobias Geisler <geislert@ethz.ch>"]
 license = "MIT"
 readme = "README.md"
 repository = "https://gitlab.ethz.ch/geislert/mt-exercise-eval-pipeline"
-packages = [{include = "exercise_eval", from = "src"}]
+packages = [{include = "src"}]
 
 [tool.poetry.dependencies]
 python = "^3.13"
 python-dotenv = "^1.0.0"
 PyYAML = "^6.0.1"
 pydantic = "^2.6.1"
+langchain-openai = "^0.3.5"
+
+[tool.poetry.scripts]
+test-models = "src.utils.models:test_all_models_chat"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.0.0"
@@ -31,7 +35,7 @@ build-backend = "poetry.core.masonry.api"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = "test_*.py"
-addopts = "-v --cov=exercise_eval --cov-report=term-missing --cov-report=html:output/coverage"
+addopts = "-v --cov=src --cov-report=term-missing --cov-report=html:output/coverage"
 markers = [
     "integration: marks tests that use real configuration and make API calls"
 ]

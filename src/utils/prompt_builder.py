@@ -1,6 +1,6 @@
 """Utility module for building prompts."""
 
-from exercise_eval import get_project_root
+from src import get_project_root
 
 # You can now import other modules like this:
 # from exercise_eval.some_module import something

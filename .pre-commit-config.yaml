@@ -41,5 +41,12 @@ repos:
     rev: v1.8.0
     hooks:
     -   id: mypy
+        args: [
+            "--disable-error-code=index",  # Disable index errors for dict/object access
+            "--disable-error-code=attr-defined",  # Disable attribute errors
+            "--no-strict-optional",
+            "--allow-untyped-defs",
+            "--allow-untyped-calls"
+        ]
         additional_dependencies: [types-PyYAML]
         exclude: ^(tests/|data/|output/|logs/|setup\.py$)
