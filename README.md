@@ -766,3 +766,97 @@ output_schema:
        config: PromptConfig = prompt.config
        # ...
    ```
+
+## Structured Output Handling
+
+The framework supports two methods for handling structured output from models, depending on the model's capabilities:
+
+### 1. Built-in Structured Output (Preferred)
+
+For models that support structured output via API (marked as `supports_structured_output: true` in `config/config.yaml`):
+
+```python
+from pydantic import BaseModel, Field
+
+# Define your output schema
+class ExerciseEvalOutput(BaseModel):
+    score: float = Field(description="Score from 0-10")
+    feedback: str = Field(description="Detailed feedback")
+    errors: List[str] = Field(description="List of errors")
+    suggestions: List[str] = Field(description="Improvement suggestions")
+
+# Use langchain's built-in structured output
+model = get_azure_model("gpt-4o")  # A model that supports structured output
+model_with_schema = model.with_structured_output(ExerciseEvalOutput)
+result = model_with_schema.invoke("Your prompt here")
+# result is already a validated ExerciseEvalOutput instance
+```
+
+### 2. Manual JSON Parsing (Fallback)
+
+For models that don't support structured output (marked as `supports_structured_output: false`):
+
+```python
+from src.utils.parser import validate_json_response
+
+# Include the expected structure in your prompt
+prompt = """
+Respond with a JSON object in this exact format:
+{
+    "score": 8.5,
+    "feedback": "Detailed feedback here",
+    "errors": ["Error 1", "Error 2"],
+    "suggestions": ["Suggestion 1", "Suggestion 2"]
+}
+
+Your task description here...
+"""
+
+# Parse and validate the response manually
+response = model.invoke(prompt)
+result = validate_json_response(response, prompt_schema)
+```
+
+The framework automatically handles JSON extraction from code blocks and validates against the schema in both cases.
+
+### Model Support
+
+Check `config/config.yaml` for model capabilities:
+```yaml
+models:
+  available_models:
+    gpt-4o:
+      supports_structured_output: true    # Can use with_structured_output
+    o1-preview:
+      supports_structured_output: false   # Must use manual JSON parsing
+```
+
+### Best Practices
+
+1. **Prefer Built-in Method**:
+   - Use `with_structured_output` when supported
+   - Cleaner prompts without schema specification
+   - Better error handling from the API
+
+2. **Manual Parsing Fallback**:
+   - Include clear schema examples in prompts
+   - Use the `validate_json_response` utility
+   - Handle both ```json and ``` code blocks
+
+3. **Schema Definition**:
+   - Use Pydantic models for schema
+   - Include field descriptions
+   - Set appropriate default values
+   - Consider optional fields
+
+4. **Error Handling**:
+   ```python
+   try:
+       if model_config.supports_structured_output:
+           result = model.with_structured_output(Schema).invoke(prompt)
+       else:
+           response = model.invoke(prompt_with_schema)
+           result = validate_json_response(response, schema)
+   except Exception as e:
+       logger.error(f"Failed to parse structured output: {e}")
+   ```
