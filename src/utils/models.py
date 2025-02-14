@@ -4,11 +4,12 @@ Utility functions for working with various Azure OpenAI models.
 
 import time
 from pathlib import Path
-from typing import Any, Dict, Literal, Optional, Union
+from typing import Any, Dict, List, Literal, Optional, Union
 
 import yaml
 from dotenv import load_dotenv
 from langchain_openai import AzureChatOpenAI, AzureOpenAIEmbeddings
+from pydantic import BaseModel, Field
 
 from src.config import config
 from src.utils.logger import get_logger
@@ -230,6 +231,189 @@ def test_all_models_chat() -> None:
     test_all_models(model_types={"chat", "reasoning_chat"})
 
 
+class SimpleTestOutput(BaseModel):
+    """Simple schema for testing structured output."""
+
+    message: str = Field(description="A test message")
+    success: bool = Field(description="Whether the test was successful")
+    timestamp: float = Field(description="Unix timestamp of when the test was run")
+
+
+class ExerciseEvalOutput(BaseModel):
+    """Schema for exercise evaluation output."""
+
+    score: float = Field(description="Score from 0-10")
+    feedback: str = Field(description="Detailed feedback about the solution")
+    errors: List[str] = Field(description="List of identified errors", default_factory=list)
+    suggestions: List[str] = Field(
+        description="List of improvement suggestions", default_factory=list
+    )
+
+
+def test_structured_chat_models() -> None:
+    """Test all chat and reasoning_chat models with structured output.
+
+    This function tests the models' ability to generate structured JSON output
+    for exercise evaluation using both manual JSON parsing and the built-in
+    with_structured_output method.
+    """
+    example_exercise = """Write a function that calculates the factorial of a number recursively."""
+    example_solution = """def factorial(n):
+    return 1 if n <= 1 else n * factorial(n-1)"""
+
+    # Prompt with schema specification for manual parsing
+    manual_prompt = """Evaluate the following coding exercise solution and respond with a JSON object.
+
+Exercise:
+{exercise}
+
+Solution:
+{solution}
+
+Respond with a JSON object in this exact format:
+{{
+    "score": 8.5,
+    "feedback": "Detailed feedback about the implementation",
+    "errors": ["Error 1", "Error 2"],
+    "suggestions": ["Suggestion 1", "Suggestion 2"]
+}}
+
+Make sure to include a score between 0 and 10, detailed feedback, and lists of errors and suggestions if any."""
+
+    # Prompt without schema specification for with_structured_output
+    structured_prompt = """Evaluate the following coding exercise solution:
+
+    Exercise:
+    {exercise}
+
+    Solution:
+    {solution}
+
+    Provide a thorough evaluation including a score, feedback, errors, and suggestions for improvement."""
+
+    available_models = get_available_models()
+    chat_model_types = {"chat", "reasoning_chat"}
+
+    logger.info("Testing structured output for exercise evaluation...")
+    logger.info("-" * 50)
+
+    results = []
+    for model_name in available_models:
+        model_config = get_model_config(model_name)
+
+        # Skip if not a chat model
+        if model_config.model_type not in chat_model_types:
+            logger.debug(f"Skipping {model_name} (type: {model_config.model_type})")
+            continue
+
+        logger.info(f"\nTesting {model_name}...")
+
+        # Test both approaches for each model
+        for test_type, prompt in [
+            ("manual json parsing", manual_prompt),
+            ("built-in with_structured_output", structured_prompt),
+        ]:
+            logger.info(f"\nTesting approach: {test_type}")
+            try:
+                model = get_azure_model(model_name, temperature=0.3)
+
+                # Format the prompt with our example
+                formatted_prompt = prompt.format(
+                    exercise=example_exercise, solution=example_solution
+                )
+
+                start_time = time.time()
+
+                if test_type == "built-in with_structured_output":
+                    try:
+                        # Use the built-in structured output
+                        model_with_schema = model.with_structured_output(ExerciseEvalOutput)
+                        result = model_with_schema.invoke(formatted_prompt)
+                        parsed = result  # Already in the correct format
+                    except Exception as struct_err:
+                        # Capture specific structured output errors
+                        raise ValueError(f"Structured output not supported: {str(struct_err)}")
+                else:
+                    # Manual JSON parsing approach
+                    response = model.invoke(formatted_prompt)
+                    content = response.content
+
+                    # Extract JSON if it's in a code block
+                    if "```json" in content:
+                        start = content.find("```json") + 7
+                        end = content.find("```", start)
+                        if end == -1:
+                            end = len(content)
+                        content = content[start:end].strip()
+                    elif "```" in content:
+                        start = content.find("```") + 3
+                        end = content.find("```", start)
+                        if end == -1:
+                            end = len(content)
+                        content = content[start:end].strip()
+
+                    # Parse and validate
+                    parsed = ExerciseEvalOutput.model_validate_json(content)
+
+                end_time = time.time()
+                latency = round((end_time - start_time) * 1000)
+
+                results.append(
+                    {
+                        "model": model_name,
+                        "approach": test_type,
+                        "status": "Success",
+                        "latency": latency,
+                        "output": parsed.model_dump(),
+                    }
+                )
+                logger.info(f"✓ Success - Latency: {latency}ms")
+                logger.info(f"Score: {parsed.score}/10")
+                logger.info(f"Feedback: {parsed.feedback}")
+                if parsed.errors:
+                    logger.info(f"Errors: {parsed.errors}")
+                if parsed.suggestions:
+                    logger.info(f"Suggestions: {parsed.suggestions}")
+
+            except Exception as e:
+                error_msg = str(e)
+                if "Structured output not supported" in error_msg:
+                    logger.error(f"✗ Failed - {error_msg}")
+                else:
+                    logger.error(f"✗ Failed - {error_msg}")
+                results.append(
+                    {
+                        "model": model_name,
+                        "approach": test_type,
+                        "status": "Failed",
+                        "error": error_msg,
+                    }
+                )
+
+    logger.info("\nSummary:")
+    logger.info("-" * 50)
+    success_count = sum(1 for r in results if r["status"] == "Success")
+    total_tests = len(results)
+    logger.info(f"Tested {len(available_models)} models with 2 approaches each")
+    logger.info(f"Total tests: {total_tests}")
+    logger.info(f"Successful: {success_count}")
+    logger.info(f"Failed: {total_tests - success_count}")
+
+    # Group results by model for clearer reporting
+    for model_name in available_models:
+        model_results = [r for r in results if r["model"] == model_name]
+        if model_results:
+            logger.info(f"\n{model_name}:")
+            for result in model_results:
+                status_symbol = "✓" if result["status"] == "Success" else "✗"
+                if result["status"] == "Success":
+                    logger.info(f"  {status_symbol} {result['approach']}: {result['latency']}ms")
+                else:
+                    logger.info(
+                        f"  {status_symbol} {result['approach']}: Failed - {result['error']}"
+                    )
+
+
 if __name__ == "__main__":
-    # Test only chat and reasoning_chat models
-    test_all_models_chat()
+    # Test structured output
+    test_structured_chat_models()

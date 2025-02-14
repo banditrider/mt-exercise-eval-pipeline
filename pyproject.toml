@@ -17,6 +17,7 @@ langchain-openai = "^0.3.5"
 
 [tool.poetry.scripts]
 test-models = "src.utils.models:test_all_models_chat"
+test-structured = "src.utils.models:test_structured_chat_models"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.0.0"

@@ -68,7 +68,7 @@ models:
       supports_streaming: false
       supports_temperature_setting: false
       supports_reasoning_effort_setting: false
-      supports_structured_output: true
+      supports_structured_output: false
     o3-mini:
       deployment_name: "Ethel_o3_mini"
       api_version: "2024-12-01-preview"

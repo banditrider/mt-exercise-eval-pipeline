@@ -9,6 +9,8 @@ import pytest
 
 from src.config import config
 from src.utils.logger import get_logger
+from src.utils.parser import validate_json_response
+from src.utils.prompts import load_prompt
 from src.utils.run_models import run_prompt
 
 # Configure logging for tests
@@ -124,10 +126,6 @@ def test_json_prompt_evaluation(
         },
     )
 
-    # Parse and validate the JSON response
-    from src.run_eval import validate_json_response
-    from src.utils.prompts import load_prompt
-
     # Load the prompt to get its schema
     prompt = load_prompt("llm_as_a_judge/examples", version=2)
 
@@ -169,9 +167,6 @@ def test_prompt_with_invalid_solution(example_exercise: str, real_config: None) 
     )
 
     # Parse and validate the response
-    from src.run_eval import validate_json_response
-    from src.utils.prompts import load_prompt
-
     prompt = load_prompt("llm_as_a_judge/examples", version=2)
     result = validate_json_response(response, prompt)
 
