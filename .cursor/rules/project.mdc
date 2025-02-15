@@ -12,7 +12,9 @@ globs: **/*.py
   - Use the configuration from [config.py](mdc:src/config.py) with data in [config.yaml](mdc:config/config.yaml); add new configurations if necessary.
 
 - **Development Practices:**
+  - Always use and update the directory and file paths in [paths.py](mdc:src/utils/paths.py) to construct paths.
   - Research the latest software versions online before making statements (knowledge may be outdated).
   - Understand existing functionality in the workspace before starting to code.
   - When possible, integrate existing Python modules rather than writing new code unless impractical.
   - Advise on and implement Python best practices.
+  - If you rename or move files or functions, check the workspace for any references and imports that need to be updated.
