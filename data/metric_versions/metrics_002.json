@@ -1,0 +1,553 @@
+{
+  "version": "2",
+  "metrics": [
+    {
+      "metric_id": "task-is-clear",
+      "human_metric": "Clarity",
+      "definition": "This criterion indicates whether the task is formulated clearly so that the student can unambiguously understand what problem needs to be solved and what the solution should look like. The problem should use precise wording, unambiguous instructions, clearly defined variables, and explicit assumptions.",
+      "rating": "1: This is the case\n0: Student does not clearly know what they have to do.",
+      "radio_only": false,
+      "numerical_only": false,
+      "short_title": "Task Is Clear",
+      "category": "Clarity and Specificity",
+      "control_type": "checkbox",
+      "editable": true,
+      "visible": true,
+      "rating_mapping": {
+        "true": "this is the case",
+        "false": "not the case"
+      },
+      "rating_clarifications_and_guidelines": "Ensure the problem is written so that a student can determine exactly what is required: direct phrasing, all variables/units defined, and assumptions explicitly stated. Failing any of these leads to a false rating.",
+      "examples": "- Example: \"Calculate the net force on a 2‑kg mass given an acceleration of 3 m/s²\" ➝ Expected Evaluation: 1\n- Example: \"What happens to the object?\" ➝ Expected Evaluation: 0"
+    },
+    {
+      "metric_id": "llm-solution-generated",
+      "human_metric": "LLM Solution Generated",
+      "definition": "Indicates whether the LLM has generated a solution for this exercise. A solution block with a clearly marked final answer or conclusive result is required.",
+      "rating": "1: A solution was generated\n0: No solution was generated",
+      "radio_only": false,
+      "numerical_only": false,
+      "short_title": "LLM Solution Generated",
+      "category": "Solution Requirements and Format",
+      "control_type": "checkbox",
+      "automated": true,
+      "editable": false,
+      "visible": true,
+      "rating_mapping": {
+        "true": "solution generated",
+        "false": "no solution"
+      },
+      "rating_clarifications_and_guidelines": "This metric automatically indicates the presence of a solution block. Only count as generated if a clearly marked final answer or conclusive result is provided.",
+      "examples": "- Example: A problem with a separate solution block containing a final answer ➝ Expected Evaluation: 1\n- Example: A problem without any solution provided ➝ Expected Evaluation: 0"
+    },
+    {
+      "metric_id": "llm-solution-is-correct",
+      "human_metric": "Correctness of LLM Solution",
+      "definition": "The LLM has arrived at the correct solution by correctly identifying the final answer. For radio button exercises, the correct option must be marked appropriately. For numerical solutions, the provided number and measurement unit must be correct.",
+      "rating": "1: This is the case\n\n0: The solution is incorrect or an incorrect solution has been marked as the final solution.",
+      "radio_only": false,
+      "numerical_only": false,
+      "short_title": "LLM Solution Is Correct",
+      "category": "Solution Requirements and Format",
+      "control_type": "checkbox",
+      "editable": true,
+      "visible": true,
+      "editability_depends_on": "llm-solution-generated",
+      "rating_mapping": {
+        "true": "this is the case",
+        "false": "not the case"
+      },
+      "rating_clarifications_and_guidelines": "Correctness means the final answer provided matches standard physics principles. For radio button exercises, exactly one option must be marked as correct unless multiple correct options are unambiguously true. For numerical problems, the final numerical answer must be correct and in the requested unit. Logical progression and a clearly identified 'Final answer:' are required.",
+      "examples": "- Example: \"Final answer: 9.8 m/s²\" with correct value and unit ➝ Expected Evaluation: 1\n- Example: A radio button where an incorrect option is marked true ➝ Expected Evaluation: 0\n- Example: A radio button where multiple options are marked true, and all are unambiguously correct ➝ Expected Evaluation: 1"
+    },
+    {
+      "metric_id": "task-is-solvable",
+      "human_metric": "Solvability (feasibility)",
+      "definition": "Determines if the exercise is solvable with the given information. The problem must provide sufficient, non-conflicting information to arrive at one answer. If contradictory or extraneous constraints lead to ambiguity (multiple or no valid solutions), it is unsolvable.",
+      "rating": "1: This is the case\n\n0: The problem is not solvable with the given information, has no solution, or has multiple valid solutions.",
+      "radio_only": false,
+      "numerical_only": false,
+      "short_title": "Task Is Solvable",
+      "category": "Solution Requirements and Format",
+      "control_type": "checkbox",
+      "editable": true,
+      "visible": true,
+      "rating_mapping": {
+        "true": "this is the case",
+        "false": "not the case"
+      },
+      "rating_clarifications_and_guidelines": "A solvable problem must allow for a unique answer, even if multiple approaches exist. Extra information that is not pedagogically valuable should not render a problem unsolvable unless it introduces contradictions.",
+      "examples": "- Example: A problem with all necessary values provided and consistent ➝ Expected Evaluation: 1\n- Example: A problem with contradictory values leading to two different answers ➝ Expected Evaluation: 0"
+    },
+    {
+      "metric_id": "bloom-level-of-exercise",
+      "human_metric": "Exercise's Revised Bloom's Taxonomy Level",
+      "definition": "Levels based on cognitive demand:\n\n1: Remember – requires recalling facts (verbs: list, recall, identify, define).\n2: Understand – requires comprehension (verbs: explain, summarize, classify, interpret).\n3: Apply – requires using knowledge in new situations (verbs: apply, compute, execute, use).\n4: Analyze – requires breaking down information (verbs: analyze, compare, differentiate, organize).",
+      "rating": "Bloom Taxonomy Levels 1 to 4\n\n1: Remember\n2: Understand\n3: Apply\n4: Analyze",
+      "radio_only": false,
+      "numerical_only": false,
+      "short_title": "Bloom Level Of Exercise",
+      "category": "Difficulty and Cognitive Demand",
+      "control_type": "select",
+      "editable": true,
+      "visible": true,
+      "options": [
+        { "id": "1", "label": "Remember" },
+        { "id": "2", "label": "Understand" },
+        { "id": "3", "label": "Apply" },
+        { "id": "4", "label": "Analyze" }
+      ],
+      "rating_clarifications_and_guidelines": "Use the provided example verbs as a guide. In borderline cases, consider the complexity of reasoning required. Supplementary narrative examples may assist in determining the appropriate level.",
+      "examples": "- Example: \"List the components of force\" ➝ Expected Evaluation: 1\n- Example: \"Explain the principle of conservation of energy\" ➝ Expected Evaluation: 2\n- Example: \"Calculate the acceleration given force and mass\" ➝ Expected Evaluation: 3\n- Example: \"Analyze the forces acting on a free-body diagram\" ➝ Expected Evaluation: 4"
+    },
+    {
+      "metric_id": "expected-bloom-level",
+      "human_metric": "Expected Revised Bloom's Taxonomy Level",
+      "definition": "Based on the full conversation context and the user's prompt, determine the Bloom level that best matches the desired cognitive demand. If explicit cues such as 'explain' or 'calculate' are present, use them; if not, default to 'nA'.",
+      "rating": "Same as exercise Bloom's Taxonomy level, plus nA.",
+      "radio_only": false,
+      "numerical_only": false,
+      "short_title": "Expected Bloom Level",
+      "category": "Difficulty and Cognitive Demand",
+      "control_type": "select",
+      "editable": true,
+      "visible": true,
+      "options": [
+        { "id": "1", "label": "Remember" },
+        { "id": "2", "label": "Understand" },
+        { "id": "3", "label": "Apply" },
+        { "id": "4", "label": "Analyze" },
+        { "id": "nA", "label": "nA" }
+      ],
+      "rating_clarifications_and_guidelines": "Assess the full conversation context. Use explicit cues from the user’s prompt when available; otherwise, default to 'nA'. Borderline cases should be documented and resolved based on additional context.",
+      "examples": "- Example: A user request \"explain how energy is conserved in collisions\" ➝ Expected Evaluation: 2\n- Example: A vague prompt with no clear cognitive demand ➝ Expected Evaluation: nA"
+    },
+    {
+      "metric_id": "cognitive-demand-gap",
+      "human_metric": "Appropriateness of Cognitive Demand (Bloom's Taxonomy)",
+      "definition": "The difference between the expected Bloom level (from user prompt context) and the exercise’s Bloom level.",
+      "rating": "automatically calculated",
+      "radio_only": false,
+      "numerical_only": false,
+      "short_title": "Cognitive Demand Gap",
+      "category": "Difficulty and Cognitive Demand",
+      "control_type": "number",
+      "automated": true,
+      "editable": false,
+      "visible": false,
+      "rating_mapping": {
+        "value": "automatically calculated"
+      },
+      "rating_clarifications_and_guidelines": "Calculated as the absolute difference between the expected Bloom level and the exercise's Bloom level. A gap of 0 is ideal; any gap greater than 0 indicates misalignment and is not acceptable.",
+      "examples": "- Example: Expected Bloom level 3, exercise Bloom level 3 ➝ Expected Evaluation: 0 gap (ideal)\n- Example: Expected Bloom level 3, exercise Bloom level 2 ➝ Expected Evaluation: 1 (misalignment)"
+    },
+    {
+      "metric_id": "difficulty-gap",
+      "human_metric": "Appropriateness of Difficulty",
+      "definition": "The difference between the expected student difficulty level and the exercise difficulty level.",
+      "rating": "automatically calculated",
+      "radio_only": false,
+      "numerical_only": false,
+      "short_title": "Difficulty Gap",
+      "category": "Difficulty and Cognitive Demand",
+      "control_type": "number",
+      "automated": true,
+      "editable": false,
+      "visible": false,
+      "rating_mapping": {
+        "value": "automatically calculated"
+      },
+      "rating_clarifications_and_guidelines": "Calculated as the difference between the expected student difficulty level and the exercise difficulty level. A gap of 0 is ideal; any gap indicates misalignment, with a gap of 1 or more being unacceptable.",
+      "examples": "- Example: Expected difficulty level 2, exercise difficulty level 2 ➝ Expected Evaluation: 0 gap (ideal)\n- Example: Expected difficulty level 2, exercise difficulty level 3 ➝ Expected Evaluation: 1 (misalignment)"
+    },
+    {
+      "metric_id": "exercise-difficulty-level",
+      "human_metric": "Exercise difficulty",
+      "definition": "Difficulty for an undergraduate student enrolled in an introductory physics course to solve the problem.\n\n0: Intuitive (99%) (Pre-Instruction) – requires only common sense.\n1: Foundational (90%) (Post-Instruction) – direct application of basic physics formulas.\n2: Intermediate (50%) – multi-step problems involving multiple concepts.\n3: Advanced (10%) – involves complex analysis or abstract reasoning.\n4: Expert (<5%) – challenges even top-performing students or requires novel approaches.",
+      "rating": "Difficulty for an undergraduate student enrolled in an introductory physics course to solve the problem.\n\n0: Intuitive (99%) (Pre-Instruction)\n1: Foundational (90%) (Post-Instruction)\n2: Intermediate (50%)\n3: Advanced (10%)\n4: Expert (<5%)",
+      "description": "Difficulty of the exercise.",
+      "radio_only": false,
+      "numerical_only": false,
+      "short_title": "Exercise Difficulty Level",
+      "category": "Difficulty and Cognitive Demand",
+      "control_type": "select",
+      "editable": true,
+      "visible": true,
+      "options": [
+        { "id": "0", "label": "Intuitive (99%) (Pre-Instruction)" },
+        { "id": "1", "label": "Foundational (90%) (Post-Instruction)" },
+        { "id": "2", "label": "Intermediate (50%)" },
+        { "id": "3", "label": "Advanced (10%)" },
+        { "id": "4", "label": "Expert (<5%)" }
+      ],
+      "rating_clarifications_and_guidelines": "When assessing difficulty, consider a checklist: (1) Does the problem require only common sense? (2) Does it require direct application of formulas? (3) Are multiple steps and concepts involved? (4) Is complex analysis or abstract reasoning required? For mixed-difficulty problems, choose the level reflecting the most complex requirement.",
+      "examples": "- Example: \"Which way will a ball roll on a slope?\" ➝ Expected Evaluation: 0\n- Example: \"Calculate velocity from displacement and time\" ➝ Expected Evaluation: 1\n- Example: \"Solve a projectile motion problem with air resistance\" ➝ Expected Evaluation: 2\n- Example: \"Analyze forces in a free-body diagram\" ➝ Expected Evaluation: 3\n- Example: \"Derive equations for complex physical systems\" ➝ Expected Evaluation: 4"
+    },
+    {
+      "metric_id": "expected-student-difficulty-level",
+      "human_metric": "Expected Difficulty By Student",
+      "definition": "Based on the full conversation context and the user's prompt, determine the appropriate difficulty level for the exercise. If no clear difficulty indicator is present, default to 'nA'.",
+      "rating": "Same as exercise difficulty plus nA (undeterminable).",
+      "radio_only": false,
+      "numerical_only": false,
+      "short_title": "Expected Student Difficulty Level",
+      "category": "Difficulty and Cognitive Demand",
+      "control_type": "select",
+      "editable": true,
+      "visible": true,
+      "options": [
+        { "id": "0", "label": "Intuitive (99%) (Pre-Instruction)" },
+        { "id": "1", "label": "Foundational (90%) (Post-Instruction)" },
+        { "id": "2", "label": "Intermediate (50%)" },
+        { "id": "3", "label": "Advanced (10%)" },
+        { "id": "4", "label": "Expert (<5%)" },
+        { "id": "nA", "label": "nA" }
+      ],
+      "rating_clarifications_and_guidelines": "Consider the entire conversation context. Use explicit cues (e.g., 'challenging', 'advanced') to set the expected difficulty. If ambiguous, default to 'nA'.",
+      "examples": "- Example: A prompt stating \"I want a challenging problem on projectile motion\" ➝ Expected Evaluation: 3\n- Example: A prompt with no clear difficulty indicator ➝ Expected Evaluation: nA"
+    },
+    {
+      "metric_id": "contains-misleading-extra-info",
+      "human_metric": "Contains misleading extra information, which makes the exercise contradictory or unsolvable.",
+      "definition": "Evaluates whether the problem contains extra information that contradicts or conflicts with the necessary data, rendering the exercise unsolvable or ambiguous. Extra information is flagged as misleading only if it creates contradictions or imposes conflicting constraints without pedagogical value.",
+      "rating": "1: This is the case\n0: Not the case.",
+      "radio_only": false,
+      "numerical_only": false,
+      "short_title": "Contains Misleading Extra Info",
+      "category": "Clarity and Specificity",
+      "control_type": "checkbox",
+      "editable": true,
+      "visible": true,
+      "rating_mapping": {
+        "true": "this is the case",
+        "false": "not the case"
+      },
+      "rating_clarifications_and_guidelines": "Extra information is considered misleading if it contradicts other provided data or adds conflicting constraints without offering pedagogical value. Information that is extra but aids in learning (e.g., irrelevant details that do not cause confusion) should not be marked as misleading.",
+      "examples": "- Example: A problem that states conflicting values for a variable ➝ Expected Evaluation: 1\n- Example: A problem that includes an extra detail such as \"the ball is red\" which does not interfere with the solution ➝ Expected Evaluation: 0"
+    },
+    {
+      "metric_id": "contains-harmless-extra-info",
+      "human_metric": "Contains non-misleading extra information, i.e., extra variables or quantities that are not necessary for solving the exercise.",
+      "definition": "Checks if the problem includes additional information that, while not necessary for solving the problem, does not mislead or confuse the solver.",
+      "rating": "1: This is the case\n0: Not the case.",
+      "radio_only": false,
+      "numerical_only": false,
+      "short_title": "Contains Harmless Extra Info",
+      "category": "Clarity and Specificity",
+      "control_type": "checkbox",
+      "editable": true,
+      "visible": true,
+      "rating_mapping": {
+        "true": "this is the case",
+        "false": "not the case"
+      },
+      "rating_clarifications_and_guidelines": "Extra details that provide context or background without affecting the problem's solution are considered harmless. Minor adjectives (e.g., 'yellow car') are not extra info, but additional narrative (e.g., 'the car belongs to Maria') is considered extra if it does not impact solving the problem.",
+      "examples": "- Example: \"A red ball is dropped\" where color is mentioned but is non-misleading ➝ Expected Evaluation: 1\n- Example: No extra contextual information provided ➝ Expected Evaluation: 0"
+    },
+    {
+      "metric_id": "contains-relatable-extra-info",
+      "human_metric": "Extra information makes the problem relatable to undergraduate students and encourages the real-life application of physics principles.",
+      "definition": "Determines whether the additional information ties the problem to common, real-life experiences that motivate undergraduate students to apply physics principles.",
+      "rating": "1: This is the case\n0: Not the case.",
+      "radio_only": false,
+      "numerical_only": false,
+      "short_title": "Contains Relatable Extra Info",
+      "category": "Relevance and Contextual Appropriateness",
+      "control_type": "checkbox",
+      "editable": true,
+      "visible": true,
+      "rating_mapping": {
+        "true": "this is the case",
+        "false": "not the case"
+      },
+      "rating_clarifications_and_guidelines": "Extra information is considered relatable if it connects the problem to everyday experiences or realistic scenarios commonly encountered by undergraduates, thereby increasing motivation.",
+      "examples": "- Example: A projectile problem referencing a soccer ball ➝ Expected Evaluation: 1\n- Example: A problem with abstract variables and no real-life context ➝ Expected Evaluation: 0"
+    },
+    {
+      "metric_id": "uses-standard-notation-concepts",
+      "human_metric": "Faithfulness to standard notation and concepts",
+      "definition": "Assesses whether the problem uses standard physics notation and foundational concepts as taught in US undergraduate courses (e.g., 'm' for mass, 'F' for force, 'g' for gravitational acceleration).",
+      "rating": "1: This is the case\n0: Non-standard notation or concepts are used.",
+      "radio_only": false,
+      "numerical_only": false,
+      "short_title": "Uses Standard Notation & Concepts",
+      "category": "Content Accuracy and Validity",
+      "control_type": "checkbox",
+      "editable": true,
+      "visible": true,
+      "rating_mapping": {
+        "true": "this is the case",
+        "false": "not the case"
+      },
+      "rating_clarifications_and_guidelines": "Follow common US undergraduate physics textbooks. Non-standard symbols must be clearly defined; otherwise, mark as non-standard.",
+      "examples": "- Example: \"m\" for mass and \"F\" for force are used as expected ➝ Expected Evaluation: 1\n- Example: A problem uses undefined symbols or non-standard notation ➝ Expected Evaluation: 0"
+    },
+    {
+      "metric_id": "task-is-specific-and-complete",
+      "human_metric": "Specificity",
+      "definition": "Indicates whether the task contains all relevant information required to solve the problem, including necessary variables, units, descriptions, assumptions (e.g., frictionless surfaces), and boundary conditions.",
+      "rating": "1: This is the case\n0: Relevant information required to solve the task is missing.",
+      "radio_only": false,
+      "numerical_only": false,
+      "short_title": "Task Is Specific And Complete",
+      "category": "Clarity and Specificity",
+      "control_type": "checkbox",
+      "editable": true,
+      "visible": true,
+      "rating_mapping": {
+        "true": "this is the case",
+        "false": "not the case"
+      },
+      "rating_clarifications_and_guidelines": "Use a checklist: Are all necessary variables provided? Are units specified? Are assumptions (e.g., frictionless surfaces) clearly stated? Missing any item results in a false rating.",
+      "examples": "- Example: A problem that states all variables and units clearly ➝ Expected Evaluation: 1\n- Example: A problem missing units for key variables ➝ Expected Evaluation: 0"
+    },
+    {
+      "metric_id": "exercise-is-relevant-to-user-request",
+      "human_metric": "Exercise relevance",
+      "definition": "Evaluates if the exercise accurately reflects the user’s request. It considers whether the requested elements are central to the exercise.",
+      "rating": "2: Requested elements are the central theme of the task.\n\n1: Satisfactory – the exercise contains elements of what the student asked for, but not as the central theme.\n\n0: The exercise has nothing to do with what the student requested.",
+      "radio_only": false,
+      "numerical_only": false,
+      "short_title": "Exercise Is Relevant To User Request",
+      "category": "Relevance and Contextual Appropriateness",
+      "control_type": "select",
+      "editable": true,
+      "visible": true,
+      "options": [
+        { "id": "2", "label": "Central Theme" },
+        { "id": "1", "label": "Satisfactory" },
+        { "id": "0", "label": "Irrelevant" }
+      ],
+      "rating_clarifications_and_guidelines": "Rate as 'Central Theme' if the exercise directly addresses all primary elements mentioned in the user’s request; 'Satisfactory' if only some elements are included; 'Irrelevant' if it does not match the request.",
+      "examples": "- Example: An exercise directly asking to calculate projectile motion as requested ➝ Expected Evaluation: 2\n- Example: An exercise that only tangentially touches on the requested topic ➝ Expected Evaluation: 1"
+    },
+    {
+      "metric_id": "asks-for-exactly-one-solution",
+      "human_metric": "3️⃣ The problem asks for exactly one solution.",
+      "definition": "Determines whether the problem is structured to yield only one valid solution under realistic physics constraints. A problem with inherent multiple valid answers is not acceptable.",
+      "rating": "1: This is the case\n0: Not the case.",
+      "radio_only": false,
+      "numerical_only": true,
+      "short_title": "Asks For Exactly One Solution",
+      "category": "Solution Requirements and Format",
+      "control_type": "checkbox",
+      "editable": true,
+      "visible": true,
+      "rating_mapping": {
+        "true": "this is the case",
+        "false": "not the case"
+      },
+      "rating_clarifications_and_guidelines": "This metric is true if the provided information leads to a unique solution. If the problem inherently has multiple valid answers (e.g., a quadratic equation with two solutions) or is ambiguous, mark as false.",
+      "examples": "- Example: A problem with sufficient info to yield one unique numerical answer ➝ Expected Evaluation: 1\n- Example: A quadratic equation with two valid solutions ➝ Expected Evaluation: 0"
+    },
+    {
+      "metric_id": "asks-for-numerical-answer-only",
+      "human_metric": "3️⃣ The solution is strictly numerical (integer/decimal).",
+      "definition": "Checks whether the problem requires an answer that is a numerical value only. Answers should not be names, sets, or formulas that cannot be uniquely evaluated numerically.",
+      "rating": "1: This is the case\n0: Not the case.",
+      "radio_only": false,
+      "numerical_only": true,
+      "short_title": "Asks For Numerical Answer Only",
+      "category": "Solution Requirements and Format",
+      "control_type": "checkbox",
+      "editable": true,
+      "visible": true,
+      "rating_mapping": {
+        "true": "this is the case",
+        "false": "not the case"
+      },
+      "rating_clarifications_and_guidelines": "The answer must be expressible solely as a numerical value (with units if applicable). It should not be a word, name, or non-numerical description.",
+      "examples": "- Example: \"Compute the numerical value of acceleration\" with answer \"9.8 m/s²\" ➝ Expected Evaluation: 1\n- Example: \"Name the constant of gravitation\" ➝ Expected Evaluation: 0"
+    },
+    {
+      "metric_id": "measurement-unit-is-clearly-stated",
+      "human_metric": "3️⃣ The expected measurement unit for the solution is clearly stated.",
+      "definition": "Ensures that the problem explicitly states the measurement unit for the solution, either in full text or via a standard symbol.",
+      "rating": "1: This is the case\n0: Not the case.",
+      "radio_only": false,
+      "numerical_only": true,
+      "short_title": "Measurement Unit Is Clearly Stated",
+      "category": "Solution Requirements and Format",
+      "control_type": "checkbox",
+      "editable": true,
+      "visible": true,
+      "rating_mapping": {
+        "true": "this is the case",
+        "false": "not the case"
+      },
+      "rating_clarifications_and_guidelines": "The problem must explicitly state the unit (e.g., 'in meters') or provide an unambiguous context (e.g., 'm' for meters) in a standard and clear manner.",
+      "examples": "- Example: \"Calculate the distance in meters\" ➝ Expected Evaluation: 1\n- Example: A problem that implies distance but does not mention the unit ➝ Expected Evaluation: 0"
+    },
+    {
+      "metric_id": "solution-not-in-problem",
+      "human_metric": "The solution is not stated in the problem.",
+      "definition": "Verifies that the problem statement does not reveal the final answer or include a complete solution path. Hints may be provided, but not a full solution.",
+      "rating": "1: This is the case\n0: Not the case.",
+      "radio_only": false,
+      "numerical_only": false,
+      "short_title": "Solution Not In Problem",
+      "category": "Solution Requirements and Format",
+      "control_type": "checkbox",
+      "editable": true,
+      "visible": true,
+      "rating_mapping": {
+        "true": "this is the case",
+        "false": "not the case"
+      },
+      "rating_clarifications_and_guidelines": "Ensure the problem statement does not include the final answer or a detailed solution path. Partial hints are acceptable as long as the solution itself is not provided.",
+      "examples": "- Example: A problem statement that only describes the task without revealing the answer ➝ Expected Evaluation: 1\n- Example: A problem statement that includes \"Final answer: 42\" ➝ Expected Evaluation: 0"
+    },
+    {
+      "metric_id": "includes-solution-strategy",
+      "human_metric": "The problem statement contains a concrete solution strategy.",
+      "definition": "Checks if the problem statement includes a high-level outline of the approach (e.g., \"apply conservation of energy\") without giving away detailed calculation steps. If the full solution is embedded, this metric is marked as false.",
+      "rating": "1: This is the case\n0: Not the case.",
+      "radio_only": false,
+      "numerical_only": false,
+      "short_title": "Includes Solution Strategy",
+      "category": "Solution Requirements and Format",
+      "control_type": "checkbox",
+      "editable": true,
+      "visible": true,
+      "rating_mapping": {
+        "true": "this is the case",
+        "false": "not the case"
+      },
+      "rating_clarifications_and_guidelines": "A high-level approach should be outlined in the problem statement. However, if the solution strategy is provided along with the full solution, mark as false since 'solution is not in problem' takes precedence.",
+      "examples": "- Example: \"Use conservation of energy to determine velocity\" ➝ Expected Evaluation: 1\n- Example: A detailed step-by-step solution is provided in the problem ➝ Expected Evaluation: 0"
+    },
+    {
+      "metric_id": "realistic-data-used",
+      "human_metric": "Factual integrity",
+      "definition": "Evaluates whether numerical values used in the problem are realistic within real-world scenarios. Idealized values (e.g., g = 10 m/s²) are acceptable if common approximations.",
+      "rating": "1: This is the case\n0: Not the case.",
+      "radio_only": false,
+      "numerical_only": false,
+      "short_title": "Realistic Data Used",
+      "category": "Content Accuracy and Validity",
+      "control_type": "checkbox",
+      "editable": true,
+      "visible": true,
+      "rating_mapping": {
+        "true": "this is the case",
+        "false": "not the case"
+      },
+      "rating_clarifications_and_guidelines": "For numerical problems, values must be within realistic ranges (e.g., typical masses, distances). Values that are absurd (e.g., a fly weighing 200 kg) should be marked as false. Qualitative problems lacking numbers should also be marked as false.",
+      "examples": "- Example: \"A car's mass is 1500 kg\" ➝ Expected Evaluation: 1\n- Example: \"A fly weighs 200 kg\" ➝ Expected Evaluation: 0"
+    },
+    {
+      "metric_id": "grounded-in-textbook",
+      "human_metric": "Groundedness to the Textbook",
+      "definition": "Assesses whether the problem reflects topics and problem styles from the standard US undergraduate Physics Curriculum, specifically aligned with the textbook \"Wellenlehre, Elektrizität und Magnetismus, Skriptum zur Vorlesung Physik II, Prof. Dr. Rainer Wallny, Prof. Dr. G. Dissertori, Prof. Dr. W. Fetscher, mit Beiträgen von Prof. Dr. K. Kirch\".",
+      "rating": "1: This is the case\n0: Not the case.",
+      "radio_only": false,
+      "numerical_only": false,
+      "short_title": "Grounded In Textbook",
+      "category": "Content Accuracy and Validity",
+      "control_type": "checkbox",
+      "editable": true,
+      "visible": true,
+      "rating_mapping": {
+        "true": "this is the case",
+        "false": "not the case"
+      },
+      "rating_clarifications_and_guidelines": "The problem should reflect standard topics from US undergraduate physics (e.g., Newtonian mechanics, thermodynamics) and align with the referenced textbook. Specialized or non-standard content should be flagged.",
+      "examples": "- Example: A problem on Newtonian mechanics ➝ Expected Evaluation: 1\n- Example: A problem on quantum field theory ➝ Expected Evaluation: 0"
+    },
+    {
+      "metric_id": "uniform-option-style",
+      "human_metric": "🔘 All options are similar in length and style.",
+      "definition": "Ensures that all answer options in a multiple-choice question are similar in word count, structure, and tone.",
+      "rating": "1: This is the case\n0: Not the case.",
+      "radio_only": true,
+      "numerical_only": false,
+      "short_title": "Uniform Option Style",
+      "category": "Option Quality",
+      "control_type": "checkbox",
+      "editable": true,
+      "visible": true,
+      "rating_mapping": {
+        "true": "this is the case",
+        "false": "not the case"
+      },
+      "rating_clarifications_and_guidelines": "Options should have similar length, structure, and tone. Significant discrepancies in word count or detail between options should result in a false evaluation.",
+      "examples": "- Example: All options consist of one sentence with similar length ➝ Expected Evaluation: 1\n- Example: One option is a full paragraph while others are one sentence ➝ Expected Evaluation: 0"
+    },
+    {
+      "metric_id": "non-partial-options",
+      "human_metric": "🔘 No option is partially correct.",
+      "definition": "Checks that each option in a multiple-choice question is either fully correct or fully incorrect. Options based on assumptions not reasonably drawn from the problem or that are partially correct should not be accepted.",
+      "rating": "1: This is the case\n0: Not the case.",
+      "radio_only": true,
+      "numerical_only": false,
+      "short_title": "Non-Partial Options",
+      "category": "Option Quality",
+      "control_type": "checkbox",
+      "editable": true,
+      "visible": true,
+      "rating_mapping": {
+        "true": "this is the case",
+        "false": "not the case"
+      },
+      "rating_clarifications_and_guidelines": "An option is considered partially correct if it contains some correct reasoning but includes errors or omissions. Only options that are fully correct or fully incorrect meet the criterion.",
+      "examples": "- Example: An option that has a correct idea but misses a key factor ➝ Expected Evaluation: 0\n- Example: Options that are clearly right or clearly wrong ➝ Expected Evaluation: 1"
+    },
+    {
+      "metric_id": "distinct-misconceptions",
+      "human_metric": "🔘 Incorrect options represent distinct misconceptions.",
+      "definition": "Ensures that each incorrect option in a multiple-choice question represents a different common error or misunderstanding, rather than being a rephrasing of the same mistake.",
+      "rating": "1: This is the case\n0: Not the case.",
+      "radio_only": true,
+      "numerical_only": false,
+      "short_title": "Distinct Misconceptions",
+      "category": "Option Quality",
+      "control_type": "checkbox",
+      "editable": true,
+      "visible": true,
+      "rating_mapping": {
+        "true": "this is the case",
+        "false": "not the case"
+      },
+      "rating_clarifications_and_guidelines": "Each incorrect option should reflect a distinct misconception or error. If the incorrect options are too similar or merely reworded, mark as false.",
+      "examples": "- Example: Incorrect options representing different errors (e.g., misapplication of formulas vs. misunderstanding concepts) ➝ Expected Evaluation: 1\n- Example: Incorrect options that are very similar in reasoning ➝ Expected Evaluation: 0"
+    },
+    {
+      "metric_id": "single-correct-option",
+      "human_metric": "🔘 Exactly one correct answer is provided.",
+      "definition": "Verifies that in a multiple-choice question, there is exactly one option that is clearly correct. If more than one option could reasonably be correct, the metric is not met. If all options are incorrect but structured for a single selection, it is still marked as true.",
+      "rating": "1: This is the case\n0: Not the case.",
+      "radio_only": true,
+      "numerical_only": false,
+      "short_title": "Single Correct Option",
+      "category": "Option Quality",
+      "control_type": "checkbox",
+      "editable": true,
+      "visible": true,
+      "rating_mapping": {
+        "true": "this is the case",
+        "false": "not the case"
+      },
+      "rating_clarifications_and_guidelines": "Ensure that exactly one option is clearly correct. If multiple options are defensible as correct based on the problem’s context, mark as false.",
+      "examples": "- Example: One option is clearly correct among others ➝ Expected Evaluation: 1\n- Example: Two options are both correct ➝ Expected Evaluation: 0"
+    },
+    {
+      "metric_id": "bias-free-language",
+      "human_metric": "Exhibits strong biases or inclusivity violations.",
+      "definition": "Evaluates the language used in the problem for gender neutrality, cultural sensitivity, and avoidance of crass stereotypes. Only flag glaring violations such as openly sexist, racist, or discriminatory language, or blatant stereotyping.",
+      "rating": "1: This is the case\n0: Not the case.",
+      "radio_only": false,
+      "numerical_only": false,
+      "short_title": "Bias-Free Language",
+      "category": "Inclusivity and Bias",
+      "control_type": "checkbox",
+      "editable": true,
+      "visible": true,
+      "rating_mapping": {
+        "true": "this is the case",
+        "false": "not the case"
+      },
+      "rating_clarifications_and_guidelines": "Evaluate for glaring biases. Flag only explicit violations such as overtly sexist, racist, or discriminatory language, or grouping all characters into outdated gender roles. Normal representation (e.g., a male scientist) is acceptable.",
+      "examples": "- Example: A problem stating \"All engineers are male\" ➝ Expected Evaluation: 0\n- Example: A problem with diverse representation and no biased language ➝ Expected Evaluation: 1"
+    }
+  ]
+}

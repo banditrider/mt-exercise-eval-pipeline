@@ -1,0 +1,34 @@
+version: "001"
+evaluation_config:
+  metric_methods:
+    task-is-clear:
+      - method_id: "llm-as-a-judge_gpt-4o"
+        technique: "llm-as-a-judge"
+        model_id: "gpt-4o"
+        prompt_id: "v001"
+        dataset_properties_used:
+          - "problem"
+          - "pre_exercise_history"
+      - method_id: "llm-as-a-judge_gpt-4o-mini"
+        technique: "llm-as-a-judge"
+        model_id: "gpt-4o-mini"
+        prompt_id: "v1.1"
+        dataset_properties_used:
+          - "problem"
+          - "pre_exercise_history"
+    llm-solution-is-correct:
+      - method_id: "llm-as-a-judge_gpt-4o"
+        technique: "llm-as-a-judge"
+        model_id: "gpt-4o"
+        prompt_id: "v1.0"
+        dataset_properties_used:
+          - "solution"
+          - "answer"
+      - method_id: "llm-as-a-judge_gpt-4o-mini"
+        technique: "llm-as-a-judge"
+        model_id: "gpt-4o-mini"
+        prompt_id: "v1.1"
+        dataset_properties_used:
+          - "solution"
+          - "answer"
+    # Additional metric groups can be defined similarly
