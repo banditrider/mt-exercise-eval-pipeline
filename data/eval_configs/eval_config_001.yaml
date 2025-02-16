@@ -2,149 +2,101 @@ version: 001
 dataset_reference: data/dataset.json
 metrics_reference: data/metric_versions/metrics_002.json
 run_output_folder_path: output/eval_runs
+technique_config_reference: data/technique_configs/technique_config_001.yaml
+
 metric_methods:
   task-is-clear:
-    - method_id: llm-as-a-judge_gpt-4o-mini
-      technique: llm-as-a-judge
-      technique_config:
-        model_id: gpt-4o-mini
-        prompt_id: llm_as_a_judge/v001.prompt
+    eval_techniques:
+      - llm-as-a-judge/basic-categorical
+
   llm-solution-is-correct:
-    - method_id: llm-as-a-judge_gpt-4o-mini
-      technique: llm-as-a-judge
-      technique_config:
-        model_id: gpt-4o-mini
-        prompt_id: llm_as_a_judge/solution/v001.prompt
+    eval_techniques:
+      - llm-as-a-judge/solution-evaluation
+
   task-is-solvable:
-    - method_id: llm-as-a-judge_gpt-4o-mini
-      technique: llm-as-a-judge
-      technique_config:
-        model_id: gpt-4o-mini
-        prompt_id: llm_as_a_judge/exercise_only_categorical/v001.prompt
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical
+
   bloom-level-of-exercise:
-    - method_id: llm-as-a-judge_gpt-4o-mini
-      technique: llm-as-a-judge
-      technique_config:
-        model_id: gpt-4o-mini
-        prompt_id: llm_as_a_judge/exercise_only_categorical/v001.prompt
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical
+
   expected-bloom-level:
-    - method_id: llm-as-a-judge_gpt-4o-mini
-      technique: llm-as-a-judge
-      technique_config:
-        model_id: gpt-4o-mini
-        prompt_id: llm_as_a_judge/expected_bloom/v001.prompt
+    eval_techniques:
+      - llm-as-a-judge/expected-bloom
+
   exercise-difficulty-level:
-    - method_id: llm-as-a-judge_gpt-4o-mini
-      technique: llm-as-a-judge
-      technique_config:
-        model_id: gpt-4o-mini
-        prompt_id: llm_as_a_judge/exercise_only_categorical/v001.prompt
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical
+
   expected-student-difficulty-level:
-    - method_id: llm-as-a-judge_gpt-4o-mini
-      technique: llm-as-a-judge
-      technique_config:
-        model_id: gpt-4o-mini
-        prompt_id: llm_as_a_judge/expected_student_difficulty/v001.prompt
+    eval_techniques:
+      - llm-as-a-judge/expected-student-difficulty
+
   contains-misleading-extra-info:
-    - method_id: llm-as-a-judge_gpt-4o-mini
-      technique: llm-as-a-judge
-      technique_config:
-        model_id: gpt-4o-mini
-        prompt_id: llm_as_a_judge/exercise_only_categorical/v001.prompt
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical
+
   contains-harmless-extra-info:
-    - method_id: llm-as-a-judge_gpt-4o-mini
-      technique: llm-as-a-judge
-      technique_config:
-        model_id: gpt-4o-mini
-        prompt_id: llm_as_a_judge/exercise_only_categorical/v001.prompt
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical
+
   contains-relatable-extra-info:
-    - method_id: llm-as-a-judge_gpt-4o-mini
-      technique: llm-as-a-judge
-      technique_config:
-        model_id: gpt-4o-mini
-        prompt_id: llm_as_a_judge/exercise_only_categorical/v001.prompt
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical
+
   uses-standard-notation-concepts:
-    - method_id: llm-as-a-judge_gpt-4o-mini
-      technique: llm-as-a-judge
-      technique_config:
-        model_id: gpt-4o-mini
-        prompt_id: llm_as_a_judge/exercise_only_categorical/v001.prompt
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical
+
   task-is-specific-and-complete:
-    - method_id: llm-as-a-judge_gpt-4o-mini
-      technique: llm-as-a-judge
-      technique_config:
-        model_id: gpt-4o-mini
-        prompt_id: llm_as_a_judge/exercise_only_categorical/v001.prompt
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical
+
   exercise-is-relevant-to-user-request:
-    - method_id: llm-as-a-judge_gpt-4o-mini
-      technique: llm-as-a-judge
-      technique_config:
-        model_id: gpt-4o-mini
-        prompt_id: llm_as_a_judge/relevant_request/v001.prompt
+    eval_techniques:
+      - llm-as-a-judge/request-relevance
+
   asks-for-exactly-one-solution:
-    - method_id: llm-as-a-judge_gpt-4o-mini
-      technique: llm-as-a-judge
-      technique_config:
-        model_id: gpt-4o-mini
-        prompt_id: llm_as_a_judge/exercise_only_categorical/v001.prompt
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical
+
   asks-for-numerical-answer-only:
-    - method_id: llm-as-a-judge_gpt-4o-mini
-      technique: llm-as-a-judge
-      technique_config:
-        model_id: gpt-4o-mini
-        prompt_id: llm_as_a_judge/exercise_only_categorical/v001.prompt
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical
+
   measurement-unit-is-clearly-stated:
-    - method_id: llm-as-a-judge_gpt-4o-mini
-      technique: llm-as-a-judge
-      technique_config:
-        model_id: gpt-4o-mini
-        prompt_id: llm_as_a_judge/exercise_only_categorical/v001.prompt
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical
+
   includes-solution-strategy:
-    - method_id: llm-as-a-judge_gpt-4o-mini
-      technique: llm-as-a-judge
-      technique_config:
-        model_id: gpt-4o-mini
-        prompt_id: llm_as_a_judge/exercise_only_categorical/v001.prompt
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical
+
   realistic-data-used:
-    - method_id: llm-as-a-judge_gpt-4o-mini
-      technique: llm-as-a-judge
-      technique_config:
-        model_id: gpt-4o-mini
-        prompt_id: llm_as_a_judge/exercise_only_categorical/v001.prompt
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical
+
   grounded-in-textbook:
-    - method_id: llm-as-a-judge_gpt-4o-mini
-      technique: llm-as-a-judge
-      technique_config:
-        model_id: gpt-4o-mini
-        prompt_id: llm_as_a_judge/exercise_only_categorical/v001.prompt
-      retrieval: true
+    eval_techniques:
+      - llm-as-a-judge/textbook-grounding
+
   uniform-option-style:
-    - method_id: llm-as-a-judge_gpt-4o-mini
-      technique: llm-as-a-judge
-      technique_config:
-        model_id: gpt-4o-mini
-        prompt_id: llm_as_a_judge/exercise_only_categorical/v001.prompt
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical
+
   non-partial-options:
-    - method_id: llm-as-a-judge_gpt-4o-mini
-      technique: llm-as-a-judge
-      technique_config:
-        model_id: gpt-4o-mini
-        prompt_id: llm_as_a_judge/exercise_only_categorical/v001.prompt
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical
+
   distinct-misconceptions:
-    - method_id: llm-as-a-judge_gpt-4o-mini
-      technique: llm-as-a-judge
-      technique_config:
-        model_id: gpt-4o-mini
-        prompt_id: llm_as_a_judge/exercise_only_categorical/v001.prompt
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical
+
   single-correct-option:
-    - method_id: llm-as-a-judge_gpt-4o-mini
-      technique: llm-as-a-judge
-      technique_config:
-        model_id: gpt-4o-mini
-        prompt_id: llm_as_a_judge/exercise_only_categorical/v001.prompt
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical
+
   bias-free-language:
-    - method_id: llm-as-a-judge_gpt-4o-mini
-      technique: llm-as-a-judge
-      technique_config:
-        model_id: gpt-4o-mini
-        prompt_id: llm_as_a_judge/exercise_only_categorical/v001.prompt
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical

@@ -7,7 +7,10 @@ repos:
     -   id: end-of-file-fixer
         exclude: ^(data/|output/|logs/)
     -   id: check-yaml
-        exclude: ^(data/|output/)
+        exclude: ^(output/|logs/)
+        args: ['--unsafe']  # Allow custom tags
+    -   id: check-json
+        exclude: ^(output/|logs/)
     -   id: check-added-large-files
         args: ['--maxkb=1024']  # Allow files up to 1MB
     -   id: check-toml
