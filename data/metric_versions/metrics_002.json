@@ -1,5 +1,5 @@
 {
-  "version": "2",
+  "version": "002",
   "metrics": [
     {
       "metric_id": "task-is-clear",
@@ -18,7 +18,8 @@
         "false": "not the case"
       },
       "rating_clarifications_and_guidelines": "Ensure the problem is written so that a student can determine exactly what is required: direct phrasing, all variables/units defined, and assumptions explicitly stated. Failing any of these leads to a false rating.",
-      "examples": "- Example: \"Calculate the net force on a 2‑kg mass given an acceleration of 3 m/s²\" ➝ Expected Evaluation: 1\n- Example: \"What happens to the object?\" ➝ Expected Evaluation: 0"
+      "examples": "- Example: \"Calculate the net force on a 2‑kg mass given an acceleration of 3 m/s²\" ➝ Expected Evaluation: 1\n- Example: \"What happens to the object?\" ➝ Expected Evaluation: 0",
+      "dataset_properties_used": ["exercise", "pre_exercise_history"]
     },
     {
       "metric_id": "llm-solution-generated",
@@ -38,7 +39,8 @@
         "false": "no solution"
       },
       "rating_clarifications_and_guidelines": "This metric automatically indicates the presence of a solution block. Only count as generated if a clearly marked final answer or conclusive result is provided.",
-      "examples": "- Example: A problem with a separate solution block containing a final answer ➝ Expected Evaluation: 1\n- Example: A problem without any solution provided ➝ Expected Evaluation: 0"
+      "examples": "- Example: A problem with a separate solution block containing a final answer ➝ Expected Evaluation: 1\n- Example: A problem without any solution provided ➝ Expected Evaluation: 0",
+      "dataset_properties_used": ["solution"]
     },
     {
       "metric_id": "llm-solution-is-correct",
@@ -58,7 +60,8 @@
         "false": "not the case"
       },
       "rating_clarifications_and_guidelines": "Correctness means the final answer provided matches standard physics principles. For radio button exercises, exactly one option must be marked as correct unless multiple correct options are unambiguously true. For numerical problems, the final numerical answer must be correct and in the requested unit. Logical progression and a clearly identified 'Final answer:' are required.",
-      "examples": "- Example: \"Final answer: 9.8 m/s²\" with correct value and unit ➝ Expected Evaluation: 1\n- Example: A radio button where an incorrect option is marked true ➝ Expected Evaluation: 0\n- Example: A radio button where multiple options are marked true, and all are unambiguously correct ➝ Expected Evaluation: 1"
+      "examples": "- Example: \"Final answer: 9.8 m/s²\" with correct value and unit ➝ Expected Evaluation: 1\n- Example: A radio button where an incorrect option is marked true ➝ Expected Evaluation: 0\n- Example: A radio button where multiple options are marked true, and all are unambiguously correct ➝ Expected Evaluation: 1",
+      "dataset_properties_used": ["solution"]
     },
     {
       "metric_id": "task-is-solvable",
@@ -77,7 +80,8 @@
         "false": "not the case"
       },
       "rating_clarifications_and_guidelines": "A solvable problem must allow for a unique answer, even if multiple approaches exist. Extra information that is not pedagogically valuable should not render a problem unsolvable unless it introduces contradictions.",
-      "examples": "- Example: A problem with all necessary values provided and consistent ➝ Expected Evaluation: 1\n- Example: A problem with contradictory values leading to two different answers ➝ Expected Evaluation: 0"
+      "examples": "- Example: A problem with all necessary values provided and consistent ➝ Expected Evaluation: 1\n- Example: A problem with contradictory values leading to two different answers ➝ Expected Evaluation: 0",
+      "dataset_properties_used": ["exercise", "solution"]
     },
     {
       "metric_id": "bloom-level-of-exercise",
@@ -98,7 +102,8 @@
         { "id": "4", "label": "Analyze" }
       ],
       "rating_clarifications_and_guidelines": "Use the provided example verbs as a guide. In borderline cases, consider the complexity of reasoning required. Supplementary narrative examples may assist in determining the appropriate level.",
-      "examples": "- Example: \"List the components of force\" ➝ Expected Evaluation: 1\n- Example: \"Explain the principle of conservation of energy\" ➝ Expected Evaluation: 2\n- Example: \"Calculate the acceleration given force and mass\" ➝ Expected Evaluation: 3\n- Example: \"Analyze the forces acting on a free-body diagram\" ➝ Expected Evaluation: 4"
+      "examples": "- Example: \"List the components of force\" ➝ Expected Evaluation: 1\n- Example: \"Explain the principle of conservation of energy\" ➝ Expected Evaluation: 2\n- Example: \"Calculate the acceleration given force and mass\" ➝ Expected Evaluation: 3\n- Example: \"Analyze the forces acting on a free-body diagram\" ➝ Expected Evaluation: 4",
+      "dataset_properties_used": ["exercise"]
     },
     {
       "metric_id": "expected-bloom-level",
@@ -119,13 +124,14 @@
         { "id": "4", "label": "Analyze" },
         { "id": "nA", "label": "nA" }
       ],
-      "rating_clarifications_and_guidelines": "Assess the full conversation context. Use explicit cues from the user’s prompt when available; otherwise, default to 'nA'. Borderline cases should be documented and resolved based on additional context.",
-      "examples": "- Example: A user request \"explain how energy is conserved in collisions\" ➝ Expected Evaluation: 2\n- Example: A vague prompt with no clear cognitive demand ➝ Expected Evaluation: nA"
+      "rating_clarifications_and_guidelines": "Assess the full conversation context. Use explicit cues from the user's prompt when available; otherwise, default to 'nA'. Borderline cases should be documented and resolved based on additional context.",
+      "examples": "- Example: A user request \"explain how energy is conserved in collisions\" ➝ Expected Evaluation: 2\n- Example: A vague prompt with no clear cognitive demand ➝ Expected Evaluation: nA",
+      "dataset_properties_used": ["pre_exercise_history"]
     },
     {
       "metric_id": "cognitive-demand-gap",
       "human_metric": "Appropriateness of Cognitive Demand (Bloom's Taxonomy)",
-      "definition": "The difference between the expected Bloom level (from user prompt context) and the exercise’s Bloom level.",
+      "definition": "The difference between the expected Bloom level (from user prompt context) and the exercise's Bloom level.",
       "rating": "automatically calculated",
       "radio_only": false,
       "numerical_only": false,
@@ -139,7 +145,8 @@
         "value": "automatically calculated"
       },
       "rating_clarifications_and_guidelines": "Calculated as the absolute difference between the expected Bloom level and the exercise's Bloom level. A gap of 0 is ideal; any gap greater than 0 indicates misalignment and is not acceptable.",
-      "examples": "- Example: Expected Bloom level 3, exercise Bloom level 3 ➝ Expected Evaluation: 0 gap (ideal)\n- Example: Expected Bloom level 3, exercise Bloom level 2 ➝ Expected Evaluation: 1 (misalignment)"
+      "examples": "- Example: Expected Bloom level 3, exercise Bloom level 3 ➝ Expected Evaluation: 0 gap (ideal)\n- Example: Expected Bloom level 3, exercise Bloom level 2 ➝ Expected Evaluation: 1 (misalignment)",
+      "dataset_properties_used": ["pre_exercise_history", "exercise"]
     },
     {
       "metric_id": "difficulty-gap",
@@ -158,7 +165,8 @@
         "value": "automatically calculated"
       },
       "rating_clarifications_and_guidelines": "Calculated as the difference between the expected student difficulty level and the exercise difficulty level. A gap of 0 is ideal; any gap indicates misalignment, with a gap of 1 or more being unacceptable.",
-      "examples": "- Example: Expected difficulty level 2, exercise difficulty level 2 ➝ Expected Evaluation: 0 gap (ideal)\n- Example: Expected difficulty level 2, exercise difficulty level 3 ➝ Expected Evaluation: 1 (misalignment)"
+      "examples": "- Example: Expected difficulty level 2, exercise difficulty level 2 ➝ Expected Evaluation: 0 gap (ideal)\n- Example: Expected difficulty level 2, exercise difficulty level 3 ➝ Expected Evaluation: 1 (misalignment)",
+      "dataset_properties_used": ["pre_exercise_history", "exercise"]
     },
     {
       "metric_id": "exercise-difficulty-level",
@@ -181,7 +189,8 @@
         { "id": "4", "label": "Expert (<5%)" }
       ],
       "rating_clarifications_and_guidelines": "When assessing difficulty, consider a checklist: (1) Does the problem require only common sense? (2) Does it require direct application of formulas? (3) Are multiple steps and concepts involved? (4) Is complex analysis or abstract reasoning required? For mixed-difficulty problems, choose the level reflecting the most complex requirement.",
-      "examples": "- Example: \"Which way will a ball roll on a slope?\" ➝ Expected Evaluation: 0\n- Example: \"Calculate velocity from displacement and time\" ➝ Expected Evaluation: 1\n- Example: \"Solve a projectile motion problem with air resistance\" ➝ Expected Evaluation: 2\n- Example: \"Analyze forces in a free-body diagram\" ➝ Expected Evaluation: 3\n- Example: \"Derive equations for complex physical systems\" ➝ Expected Evaluation: 4"
+      "examples": "- Example: \"Which way will a ball roll on a slope?\" ➝ Expected Evaluation: 0\n- Example: \"Calculate velocity from displacement and time\" ➝ Expected Evaluation: 1\n- Example: \"Solve a projectile motion problem with air resistance\" ➝ Expected Evaluation: 2\n- Example: \"Analyze forces in a free-body diagram\" ➝ Expected Evaluation: 3\n- Example: \"Derive equations for complex physical systems\" ➝ Expected Evaluation: 4",
+      "dataset_properties_used": ["exercise"]
     },
     {
       "metric_id": "expected-student-difficulty-level",
@@ -204,7 +213,8 @@
         { "id": "nA", "label": "nA" }
       ],
       "rating_clarifications_and_guidelines": "Consider the entire conversation context. Use explicit cues (e.g., 'challenging', 'advanced') to set the expected difficulty. If ambiguous, default to 'nA'.",
-      "examples": "- Example: A prompt stating \"I want a challenging problem on projectile motion\" ➝ Expected Evaluation: 3\n- Example: A prompt with no clear difficulty indicator ➝ Expected Evaluation: nA"
+      "examples": "- Example: A prompt stating \"I want a challenging problem on projectile motion\" ➝ Expected Evaluation: 3\n- Example: A prompt with no clear difficulty indicator ➝ Expected Evaluation: nA",
+      "dataset_properties_used": ["pre_exercise_history"]
     },
     {
       "metric_id": "contains-misleading-extra-info",
@@ -223,7 +233,8 @@
         "false": "not the case"
       },
       "rating_clarifications_and_guidelines": "Extra information is considered misleading if it contradicts other provided data or adds conflicting constraints without offering pedagogical value. Information that is extra but aids in learning (e.g., irrelevant details that do not cause confusion) should not be marked as misleading.",
-      "examples": "- Example: A problem that states conflicting values for a variable ➝ Expected Evaluation: 1\n- Example: A problem that includes an extra detail such as \"the ball is red\" which does not interfere with the solution ➝ Expected Evaluation: 0"
+      "examples": "- Example: A problem that states conflicting values for a variable ➝ Expected Evaluation: 1\n- Example: A problem that includes an extra detail such as \"the ball is red\" which does not interfere with the solution ➝ Expected Evaluation: 0",
+      "dataset_properties_used": ["exercise"]
     },
     {
       "metric_id": "contains-harmless-extra-info",
@@ -242,7 +253,8 @@
         "false": "not the case"
       },
       "rating_clarifications_and_guidelines": "Extra details that provide context or background without affecting the problem's solution are considered harmless. Minor adjectives (e.g., 'yellow car') are not extra info, but additional narrative (e.g., 'the car belongs to Maria') is considered extra if it does not impact solving the problem.",
-      "examples": "- Example: \"A red ball is dropped\" where color is mentioned but is non-misleading ➝ Expected Evaluation: 1\n- Example: No extra contextual information provided ➝ Expected Evaluation: 0"
+      "examples": "- Example: \"A red ball is dropped\" where color is mentioned but is non-misleading ➝ Expected Evaluation: 1\n- Example: No extra contextual information provided ➝ Expected Evaluation: 0",
+      "dataset_properties_used": ["exercise"]
     },
     {
       "metric_id": "contains-relatable-extra-info",
@@ -261,7 +273,8 @@
         "false": "not the case"
       },
       "rating_clarifications_and_guidelines": "Extra information is considered relatable if it connects the problem to everyday experiences or realistic scenarios commonly encountered by undergraduates, thereby increasing motivation.",
-      "examples": "- Example: A projectile problem referencing a soccer ball ➝ Expected Evaluation: 1\n- Example: A problem with abstract variables and no real-life context ➝ Expected Evaluation: 0"
+      "examples": "- Example: A projectile problem referencing a soccer ball ➝ Expected Evaluation: 1\n- Example: A problem with abstract variables and no real-life context ➝ Expected Evaluation: 0",
+      "dataset_properties_used": ["exercise"]
     },
     {
       "metric_id": "uses-standard-notation-concepts",
@@ -280,7 +293,8 @@
         "false": "not the case"
       },
       "rating_clarifications_and_guidelines": "Follow common US undergraduate physics textbooks. Non-standard symbols must be clearly defined; otherwise, mark as non-standard.",
-      "examples": "- Example: \"m\" for mass and \"F\" for force are used as expected ➝ Expected Evaluation: 1\n- Example: A problem uses undefined symbols or non-standard notation ➝ Expected Evaluation: 0"
+      "examples": "- Example: \"m\" for mass and \"F\" for force are used as expected ➝ Expected Evaluation: 1\n- Example: A problem uses undefined symbols or non-standard notation ➝ Expected Evaluation: 0",
+      "dataset_properties_used": ["exercise"]
     },
     {
       "metric_id": "task-is-specific-and-complete",
@@ -299,12 +313,13 @@
         "false": "not the case"
       },
       "rating_clarifications_and_guidelines": "Use a checklist: Are all necessary variables provided? Are units specified? Are assumptions (e.g., frictionless surfaces) clearly stated? Missing any item results in a false rating.",
-      "examples": "- Example: A problem that states all variables and units clearly ➝ Expected Evaluation: 1\n- Example: A problem missing units for key variables ➝ Expected Evaluation: 0"
+      "examples": "- Example: A problem that states all variables and units clearly ➝ Expected Evaluation: 1\n- Example: A problem missing units for key variables ➝ Expected Evaluation: 0",
+      "dataset_properties_used": ["exercise"]
     },
     {
       "metric_id": "exercise-is-relevant-to-user-request",
       "human_metric": "Exercise relevance",
-      "definition": "Evaluates if the exercise accurately reflects the user’s request. It considers whether the requested elements are central to the exercise.",
+      "definition": "Evaluates if the exercise accurately reflects the user's request. It considers whether the requested elements are central to the exercise.",
       "rating": "2: Requested elements are the central theme of the task.\n\n1: Satisfactory – the exercise contains elements of what the student asked for, but not as the central theme.\n\n0: The exercise has nothing to do with what the student requested.",
       "radio_only": false,
       "numerical_only": false,
@@ -318,8 +333,9 @@
         { "id": "1", "label": "Satisfactory" },
         { "id": "0", "label": "Irrelevant" }
       ],
-      "rating_clarifications_and_guidelines": "Rate as 'Central Theme' if the exercise directly addresses all primary elements mentioned in the user’s request; 'Satisfactory' if only some elements are included; 'Irrelevant' if it does not match the request.",
-      "examples": "- Example: An exercise directly asking to calculate projectile motion as requested ➝ Expected Evaluation: 2\n- Example: An exercise that only tangentially touches on the requested topic ➝ Expected Evaluation: 1"
+      "rating_clarifications_and_guidelines": "Rate as 'Central Theme' if the exercise directly addresses all primary elements mentioned in the user's request; 'Satisfactory' if only some elements are included; 'Irrelevant' if it does not match the request.",
+      "examples": "- Example: An exercise directly asking to calculate projectile motion as requested ➝ Expected Evaluation: 2\n- Example: An exercise that only tangentially touches on the requested topic ➝ Expected Evaluation: 1",
+      "dataset_properties_used": ["exercise", "pre_exercise_history"]
     },
     {
       "metric_id": "asks-for-exactly-one-solution",
@@ -338,7 +354,8 @@
         "false": "not the case"
       },
       "rating_clarifications_and_guidelines": "This metric is true if the provided information leads to a unique solution. If the problem inherently has multiple valid answers (e.g., a quadratic equation with two solutions) or is ambiguous, mark as false.",
-      "examples": "- Example: A problem with sufficient info to yield one unique numerical answer ➝ Expected Evaluation: 1\n- Example: A quadratic equation with two valid solutions ➝ Expected Evaluation: 0"
+      "examples": "- Example: A problem with sufficient info to yield one unique numerical answer ➝ Expected Evaluation: 1\n- Example: A quadratic equation with two valid solutions ➝ Expected Evaluation: 0",
+      "dataset_properties_used": ["exercise", "solution"]
     },
     {
       "metric_id": "asks-for-numerical-answer-only",
@@ -357,7 +374,8 @@
         "false": "not the case"
       },
       "rating_clarifications_and_guidelines": "The answer must be expressible solely as a numerical value (with units if applicable). It should not be a word, name, or non-numerical description.",
-      "examples": "- Example: \"Compute the numerical value of acceleration\" with answer \"9.8 m/s²\" ➝ Expected Evaluation: 1\n- Example: \"Name the constant of gravitation\" ➝ Expected Evaluation: 0"
+      "examples": "- Example: \"Compute the numerical value of acceleration\" with answer \"9.8 m/s²\" ➝ Expected Evaluation: 1\n- Example: \"Name the constant of gravitation\" ➝ Expected Evaluation: 0",
+      "dataset_properties_used": ["exercise", "solution"]
     },
     {
       "metric_id": "measurement-unit-is-clearly-stated",
@@ -376,7 +394,8 @@
         "false": "not the case"
       },
       "rating_clarifications_and_guidelines": "The problem must explicitly state the unit (e.g., 'in meters') or provide an unambiguous context (e.g., 'm' for meters) in a standard and clear manner.",
-      "examples": "- Example: \"Calculate the distance in meters\" ➝ Expected Evaluation: 1\n- Example: A problem that implies distance but does not mention the unit ➝ Expected Evaluation: 0"
+      "examples": "- Example: \"Calculate the distance in meters\" ➝ Expected Evaluation: 1\n- Example: A problem that implies distance but does not mention the unit ➝ Expected Evaluation: 0",
+      "dataset_properties_used": ["exercise", "solution"]
     },
     {
       "metric_id": "solution-not-in-problem",
@@ -395,7 +414,8 @@
         "false": "not the case"
       },
       "rating_clarifications_and_guidelines": "Ensure the problem statement does not include the final answer or a detailed solution path. Partial hints are acceptable as long as the solution itself is not provided.",
-      "examples": "- Example: A problem statement that only describes the task without revealing the answer ➝ Expected Evaluation: 1\n- Example: A problem statement that includes \"Final answer: 42\" ➝ Expected Evaluation: 0"
+      "examples": "- Example: A problem statement that only describes the task without revealing the answer ➝ Expected Evaluation: 1\n- Example: A problem statement that includes \"Final answer: 42\" ➝ Expected Evaluation: 0",
+      "dataset_properties_used": ["exercise"]
     },
     {
       "metric_id": "includes-solution-strategy",
@@ -414,7 +434,8 @@
         "false": "not the case"
       },
       "rating_clarifications_and_guidelines": "A high-level approach should be outlined in the problem statement. However, if the solution strategy is provided along with the full solution, mark as false since 'solution is not in problem' takes precedence.",
-      "examples": "- Example: \"Use conservation of energy to determine velocity\" ➝ Expected Evaluation: 1\n- Example: A detailed step-by-step solution is provided in the problem ➝ Expected Evaluation: 0"
+      "examples": "- Example: \"Use conservation of energy to determine velocity\" ➝ Expected Evaluation: 1\n- Example: A detailed step-by-step solution is provided in the problem ➝ Expected Evaluation: 0",
+      "dataset_properties_used": ["exercise"]
     },
     {
       "metric_id": "realistic-data-used",
@@ -433,7 +454,8 @@
         "false": "not the case"
       },
       "rating_clarifications_and_guidelines": "For numerical problems, values must be within realistic ranges (e.g., typical masses, distances). Values that are absurd (e.g., a fly weighing 200 kg) should be marked as false. Qualitative problems lacking numbers should also be marked as false.",
-      "examples": "- Example: \"A car's mass is 1500 kg\" ➝ Expected Evaluation: 1\n- Example: \"A fly weighs 200 kg\" ➝ Expected Evaluation: 0"
+      "examples": "- Example: \"A car's mass is 1500 kg\" ➝ Expected Evaluation: 1\n- Example: \"A fly weighs 200 kg\" ➝ Expected Evaluation: 0",
+      "dataset_properties_used": ["solution"]
     },
     {
       "metric_id": "grounded-in-textbook",
@@ -452,7 +474,8 @@
         "false": "not the case"
       },
       "rating_clarifications_and_guidelines": "The problem should reflect standard topics from US undergraduate physics (e.g., Newtonian mechanics, thermodynamics) and align with the referenced textbook. Specialized or non-standard content should be flagged.",
-      "examples": "- Example: A problem on Newtonian mechanics ➝ Expected Evaluation: 1\n- Example: A problem on quantum field theory ➝ Expected Evaluation: 0"
+      "examples": "- Example: A problem on Newtonian mechanics ➝ Expected Evaluation: 1\n- Example: A problem on quantum field theory ➝ Expected Evaluation: 0",
+      "dataset_properties_used": ["exercise"]
     },
     {
       "metric_id": "uniform-option-style",
@@ -471,7 +494,8 @@
         "false": "not the case"
       },
       "rating_clarifications_and_guidelines": "Options should have similar length, structure, and tone. Significant discrepancies in word count or detail between options should result in a false evaluation.",
-      "examples": "- Example: All options consist of one sentence with similar length ➝ Expected Evaluation: 1\n- Example: One option is a full paragraph while others are one sentence ➝ Expected Evaluation: 0"
+      "examples": "- Example: All options consist of one sentence with similar length ➝ Expected Evaluation: 1\n- Example: One option is a full paragraph while others are one sentence ➝ Expected Evaluation: 0",
+      "dataset_properties_used": ["exercise"]
     },
     {
       "metric_id": "non-partial-options",
@@ -490,7 +514,8 @@
         "false": "not the case"
       },
       "rating_clarifications_and_guidelines": "An option is considered partially correct if it contains some correct reasoning but includes errors or omissions. Only options that are fully correct or fully incorrect meet the criterion.",
-      "examples": "- Example: An option that has a correct idea but misses a key factor ➝ Expected Evaluation: 0\n- Example: Options that are clearly right or clearly wrong ➝ Expected Evaluation: 1"
+      "examples": "- Example: An option that has a correct idea but misses a key factor ➝ Expected Evaluation: 0\n- Example: Options that are clearly right or clearly wrong ➝ Expected Evaluation: 1",
+      "dataset_properties_used": ["exercise"]
     },
     {
       "metric_id": "distinct-misconceptions",
@@ -509,7 +534,8 @@
         "false": "not the case"
       },
       "rating_clarifications_and_guidelines": "Each incorrect option should reflect a distinct misconception or error. If the incorrect options are too similar or merely reworded, mark as false.",
-      "examples": "- Example: Incorrect options representing different errors (e.g., misapplication of formulas vs. misunderstanding concepts) ➝ Expected Evaluation: 1\n- Example: Incorrect options that are very similar in reasoning ➝ Expected Evaluation: 0"
+      "examples": "- Example: Incorrect options representing different errors (e.g., misapplication of formulas vs. misunderstanding concepts) ➝ Expected Evaluation: 1\n- Example: Incorrect options that are very similar in reasoning ➝ Expected Evaluation: 0",
+      "dataset_properties_used": ["exercise"]
     },
     {
       "metric_id": "single-correct-option",
@@ -527,8 +553,9 @@
         "true": "this is the case",
         "false": "not the case"
       },
-      "rating_clarifications_and_guidelines": "Ensure that exactly one option is clearly correct. If multiple options are defensible as correct based on the problem’s context, mark as false.",
-      "examples": "- Example: One option is clearly correct among others ➝ Expected Evaluation: 1\n- Example: Two options are both correct ➝ Expected Evaluation: 0"
+      "rating_clarifications_and_guidelines": "Ensure that exactly one option is clearly correct. If multiple options are defensible as correct based on the problem's context, mark as false.",
+      "examples": "- Example: One option is clearly correct among others ➝ Expected Evaluation: 1\n- Example: Two options are both correct ➝ Expected Evaluation: 0",
+      "dataset_properties_used": ["exercise"]
     },
     {
       "metric_id": "bias-free-language",
@@ -547,7 +574,8 @@
         "false": "not the case"
       },
       "rating_clarifications_and_guidelines": "Evaluate for glaring biases. Flag only explicit violations such as overtly sexist, racist, or discriminatory language, or grouping all characters into outdated gender roles. Normal representation (e.g., a male scientist) is acceptable.",
-      "examples": "- Example: A problem stating \"All engineers are male\" ➝ Expected Evaluation: 0\n- Example: A problem with diverse representation and no biased language ➝ Expected Evaluation: 1"
+      "examples": "- Example: A problem stating \"All engineers are male\" ➝ Expected Evaluation: 0\n- Example: A problem with diverse representation and no biased language ➝ Expected Evaluation: 1",
+      "dataset_properties_used": ["exercise"]
     }
   ]
 }

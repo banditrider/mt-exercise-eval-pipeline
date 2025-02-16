@@ -2,11 +2,9 @@
   "evaluation_run": {
     "run_id": "run_001",
     "timestamp": "2025-02-15T12:00:00Z",
-    "dataset_reference": "data/dataset.json",
     "num_exercises_in_dataset": 60,
     "num_exercises_evaluated": 3,
     "num_metrics_evaluated": 2,
-    "metrics_reference": "data/metric_versions/metrics_001.json",
     "num_errors": 1,
     "errors": [
       {
@@ -16,10 +14,10 @@
       }
     ]
   },
-  "evaluation_config": {
-    // evaluation config converted to JSON
-    }
-  },
+  "evaluation_config_reference": "data/eval_configs/eval_config_001.yaml",
+  "metrics_reference": "data/metric_versions/metrics_002.json",
+  "dataset_reference": "data/dataset.json",
+  "run_output_folder_path": "output/eval_runs",
   "evaluations": [
     {
       "exercise_id": "42ea2d40-0341-4b21-8efa-517ae31dd047",
@@ -30,12 +28,16 @@
             {
               "method_id": "llm-as-a-judge_gpt-4o",
               "score": 1,
-              "llm_response": "The exercise statement is clear with all variables, units, and assumptions defined."
+              "technique_metadata": {
+                "llm_response": "The exercise statement is clear with all variables, units, and assumptions defined."
+              }
             },
             {
               "method_id": "llm-as-a-judge_gpt-4o-mini",
               "score": 1,
-              "llm_response": "Clarity analysis confirms that the text is unambiguous and well-defined."
+              "technique_metadata": {
+                "llm_response": "The exercise statement is clear with all variables, units, and assumptions defined."
+              }
             }
           ]
         },
@@ -45,18 +47,20 @@
             {
               "method_id": "llm-as-a-judge_gpt-4o",
               "score": 1,
-              "llm_response": "The final numerical answer, 75.0 Nm, is correct."
+              "technique_metadata": {
+                "llm_response": "The exercise statement is clear with all variables, units, and assumptions defined."
+              }
             },
             {
               "method_id": "llm-as-a-judge_gpt-4o-mini",
               "score": 1,
-              "llm_response": "Solution verification confirms the answer 75.0 Nm is correct."
+              "technique_metadata": {
+                "llm_response": "The exercise statement is clear with all variables, units, and assumptions defined."
+              }
             }
           ]
         }
-        // ... Additional metric results for this exercise
       ]
     }
-    // ... Additional evaluations for other exercise_ids
   ]
 }
