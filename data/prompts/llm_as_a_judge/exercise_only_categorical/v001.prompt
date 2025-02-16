@@ -1,0 +1,52 @@
+---
+model: gpt-4o-mini
+input_schema:
+  exercise: string
+  metric_short_title: string
+  metric_rating_guidelines: string
+  metric_examples: string
+  metric_rating_clarifications: string
+output_schema:
+  format: json
+  schema:
+    type: object
+    properties:
+      reasoning:
+        type: string
+        description: Detailed explanation of why this rating was chosen, referencing specific aspects of the exercise and how they relate to the metric guidelines
+      rating:
+        type: string
+        description: The final rating value as specified in the metric guidelines
+    required: [reasoning, rating]
+parameters:
+  max_tokens: 2000
+  temperature: 0.0
+---
+You are an expert evaluator of physics exercises. Your task is to evaluate a given exercise according to a specific metric.
+
+Exercise to evaluate:
+{{exercise}}
+
+Metric to evaluate: {{metric_short_title}}
+
+Rating Guidelines:
+{{metric_rating_guidelines}}
+
+Examples:
+{{metric_examples}}
+
+Additional Rating Clarifications:
+{{metric_rating_clarifications}}
+
+Evaluate the exercise according to this metric. Provide detailed reasoning for your evaluation, and then give your final rating.
+Your response must be valid JSON with two fields:
+1. "reasoning": A detailed explanation of why you chose this rating
+2. "rating": The final rating value as specified in the metric guidelines
+
+Think step by step:
+1. Carefully read and understand the exercise
+2. Review the metric guidelines and examples
+3. Analyze how the exercise matches or fails to match the criteria
+4. Consider the clarifications and edge cases
+5. Make a clear decision and explain your reasoning
+6. Format your response as valid JSON

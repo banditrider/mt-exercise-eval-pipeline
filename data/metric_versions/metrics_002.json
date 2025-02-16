@@ -17,7 +17,7 @@
         "true": "this is the case",
         "false": "not the case"
       },
-      "rating_clarifications_and_guidelines": "Ensure the problem is written so that a student can determine exactly what is required: direct phrasing, all variables/units defined, and assumptions explicitly stated. Failing any of these leads to a false rating.",
+      "rating_clarifications_and_guidelines": "Ensure the problem is written so that a studentcra can determine exactly what is required: direct phrasing, all variables/units defined, and assumptions explicitly stated. Failing any of these leads to a false rating.",
       "examples": "- Example: \"Calculate the net force on a 2‑kg mass given an acceleration of 3 m/s²\" ➝ Expected Evaluation: 1\n- Example: \"What happens to the object?\" ➝ Expected Evaluation: 0",
       "dataset_properties_used": ["exercise", "pre_exercise_history"]
     },
@@ -81,7 +81,7 @@
       },
       "rating_clarifications_and_guidelines": "A solvable problem must allow for a unique answer, even if multiple approaches exist. Extra information that is not pedagogically valuable should not render a problem unsolvable unless it introduces contradictions.",
       "examples": "- Example: A problem with all necessary values provided and consistent ➝ Expected Evaluation: 1\n- Example: A problem with contradictory values leading to two different answers ➝ Expected Evaluation: 0",
-      "dataset_properties_used": ["exercise", "solution"]
+      "dataset_properties_used": ["exercise"]
     },
     {
       "metric_id": "bloom-level-of-exercise",
