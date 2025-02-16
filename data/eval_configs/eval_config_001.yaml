@@ -1,4 +1,5 @@
 version: 001
+diff_from_last_version: null
 dataset_reference: data/dataset.json
 metrics_reference: data/metric_versions/metrics_002.json
 run_output_folder_path: output/eval_runs
@@ -7,11 +8,7 @@ technique_config_reference: data/technique_configs/technique_config_001.yaml
 metric_methods:
   task-is-clear:
     eval_techniques:
-      - llm-as-a-judge/basic-categorical
-
-  llm-solution-is-correct:
-    eval_techniques:
-      - llm-as-a-judge/solution-evaluation
+      - llm-as-a-judge/exercise-only-categorical
 
   task-is-solvable:
     eval_techniques:
@@ -21,17 +18,9 @@ metric_methods:
     eval_techniques:
       - llm-as-a-judge/exercise-only-categorical
 
-  expected-bloom-level:
-    eval_techniques:
-      - llm-as-a-judge/expected-bloom
-
   exercise-difficulty-level:
     eval_techniques:
       - llm-as-a-judge/exercise-only-categorical
-
-  expected-student-difficulty-level:
-    eval_techniques:
-      - llm-as-a-judge/expected-student-difficulty
 
   contains-misleading-extra-info:
     eval_techniques:
@@ -53,10 +42,6 @@ metric_methods:
     eval_techniques:
       - llm-as-a-judge/exercise-only-categorical
 
-  exercise-is-relevant-to-user-request:
-    eval_techniques:
-      - llm-as-a-judge/request-relevance
-
   asks-for-exactly-one-solution:
     eval_techniques:
       - llm-as-a-judge/exercise-only-categorical
@@ -76,10 +61,6 @@ metric_methods:
   realistic-data-used:
     eval_techniques:
       - llm-as-a-judge/exercise-only-categorical
-
-  grounded-in-textbook:
-    eval_techniques:
-      - llm-as-a-judge/textbook-grounding
 
   uniform-option-style:
     eval_techniques:

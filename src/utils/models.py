@@ -110,9 +110,17 @@ def get_azure_model(
         # Build model kwargs based on supported features
         model_kwargs: Dict[str, Any] = {}
 
-        # Add max_tokens if provided
+        # Add max_tokens if provided and supported
         if max_tokens is not None:
-            model_kwargs["max_tokens"] = max_tokens
+            if model_config.supports_max_tokens:
+                if model_config.max_tokens_param_location == "directly_in_model_call":
+                    model_kwargs["max_tokens"] = max_tokens
+                elif model_config.max_tokens_param_location == "model_kwargs":
+                    model_kwargs["model_kwargs"] = {"max_completion_tokens": max_tokens}
+            else:
+                logger.warning(
+                    f"Model {model_name} does not support max tokens setting, ignoring value: {max_tokens}"
+                )
 
         # Add temperature only if supported
         if model_config.supports_temperature_setting:

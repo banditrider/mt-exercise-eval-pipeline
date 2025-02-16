@@ -16,8 +16,8 @@ pydantic = "^2.6.1"
 langchain-openai = "^0.3.5"
 
 [tool.poetry.scripts]
-test-models = "src.utils.models:test_all_models_chat"
-test-structured = "src.utils.models:test_structured_chat_models"
+test-models = "tests.test_model_running:test_model_basic_chat"
+test-structured = "tests.test_model_running:test_structured_chat_models"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.0.0"

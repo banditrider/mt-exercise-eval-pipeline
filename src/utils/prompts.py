@@ -179,7 +179,6 @@ def create_schema_model(
         "validate_default": True,
         "populate_by_name": True,
         "use_enum_values": True,
-        "validate_all": True,
         "from_attributes": True,
         "strict": True,
         "exclude_unset": True,
@@ -238,6 +237,21 @@ class Prompt(BaseModel):
     def create_output_model(self) -> Optional[Type[BaseModel]]:
         """Create a Pydantic model for output validation."""
         if not self.config.output_schema or not self.config.output_schema.field_definitions:
+            return None
+        return create_schema_model(self.config.output_schema.field_definitions, name="OutputModel")
+
+    def get_output_schema(self) -> Optional[Type[BaseModel]]:
+        """Get the output schema as a Pydantic model if JSON output is configured.
+
+        Returns:
+            Optional[Type[BaseModel]]: The Pydantic model for output validation if JSON output
+            is configured, None otherwise.
+        """
+        if (
+            not self.config.output_schema
+            or self.config.output_schema.format != "json"
+            or not self.config.output_schema.field_definitions
+        ):
             return None
         return create_schema_model(self.config.output_schema.field_definitions, name="OutputModel")
 

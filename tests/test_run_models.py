@@ -22,6 +22,10 @@ def mock_model() -> MagicMock:
     """Create a mock model that returns a fixed response."""
     mock = MagicMock()
     mock.invoke.return_value.content = "Test response"
+    # Mock structured output
+    mock_structured = MagicMock()
+    mock_structured.invoke.return_value = "Test response"
+    mock.with_structured_output.return_value = mock_structured
     return mock
 
 
@@ -78,13 +82,13 @@ def test_generate_text_with_prompt_string(
             "exercise": "Write a factorial function",
             "solution": "def factorial(n): return 1 if n <= 1 else n * factorial(n-1)",
         },
-        model_override="gpt-4",
+        model_override="gpt-4o",  # Changed to use a valid model from config
         max_tokens_override=100,
         temperature_override=0.8,
     )
     assert response == "Test response"
     mock_azure_model.assert_called_with(
-        model_name="gpt-4", disable_streaming=True, max_tokens=100, temperature=0.8
+        model_name="gpt-4o", disable_streaming=True, max_tokens=100, temperature=0.8
     )
 
 
@@ -142,12 +146,12 @@ def test_generate_text_with_prompt_object(
             "exercise": "Write a factorial function",
             "solution": "def factorial(n): return 1 if n <= 1 else n * factorial(n-1)",
         },
-        model_override="gpt-4",
+        model_override="gpt-4o",  # Changed to use a valid model from config
         max_tokens_override=500,
         temperature_override=0.9,
     )
     mock_azure_model.assert_called_with(
-        model_name="gpt-4", disable_streaming=True, max_tokens=500, temperature=0.9
+        model_name="gpt-4o", disable_streaming=True, max_tokens=500, temperature=0.9
     )
 
 

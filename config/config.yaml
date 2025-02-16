@@ -22,6 +22,8 @@ models:
       supports_streaming: true
       supports_temperature_setting: true
       supports_structured_output: true
+      supports_max_tokens: true
+      max_tokens_param_location: "directly_in_model_call"
     gpt-4o-mini:
       deployment_name: "Ethel_4o_mini"
       api_version: "2024-10-21"
@@ -31,6 +33,8 @@ models:
       supports_streaming: true
       supports_temperature_setting: true
       supports_structured_output: true
+      supports_max_tokens: true
+      max_tokens_param_location: "directly_in_model_call"
     dall-e-3:
       deployment_name: "Ethel_Dall_E"
       api_version: "3.0"
@@ -39,6 +43,8 @@ models:
       location: "sweden-central"
       supports_streaming: false
       supports_temperature_setting: false
+      supports_max_tokens: false
+      max_tokens_param_location: null
     o1-preview:
       deployment_name: "EthelReasoning"
       api_version: "2024-09-01-preview"
@@ -49,6 +55,8 @@ models:
       supports_temperature_setting: false
       supports_reasoning_effort_setting: false
       supports_structured_output: false
+      supports_max_tokens: true
+      max_tokens_param_location: "model_kwargs"
     o1:
       deployment_name: "Ethel_o1"
       api_version: "2024-12-01-preview"
@@ -59,6 +67,8 @@ models:
       supports_temperature_setting: false
       supports_reasoning_effort_setting: false
       supports_structured_output: true
+      supports_max_tokens: true
+      max_tokens_param_location: "model_kwargs"
     o1-mini:
       deployment_name: "Ethel_o1_mini"
       api_version: "2024-12-01-preview"
@@ -69,6 +79,8 @@ models:
       supports_temperature_setting: false
       supports_reasoning_effort_setting: false
       supports_structured_output: false
+      supports_max_tokens: true
+      max_tokens_param_location: "model_kwargs"
     o3-mini:
       deployment_name: "Ethel_o3_mini"
       api_version: "2024-12-01-preview"
@@ -79,6 +91,8 @@ models:
       supports_temperature_setting: false
       supports_reasoning_effort_setting: true
       supports_structured_output: true
+      supports_max_tokens: true
+      max_tokens_param_location: "model_kwargs"
     text-embedding-3-large:
       deployment_name: "EthelEmb3large"
       api_version: "1"
@@ -87,6 +101,8 @@ models:
       location: "sweden-central"
       supports_streaming: false
       supports_temperature_setting: false
+      supports_max_tokens: false
+      max_tokens_param_location: null
     text-embedding-ada-002:
       deployment_name: "EthelTestEmb"
       api_version: "2"
@@ -95,6 +111,8 @@ models:
       location: "sweden-central"
       supports_streaming: false
       supports_temperature_setting: false
+      supports_max_tokens: false
+      max_tokens_param_location: null
 
 # API settings
 apis:

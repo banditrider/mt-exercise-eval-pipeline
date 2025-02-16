@@ -319,6 +319,105 @@ api:
   key: ${OPENAI_API_KEY}  # Will be replaced with value from .env
 ```
 
+## Evaluation System
+
+The project includes a comprehensive evaluation system for assessing programming exercises:
+
+### Evaluation Configurations (`data/eval_configs/`)
+
+Evaluation configurations define how exercises should be evaluated:
+```yaml
+version: "001"  # Version of the evaluation config
+dataset_reference: "data/dataset.json"  # Reference to the dataset
+metrics_reference: "data/metric_versions/metrics_002.json"  # Reference to metrics
+run_output_folder_path: "output/eval_runs"  # Where to store results
+technique_config_reference: "data/technique_configs/technique_config_001.yaml"
+
+metric_methods:
+  task-is-clear:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical
+  # ... other metrics and their evaluation techniques
+```
+
+### Versioned Metrics (`data/metric_versions/`)
+
+Metrics are versioned and stored in JSON format:
+```json
+{
+  "version": "002",
+  "metrics": [
+    {
+      "metric_id": "task-is-clear",
+      "human_metric": "Clarity",
+      "definition": "Indicates whether the task is formulated clearly...",
+      "rating": "1: This is the case\n0: Student does not clearly know what they have to do.",
+      "category": "Clarity and Specificity",
+      "control_type": "checkbox"
+    }
+    // ... other metrics
+  ]
+}
+```
+
+### Evaluation Techniques (`data/technique_configs/`)
+
+Different evaluation techniques can be configured:
+```yaml
+version: "001"
+techniques:
+  llm-as-a-judge/exercise-only-categorical:
+    technique_type: llm-as-a-judge
+    config:
+      models:
+        - gpt-4o-mini
+      prompt_id: llm_as_a_judge/exercise_only_categorical/v001.prompt
+```
+
+### Using the Evaluation System
+
+```python
+from src.run_eval import evaluate_exercise
+
+# Evaluate an exercise
+result = evaluate_exercise(
+    exercise="Write a function that calculates the factorial of a number recursively.",
+    solution="def factorial(n): return 1 if n <= 1 else n * factorial(n-1)",
+    prompt_name="llm_as_a_judge/evaluate_exercise",
+    version=1  # Optional version number
+)
+
+# The result will be either a string or a structured output (BaseModel)
+if isinstance(result, BaseModel):
+    print(f"Score: {result.score}/10")
+    print(f"Feedback: {result.feedback}")
+    if hasattr(result, "errors"):
+        print(f"Errors: {result.errors}")
+    if hasattr(result, "suggestions"):
+        print(f"Suggestions: {result.suggestions}")
+```
+
+### Model Support
+
+The evaluation system supports various model types:
+- Chat models (e.g., GPT-4)
+- Reasoning chat models (e.g., Claude)
+- Embedding models
+- Image models (for future use)
+
+Each model can be configured with specific parameters:
+```yaml
+gpt-4o:
+  deployment_name: "Ethel_4o"
+  api_version: "2024-10-21"
+  model_type: "chat"
+  supports_streaming: true
+  supports_temperature_setting: true
+  supports_structured_output: true
+  supports_max_tokens: true
+  max_tokens_param_location: "directly_in_model_call"
+```
+
 ## Development
 
 ### Common Poetry Commands

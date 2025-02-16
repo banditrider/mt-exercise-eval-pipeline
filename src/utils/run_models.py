@@ -1,9 +1,12 @@
 """Model running functionality."""
 
-from typing import Any, Dict, Optional, Union
+from typing import Any, Dict, Optional, Type, Union
+
+from pydantic import BaseModel
 
 from src.utils.logger import get_logger
-from src.utils.models import get_azure_model
+from src.utils.models import get_azure_model, get_model_config
+from src.utils.parser import validate_json_response
 from src.utils.prompts import Prompt, format_prompt, load_prompt
 
 logger = get_logger(__name__)
@@ -17,7 +20,7 @@ def run_prompt(
     max_tokens_override: Optional[int] = None,
     temperature_override: Optional[float] = None,
     disable_streaming: bool = True,
-) -> str:
+) -> Union[str, BaseModel]:
     """Run a prompt with the specified inputs.
 
     Args:
@@ -30,14 +33,15 @@ def run_prompt(
         disable_streaming: Whether to disable response streaming
 
     Returns:
-        Model response
+        Model response as either a string or a validated BaseModel for JSON output
     """
     # Load and format prompt
     prompt = load_prompt(prompt_name, version)
     formatted_prompt = format_prompt(prompt, **prompt_inputs)
 
-    # Get model name
+    # Get model name and configuration
     model_name = model_override or prompt.config.model
+    model_config = get_model_config(model_name)
     logger.debug(f"Using model: {model_name}")
 
     # Get parameters from config or override
@@ -65,11 +69,30 @@ def run_prompt(
         temperature=temperature,
     )
 
-    # Run model
-    logger.debug("Running model with prompt...")
-    response = model.invoke(formatted_prompt)
+    # Run model with structured output if supported
+    output_schema = prompt.get_output_schema()
+    if (
+        output_schema
+        and hasattr(model_config, "supports_structured_output")
+        and model_config.supports_structured_output
+    ):
+        try:
+            logger.debug("Using structured output with model schema")
+            model_with_schema = model.with_structured_output(output_schema)
+            return model_with_schema.invoke(formatted_prompt)
+        except Exception as e:
+            logger.warning(f"Structured output failed, falling back to manual parsing: {e}")
 
-    return response.content
+    # Fallback to regular invocation and manual parsing if needed
+    logger.debug("Running model with standard invocation")
+    response = model.invoke(formatted_prompt)
+    content = response.content
+
+    # Parse JSON response if schema exists
+    if output_schema:
+        return validate_json_response(content, prompt)
+
+    return content
 
 
 def generate_text(
@@ -79,7 +102,7 @@ def generate_text(
     max_tokens_override: Optional[int] = None,
     temperature_override: Optional[float] = None,
     disable_streaming: bool = True,
-) -> str:
+) -> Union[str, BaseModel]:
     """Generate text using a prompt.
 
     This is a convenience function that supports both raw prompts and Prompt objects.
@@ -93,7 +116,7 @@ def generate_text(
         disable_streaming: Whether to disable response streaming
 
     Returns:
-        Model response
+        Model response as either a string or a validated BaseModel for JSON output
     """
     if isinstance(prompt, str):
         return run_prompt(
@@ -107,6 +130,7 @@ def generate_text(
     else:
         formatted_prompt = format_prompt(prompt, **(user_input or {}))
         model_name = model_override or prompt.config.model
+        model_config = get_model_config(model_name)
 
         # Get parameters from config or override
         max_tokens = None
@@ -121,6 +145,7 @@ def generate_text(
         if temperature_override:
             temperature = temperature_override
 
+        # Initialize model
         model = get_azure_model(
             model_name=model_name,
             disable_streaming=disable_streaming,
@@ -128,5 +153,27 @@ def generate_text(
             temperature=temperature,
         )
 
+        # Run model with structured output if supported
+        output_schema = prompt.get_output_schema()
+        if (
+            output_schema
+            and hasattr(model_config, "supports_structured_output")
+            and model_config.supports_structured_output
+        ):
+            try:
+                logger.debug("Using structured output with model schema")
+                model_with_schema = model.with_structured_output(output_schema)
+                return model_with_schema.invoke(formatted_prompt)
+            except Exception as e:
+                logger.warning(f"Structured output failed, falling back to manual parsing: {e}")
+
+        # Fallback to regular invocation and manual parsing if needed
+        logger.debug("Running model with standard invocation")
         response = model.invoke(formatted_prompt)
-        return response.content
+        content = response.content
+
+        # Parse JSON response if schema exists
+        if output_schema:
+            return validate_json_response(content, prompt)
+
+        return content

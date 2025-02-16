@@ -19,7 +19,7 @@
       },
       "rating_clarifications_and_guidelines": "Ensure the problem is written so that a studentcra can determine exactly what is required: direct phrasing, all variables/units defined, and assumptions explicitly stated. Failing any of these leads to a false rating.",
       "examples": "- Example: \"Calculate the net force on a 2‑kg mass given an acceleration of 3 m/s²\" ➝ Expected Evaluation: 1\n- Example: \"What happens to the object?\" ➝ Expected Evaluation: 0",
-      "dataset_properties_used": ["exercise", "pre_exercise_history"]
+      "dataset_properties_used": ["exercise"]
     },
     {
       "metric_id": "llm-solution-generated",
