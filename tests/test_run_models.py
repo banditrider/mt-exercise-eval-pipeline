@@ -38,7 +38,7 @@ def mock_model() -> AsyncMock:
 
 
 @pytest.fixture
-def mock_azure_model(mock_model: AsyncMock) -> MagicMock:
+def mock_azure_model(mock_model: AsyncMock) -> AsyncMock:
     """Mock the get_azure_model function."""
     with patch("src.utils.run_models.get_azure_model", return_value=mock_model) as mock_get:
         yield mock_get
@@ -46,11 +46,25 @@ def mock_azure_model(mock_model: AsyncMock) -> MagicMock:
 
 @pytest.mark.asyncio
 async def test_run_prompt_with_parameters(
-    mock_azure_model: MagicMock,
-    mock_model: MagicMock,
+    mock_azure_model: AsyncMock,
+    mock_model: AsyncMock,
 ) -> None:
     """Test running a prompt with various parameter configurations."""
+
     # Test with prompt parameters
+    async def async_response():
+        response = AsyncMock()
+        response.content = json.dumps(
+            {
+                "reasoning": "Detailed reasoning about the factorial implementation",
+                "rating": 8,
+                "reason": "Good implementation with proper recursion",
+            }
+        )
+        return response
+
+    mock_model.ainvoke = AsyncMock(return_value=await async_response())
+
     response = await run_prompt(
         prompt_name="llm_as_a_judge/exercise_only_categorical",
         prompt_inputs={
@@ -93,10 +107,24 @@ async def test_run_prompt_with_parameters(
 
 @pytest.mark.asyncio
 async def test_generate_text_with_prompt_string(
-    mock_azure_model: MagicMock,
-    mock_model: MagicMock,
+    mock_azure_model: AsyncMock,
+    mock_model: AsyncMock,
 ) -> None:
     """Test generate_text using a prompt path string."""
+
+    async def async_response():
+        response = AsyncMock()
+        response.content = json.dumps(
+            {
+                "reasoning": "Detailed reasoning about the factorial implementation",
+                "rating": 8,
+                "reason": "Good implementation with proper recursion",
+            }
+        )
+        return response
+
+    mock_model.ainvoke = AsyncMock(return_value=await async_response())
+
     response = await generate_text(
         prompt="llm_as_a_judge/exercise_only_categorical",
         user_input={
@@ -120,8 +148,8 @@ async def test_generate_text_with_prompt_string(
 
 @pytest.mark.asyncio
 async def test_generate_text_with_prompt_object(
-    mock_azure_model: MagicMock,
-    mock_model: MagicMock,
+    mock_azure_model: AsyncMock,
+    mock_model: AsyncMock,
 ) -> None:
     """Test generate_text using a Prompt object."""
     # Create a test prompt object
@@ -155,6 +183,19 @@ async def test_generate_text_with_prompt_object(
         ),
         template="Exercise: {{exercise}}\nMetric: {{metric_short_title}}\nGuidelines: {{metric_rating_guidelines}}\nExamples: {{metric_examples}}\nClarifications: {{metric_rating_clarifications}}",
     )
+
+    async def async_response():
+        response = AsyncMock()
+        response.content = json.dumps(
+            {
+                "reasoning": "Detailed reasoning about the factorial implementation",
+                "rating": 8,
+                "reason": "Good implementation with proper recursion",
+            }
+        )
+        return response
+
+    mock_model.ainvoke = AsyncMock(return_value=await async_response())
 
     # Test with default parameters
     response = await generate_text(
@@ -198,8 +239,8 @@ async def test_generate_text_with_prompt_object(
 
 @pytest.mark.asyncio
 async def test_parameter_validation(
-    mock_azure_model: MagicMock,
-    mock_model: MagicMock,
+    mock_azure_model: AsyncMock,
+    mock_model: AsyncMock,
 ) -> None:
     """Test validation of model parameters."""
     # Create a custom handler to capture logs
@@ -213,6 +254,19 @@ async def test_parameter_validation(
     logger = logging.getLogger("exercise_eval.src.utils.prompts")
     handler = TestHandler()
     logger.addHandler(handler)
+
+    async def async_response():
+        response = AsyncMock()
+        response.content = json.dumps(
+            {
+                "reasoning": "Detailed reasoning about the factorial implementation",
+                "rating": 8,
+                "reason": "Good implementation with proper recursion",
+            }
+        )
+        return response
+
+    mock_model.ainvoke = AsyncMock(return_value=await async_response())
 
     try:
         # Test with missing required input
@@ -263,8 +317,8 @@ async def test_parameter_validation(
 
 @pytest.mark.asyncio
 async def test_async_error_handling(
-    mock_azure_model: MagicMock,
-    mock_model: MagicMock,
+    mock_azure_model: AsyncMock,
+    mock_model: AsyncMock,
 ) -> None:
     """Test error handling in async context."""
     # Test model failure
@@ -287,6 +341,20 @@ async def test_async_error_handling(
     )
     # Should fall back to regular invocation
     mock_model.ainvoke.side_effect = None  # Reset error for regular invocation
+
+    async def async_response():
+        response = AsyncMock()
+        response.content = json.dumps(
+            {
+                "reasoning": "Detailed reasoning about the factorial implementation",
+                "rating": 8,
+                "reason": "Good implementation with proper recursion",
+            }
+        )
+        return response
+
+    mock_model.ainvoke = AsyncMock(return_value=await async_response())
+
     response = await run_prompt(
         prompt_name="llm_as_a_judge/exercise_only_categorical",
         prompt_inputs={

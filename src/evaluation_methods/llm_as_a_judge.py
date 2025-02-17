@@ -30,7 +30,7 @@ class LLMAsJudgeMethod(EvaluationMethod):
     with specific evaluation criteria and parsing their responses.
     """
 
-    def _load_and_format_prompt(
+    async def _load_and_format_prompt(
         self, technique_config: Dict[str, Any], technique_data: Dict[str, Any]
     ) -> Tuple[str, str, Prompt]:
         """Load and format the prompt for evaluation.
@@ -66,7 +66,7 @@ class LLMAsJudgeMethod(EvaluationMethod):
 
         return prompt_id, formatted_prompt, prompt
 
-    def _run_model(
+    async def _run_model(
         self,
         technique_config: Dict[str, Any],
         prompt_id: str,
@@ -95,7 +95,7 @@ class LLMAsJudgeMethod(EvaluationMethod):
 
         start_time = datetime.now()
         try:
-            result = run_prompt(
+            result = await run_prompt(
                 prompt_name=prompt_id,
                 prompt_inputs=technique_data,
                 model_override=model,
@@ -114,7 +114,7 @@ class LLMAsJudgeMethod(EvaluationMethod):
             logger.error(f"Model call failed: {str(e)}")
             raise ValueError(f"Model call failed: {str(e)}")
 
-    def _prepare_metadata(
+    async def _prepare_metadata(
         self,
         prompt_id: str,
         formatted_prompt: str,
@@ -163,7 +163,7 @@ class LLMAsJudgeMethod(EvaluationMethod):
 
         return metadata
 
-    def _process_rating(
+    async def _process_rating(
         self, evaluation_data: Dict[str, Any], metric_config: Dict[str, Any]
     ) -> Union[float, bool]:
         """Process the rating from evaluation data into a score.
@@ -206,7 +206,7 @@ class LLMAsJudgeMethod(EvaluationMethod):
         )
         return score
 
-    def evaluate(
+    async def evaluate(
         self,
         technique_config: Dict[str, Any],
         exercise_data: Dict[str, Any],
@@ -235,12 +235,12 @@ class LLMAsJudgeMethod(EvaluationMethod):
         """
         try:
             # Load and format prompt
-            prompt_id, formatted_prompt, prompt = self._load_and_format_prompt(
+            prompt_id, formatted_prompt, prompt = await self._load_and_format_prompt(
                 technique_config, technique_data
             )
 
             # Run model
-            result, duration, start_time = self._run_model(
+            result, duration, start_time = await self._run_model(
                 technique_config, prompt_id, formatted_prompt, technique_data
             )
 
@@ -248,10 +248,10 @@ class LLMAsJudgeMethod(EvaluationMethod):
             evaluation_data = result.model_dump() if isinstance(result, BaseModel) else result
 
             # Process rating into score
-            score = self._process_rating(evaluation_data, metric_config)
+            score = await self._process_rating(evaluation_data, metric_config)
 
             # Prepare metadata
-            metadata = self._prepare_metadata(
+            metadata = await self._prepare_metadata(
                 prompt_id=prompt_id,
                 formatted_prompt=formatted_prompt,
                 model=technique_config["config"]["models"][0],
