@@ -1,0 +1,8 @@
+---
+description: Global project rules
+globs: **/*
+---
+
+# Script & test running and dependency management
+
+Always use Poetry to run scripts, tests, etc. and always use poetry to install/manage modules. Poetry config in [pyproject.toml](mdc:pyproject.toml).

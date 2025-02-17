@@ -1,14 +1,15 @@
-"""Integration tests for model running functionality."""
+"""Tests for model running functionality."""
 
 import time
 from typing import List
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from pydantic import BaseModel, Field
 
 from src.utils.logger import get_logger
 from src.utils.models import get_available_models, get_azure_model, get_model_config
-from src.utils.run_models import run_prompt
+from src.utils.run_models import generate_text, run_prompt
 
 logger = get_logger(__name__)
 
@@ -33,7 +34,8 @@ class ExerciseEvalOutput(BaseModel):
 
 
 @pytest.mark.integration
-def test_structured_chat_models() -> None:
+@pytest.mark.asyncio
+async def test_structured_chat_models() -> None:
     """Test all chat and reasoning_chat models with structured output.
 
     This function tests the models' ability to generate structured JSON output
@@ -68,7 +70,7 @@ def test_structured_chat_models() -> None:
         try:
             # Run the prompt with the model
             start_time = time.time()
-            response = run_prompt(
+            response = await run_prompt(
                 prompt_name=prompt_name,
                 prompt_inputs={
                     "exercise": example_exercise,
@@ -149,7 +151,8 @@ def test_structured_chat_models() -> None:
 
 
 @pytest.mark.integration
-def test_model_basic_chat() -> None:
+@pytest.mark.asyncio
+async def test_model_basic_chat() -> None:
     """Test basic chat functionality for all chat models."""
     test_prompt = "Hey, this is a test message, give me a short response."
     available_models = get_available_models()
@@ -169,7 +172,7 @@ def test_model_basic_chat() -> None:
             model = get_azure_model(model_name)
 
             start_time = time.time()
-            response = model.invoke(test_prompt)
+            response = await model.ainvoke(test_prompt)
             content = response.content
             end_time = time.time()
             latency = round((end_time - start_time) * 1000)

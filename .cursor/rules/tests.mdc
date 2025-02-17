@@ -8,3 +8,4 @@ globs: tests/**/*.py
 - Import from this projects src whenever possible
 - Build file paths based on [paths.py](mdc:src/utils/paths.py)
 - Use our project config loaded with [config.py](mdc:src/config.py) from [config.yaml](mdc:config/config.yaml)
+- When you debug, only fix one test at a time!

@@ -55,7 +55,7 @@ def save_evaluation_output(output: BaseModel, output_dir: str) -> None:
     multiple=True,
     help="Specific metrics to evaluate (overrides config)",
 )
-def main(eval_config: str, max_exercises: int, metrics: tuple[str, ...]) -> None:
+async def main(eval_config: str, max_exercises: int, metrics: tuple[str, ...]) -> None:
     """Run exercise evaluation with the specified configuration.
 
     Args:
@@ -72,7 +72,7 @@ def main(eval_config: str, max_exercises: int, metrics: tuple[str, ...]) -> None
             logger.info(f"Evaluating only metrics: {metrics}")
 
         # Run evaluation
-        output = run_evaluation(
+        output = await run_evaluation(
             eval_config_path=eval_config,
             max_exercises=max_exercises,
             only_eval_metrics=list(metrics) if metrics else None,
@@ -88,4 +88,6 @@ def main(eval_config: str, max_exercises: int, metrics: tuple[str, ...]) -> None
 
 
 if __name__ == "__main__":
-    main()
+    import asyncio
+
+    asyncio.run(main())

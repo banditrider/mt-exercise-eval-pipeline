@@ -30,6 +30,7 @@ isort = "^5.13.2"
 flake8 = "^7.0.0"
 mypy = "^1.8.0"
 pre-commit = "^4.1.0"
+pytest-asyncio = "^0.25.3"
 
 [build-system]
 requires = ["poetry-core"]
@@ -45,6 +46,8 @@ markers = [
 # By default, skip integration tests unless explicitly requested
 norecursedirs = ["env", "venv"]
 filterwarnings = ["ignore::DeprecationWarning"]
+asyncio_mode = "strict"
+asyncio_default_fixture_loop_scope = "function"  # Set default loop scope for async fixtures
 
 [tool.black]
 line-length = 100

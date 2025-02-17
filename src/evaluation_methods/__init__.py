@@ -15,7 +15,7 @@ class EvaluationMethod(ABC):
     """
 
     @abstractmethod
-    def evaluate(
+    async def evaluate(
         self,
         technique_config: Dict[str, Any],
         exercise_data: Dict[str, Any],
@@ -23,6 +23,10 @@ class EvaluationMethod(ABC):
         metric_config: Dict[str, Any],
     ) -> Tuple[Union[float, bool], Dict[str, Any]]:
         """Evaluate an exercise using this method.
+
+        This is an asynchronous method that evaluates exercises using the configured technique.
+        It should handle its own concurrency and respect the configured limits for
+        simultaneous evaluations.
 
         Args:
             technique_config: Configuration for the specific technique being used,

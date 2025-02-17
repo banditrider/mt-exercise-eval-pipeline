@@ -12,7 +12,7 @@ from src.utils.prompts import Prompt, format_prompt, load_prompt
 logger = get_logger(__name__)
 
 
-def run_prompt(
+async def run_prompt(
     prompt_name: str,
     prompt_inputs: Dict[str, Any],
     version: Optional[int] = None,
@@ -21,7 +21,7 @@ def run_prompt(
     temperature_override: Optional[float] = None,
     disable_streaming: bool = True,
 ) -> Union[str, BaseModel]:
-    """Run a prompt with the specified inputs.
+    """Run a prompt with the specified inputs asynchronously.
 
     Args:
         prompt_name: Path to the prompt directory (e.g. 'llm_as_a_judge/evaluate_exercise')
@@ -79,13 +79,13 @@ def run_prompt(
         try:
             logger.debug("Using structured output with model schema")
             model_with_schema = model.with_structured_output(output_schema)
-            return model_with_schema.invoke(formatted_prompt)
+            return await model_with_schema.ainvoke(formatted_prompt)
         except Exception as e:
             logger.warning(f"Structured output failed, falling back to manual parsing: {e}")
 
     # Fallback to regular invocation and manual parsing if needed
     logger.debug("Running model with standard invocation")
-    response = model.invoke(formatted_prompt)
+    response = await model.ainvoke(formatted_prompt)
     content = response.content
 
     # Parse JSON response if schema exists
@@ -95,7 +95,7 @@ def run_prompt(
     return content
 
 
-def generate_text(
+async def generate_text(
     prompt: Union[str, Prompt],
     user_input: Optional[Dict[str, Any]] = None,
     model_override: Optional[str] = None,
@@ -103,7 +103,7 @@ def generate_text(
     temperature_override: Optional[float] = None,
     disable_streaming: bool = True,
 ) -> Union[str, BaseModel]:
-    """Generate text using a prompt.
+    """Generate text using a prompt asynchronously.
 
     This is a convenience function that supports both raw prompts and Prompt objects.
 
@@ -119,7 +119,7 @@ def generate_text(
         Model response as either a string or a validated BaseModel for JSON output
     """
     if isinstance(prompt, str):
-        return run_prompt(
+        return await run_prompt(
             prompt_name=prompt,
             prompt_inputs=user_input or {},
             model_override=model_override,
@@ -163,13 +163,13 @@ def generate_text(
             try:
                 logger.debug("Using structured output with model schema")
                 model_with_schema = model.with_structured_output(output_schema)
-                return model_with_schema.invoke(formatted_prompt)
+                return await model_with_schema.ainvoke(formatted_prompt)
             except Exception as e:
                 logger.warning(f"Structured output failed, falling back to manual parsing: {e}")
 
         # Fallback to regular invocation and manual parsing if needed
         logger.debug("Running model with standard invocation")
-        response = model.invoke(formatted_prompt)
+        response = await model.ainvoke(formatted_prompt)
         content = response.content
 
         # Parse JSON response if schema exists

@@ -7,6 +7,7 @@ techniques:
     config:
       models:
         - gpt-4o-mini
+        - gpt-4o
       prompt_id: llm_as_a_judge/exercise_only_categorical/v001.prompt
 
   # Technique for evaluating solutions

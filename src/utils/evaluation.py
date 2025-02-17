@@ -6,7 +6,7 @@ import sys
 import traceback
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 import yaml
 from pydantic import BaseModel
@@ -132,118 +132,56 @@ def prepare_technique_data(
     }
 
 
-def evaluate_datapoint(
-    datapoint: Dict[str, Any],
-    metric_methods: Dict[str, Dict[str, List[str]]],
+async def evaluate_datapoint(
+    exercise: Dict[str, Any],
+    metric_methods: Dict[str, List[Dict[str, Any]]],
     technique_config: Dict[str, Any],
     metrics_config: Dict[str, Any],
 ) -> Tuple[List[MetricResult], List[EvaluationError]]:
     """Evaluate a single datapoint using the specified metrics and techniques.
 
     Args:
-        datapoint: Dataset entry containing the exercise to evaluate
-        metric_methods: Dictionary mapping metric IDs to evaluation techniques
+        exercise: The exercise data to evaluate
+        metric_methods: Dictionary mapping metric IDs to their evaluation methods
         technique_config: Configuration for evaluation techniques
         metrics_config: Configuration for metrics
 
     Returns:
-        Tuple of (metric results, errors)
+        Tuple of (metric_results, errors)
     """
+    exercise_id = exercise.get("exercise_uuid") or exercise.get("id")
     metric_results: List[MetricResult] = []
     errors: List[EvaluationError] = []
-    exercise_id = datapoint.get("exercise_uuid") or datapoint.get("id")
 
-    logger.debug(f"Starting evaluation of exercise {exercise_id}")
-    logger.debug(f"Number of metrics to evaluate: {len(metric_methods)}")
-
-    # Extract the exercise content from the datapoint
-    exercise = datapoint.get("exercise")
-    if not exercise:
-        logger.error(f"No exercise content found in datapoint {exercise_id}")
-        return [], [
-            EvaluationError(
-                exercise_id=exercise_id,
-                method_id="data_validation",
-                error_message="No exercise content found in datapoint",
-                error_type="DataValidationError",
-                error_details={"datapoint_keys": list(datapoint.keys())},
-            )
-        ]
-
-    # Get exercise type
-    exercise_type = exercise.get("answer_type")
-    if not exercise_type:
-        logger.error(f"No answer_type found in exercise {exercise_id}")
-        return [], [
-            EvaluationError(
-                exercise_id=exercise_id,
-                method_id="data_validation",
-                error_message="No answer_type found in exercise",
-                error_type="DataValidationError",
-                error_details={"exercise_keys": list(exercise.keys())},
-            )
-        ]
-
-    for metric_id, method_config in metric_methods.items():
-        method_evaluations: List[MethodEvaluation] = []
+    for metric_id, techniques in metric_methods.items():
+        logger.debug(f"Evaluating metric {metric_id}")
 
         # Get metric configuration
         metric_config = next(
             (m for m in metrics_config["metrics"] if m["metric_id"] == metric_id), None
         )
         if not metric_config:
-            logger.warning(f"No configuration found for metric {metric_id}")
+            logger.error(f"No configuration found for metric {metric_id}")
             continue
 
-        # Check if metric should be excluded based on exercise type
-        if metric_config.get("radio_only") and exercise_type != "radio_button":
-            logger.debug(f"Skipping metric {metric_id} - requires radio button exercise")
-            metric_results.append(
-                MetricResult(
-                    metric_id=metric_id,
-                    evaluations=[],
-                    exclusion_reason=f"metric not applicable to exercise of type {exercise_type}",
-                )
-            )
-            continue
+        method_evaluations: List[MethodEvaluation] = []
 
-        if metric_config.get("numerical_only") and exercise_type != "numerical":
-            logger.debug(f"Skipping metric {metric_id} - requires numerical exercise")
-            metric_results.append(
-                MetricResult(
-                    metric_id=metric_id,
-                    evaluations=[],
-                    exclusion_reason=f"metric not applicable to exercise of type {exercise_type}",
-                )
-            )
-            continue
+        for technique in techniques:
+            technique_name = technique["method"]
+            technique_id = f"{technique_name}_{technique['config']['models'][0]}"
+            logger.debug(f"Running technique {technique_name}")
 
-        logger.debug(f"Evaluating metric: {metric_id} ({metric_config['short_title']})")
-        logger.debug(
-            f"Number of evaluation techniques: {len(method_config.get('eval_techniques', []))}"
-        )
-
-        # Process each evaluation technique for this metric
-        for technique_name in method_config.get("eval_techniques", []):
-            technique_id = f"{technique_name}"
             try:
-                # Get technique configuration
-                technique = technique_config["techniques"].get(technique_name)
-                if not technique:
-                    raise ValueError(f"Technique {technique_name} not found in configuration")
-
-                logger.debug(f"Using technique: {technique_name}")
-                logger.debug(f"Method: {technique['method']}")
-                logger.debug(f"Model: {technique['config']['models'][0]}")
-
-                # Prepare technique data
+                # Prepare data for the technique
                 technique_data = prepare_technique_data(exercise, metric_config)
 
                 # Get the appropriate evaluation method
                 method = get_method(technique["method"])
 
                 # Run evaluation using the method
-                score, technique_metadata = method.evaluate(
+                score: float
+                technique_metadata: Dict[str, Any]
+                score, technique_metadata = await method.evaluate(
                     technique_config=technique,
                     exercise_data=exercise,  # Pass just the exercise content
                     technique_data=technique_data,
@@ -253,7 +191,7 @@ def evaluate_datapoint(
                 method_evaluations.append(
                     MethodEvaluation(
                         method=technique["method"],
-                        technique_id=f"{technique_name}_{technique['config']['models'][0]}",
+                        technique_id=technique_id,
                         score=score,
                         technique_metadata=technique_metadata,
                     )
@@ -327,7 +265,7 @@ def format_duration(seconds: float) -> str:
     return " ".join(parts)
 
 
-def run_evaluation(
+async def run_evaluation(
     eval_config_path: str,
     max_exercises: Optional[int] = None,
     only_eval_metrics: Optional[List[str]] = None,
@@ -360,8 +298,8 @@ def run_evaluation(
         metrics_config = json.load(f)
 
     # Validate metrics if specified
-    if only_eval_metrics or config.runs.only_eval_metrics:
-        metrics_to_evaluate = only_eval_metrics or config.runs.only_eval_metrics
+    if only_eval_metrics or config.evaluation.run.only_eval_metrics:
+        metrics_to_evaluate = only_eval_metrics or config.evaluation.run.only_eval_metrics
         valid_metrics = {metric["metric_id"] for metric in metrics_config["metrics"]}
         invalid_metrics = [metric for metric in metrics_to_evaluate if metric not in valid_metrics]
         if invalid_metrics:
@@ -382,15 +320,15 @@ def run_evaluation(
     # Apply exercise limit from config or override
     max_exercises_to_evaluate = max_exercises
     if max_exercises_to_evaluate is None:
-        max_exercises_to_evaluate = config.runs.max_exercises_to_evaluate
+        max_exercises_to_evaluate = config.evaluation.run.max_exercises_to_evaluate
     if max_exercises_to_evaluate > 0:
         dataset = dataset[:max_exercises_to_evaluate]
         logger.debug(f"Limited dataset to {len(dataset)} datapoints")
 
     # Filter metrics if specified
     metric_methods = eval_config["metric_methods"]
-    if only_eval_metrics or config.runs.only_eval_metrics:
-        metrics_to_evaluate = only_eval_metrics or config.runs.only_eval_metrics
+    if only_eval_metrics or config.evaluation.run.only_eval_metrics:
+        metrics_to_evaluate = only_eval_metrics or config.evaluation.run.only_eval_metrics
         metric_methods = {k: v for k, v in metric_methods.items() if k in metrics_to_evaluate}
         logger.debug(f"Filtered to metrics: {list(metric_methods.keys())}")
 
@@ -404,8 +342,23 @@ def run_evaluation(
         exercise_id = datapoint.get("exercise_uuid") or datapoint.get("id")
         logger.debug(f"Evaluating exercise {exercise_id}")
 
-        metric_results, errors = evaluate_datapoint(
-            datapoint, metric_methods, technique_config, metrics_config
+        # Extract the exercise content from the datapoint
+        exercise = datapoint.get("exercise")
+        if not exercise:
+            logger.error(f"No exercise content found in datapoint {exercise_id}")
+            all_errors.append(
+                EvaluationError(
+                    exercise_id=exercise_id,
+                    method_id="data_validation",
+                    error_message="No exercise content found in datapoint",
+                    error_type="DataValidationError",
+                    error_details={"datapoint_keys": list(datapoint.keys())},
+                )
+            )
+            continue
+
+        metric_results, errors = await evaluate_datapoint(
+            exercise, metric_methods, technique_config, metrics_config
         )
 
         evaluations.append(

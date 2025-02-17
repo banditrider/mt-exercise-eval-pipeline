@@ -161,7 +161,7 @@ def get_azure_model(
         raise ValueError(f"Unsupported model type: {model_config.model_type}")
 
 
-def test_model(
+async def test_model(
     model_name: str,
     test_prompt: str = "Hey, this is a test message, give me a short response.",
     reasoning_effort: Optional[float] = None,
@@ -177,7 +177,7 @@ def test_model(
             response = model.embed_query(test_prompt)
             content = f"Embedding vector of size {len(response)}"
         else:
-            response = model.invoke(test_prompt)
+            response = model.ainvoke(test_prompt)
             content = response.content
 
         end_time = time.time()
@@ -195,7 +195,7 @@ def test_model(
     return result
 
 
-def test_all_models(
+async def test_all_models(
     test_prompt: str = "Hey, this is a test message, give me a short response.",
     reasoning_effort: Optional[float] = None,
     model_types: Optional[set[str]] = None,
@@ -223,7 +223,7 @@ def test_all_models(
             logger.debug(f"Skipping {model_name} (type: {model_config.model_type})")
             continue
 
-        results.append(test_model(model_name, test_prompt, reasoning_effort))
+        results.append(await test_model(model_name, test_prompt, reasoning_effort))
 
     print("\nSummary:")
     print("-" * 50)
@@ -236,9 +236,9 @@ def test_all_models(
     print("\nTesting completed!")
 
 
-def test_all_models_chat() -> None:
+async def test_all_models_chat() -> None:
     """Test all chat and reasoning_chat models."""
-    test_all_models(model_types={"chat", "reasoning_chat"})
+    await test_all_models(model_types={"chat", "reasoning_chat"})
 
 
 class SimpleTestOutput(BaseModel):
@@ -260,7 +260,7 @@ class ExerciseEvalOutput(BaseModel):
     )
 
 
-def test_structured_chat_models() -> None:
+async def test_structured_chat_models() -> None:
     """Test all chat and reasoning_chat models with structured output.
 
     This function tests the models' ability to generate structured JSON output
@@ -338,14 +338,14 @@ Make sure to include a score between 0 and 10, detailed feedback, and lists of e
                     try:
                         # Use the built-in structured output
                         model_with_schema = model.with_structured_output(ExerciseEvalOutput)
-                        result = model_with_schema.invoke(formatted_prompt)
+                        result = await model_with_schema.ainvoke(formatted_prompt)
                         parsed = result  # Already in the correct format
                     except Exception as struct_err:
                         # Capture specific structured output errors
                         raise ValueError(f"Structured output not supported: {str(struct_err)}")
                 else:
                     # Manual JSON parsing approach
-                    response = model.invoke(formatted_prompt)
+                    response = await model.ainvoke(formatted_prompt)
                     content = response.content
 
                     # Extract JSON if it's in a code block
@@ -426,4 +426,6 @@ Make sure to include a score between 0 and 10, detailed feedback, and lists of e
 
 if __name__ == "__main__":
     # Test structured output
-    test_structured_chat_models()
+    import asyncio
+
+    asyncio.run(test_structured_chat_models())

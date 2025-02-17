@@ -781,7 +781,7 @@ from src.utils.run_models import run_prompt
 prompt = load_prompt("llm_as_a_judge/examples", version=2)
 
 # Run the prompt with inputs
-response = run_prompt(
+response = await run_prompt(
     prompt_name="llm_as_a_judge/examples",
     prompt_inputs={
         "exercise": "Write a factorial function",
@@ -893,7 +893,7 @@ class ExerciseEvalOutput(BaseModel):
 # Use langchain's built-in structured output
 model = get_azure_model("gpt-4o")  # A model that supports structured output
 model_with_schema = model.with_structured_output(ExerciseEvalOutput)
-result = model_with_schema.invoke("Your prompt here")
+result = await model_with_schema.ainvoke("Your prompt here")
 # result is already a validated ExerciseEvalOutput instance
 ```
 
@@ -918,7 +918,7 @@ Your task description here...
 """
 
 # Parse and validate the response manually
-response = model.invoke(prompt)
+response = await model.ainvoke(prompt)
 result = validate_json_response(response, prompt_schema)
 ```
 
@@ -958,9 +958,9 @@ models:
    ```python
    try:
        if model_config.supports_structured_output:
-           result = model.with_structured_output(Schema).invoke(prompt)
+           result = await model.with_structured_output(Schema).ainvoke(prompt)
        else:
-           response = model.invoke(prompt_with_schema)
+           response = await model.ainvoke(prompt_with_schema)
            result = validate_json_response(response, schema)
    except Exception as e:
        logger.error(f"Failed to parse structured output: {e}")

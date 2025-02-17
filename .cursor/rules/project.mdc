@@ -1,5 +1,5 @@
 ---
-description: Rules for updating Python files
+description: Rules for updating and handling Python files
 globs: **/*.py
 ---
 ## General Instructions
@@ -18,3 +18,6 @@ globs: **/*.py
   - When possible, integrate existing Python modules rather than writing new code unless impractical.
   - Advise on and implement Python best practices.
   - If you rename or move files or functions, check the workspace for any references and imports that need to be updated.
+
+- **Running Evaluations:**
+ - All metrics/techniques should be run in batches and async, including model calls.
