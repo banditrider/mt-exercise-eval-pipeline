@@ -6,6 +6,7 @@ import uuid
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Set
 
+from src.utils.shared_models import MethodEvaluation, MetricResult
 from src.utils.task_models import EvaluationTask, TaskBatch, TaskStatus
 
 logger = logging.getLogger(__name__)
@@ -77,23 +78,38 @@ class TaskManager:
         # Add to queue for execution
         await self.task_queue.put(task)
 
-    async def execute_task(self, task: EvaluationTask, eval_func: Any) -> None:
+    async def execute_task(self, task: EvaluationTask, get_method_func: Any) -> None:
         """Execute a single task with the provided evaluation function.
 
         Args:
             task: The task to execute
-            eval_func: Async function that performs the evaluation
+            get_method_func: Function to get the evaluation method instance
         """
         async with self.semaphore:
             self.active_task_ids.add(task.task_id)
             task.start()
 
             try:
-                result = await eval_func(
+                # Get the method instance
+                method = get_method_func(task.technique_config["method"])
+                # Call evaluate on the method instance
+                score, metadata = await method.evaluate(
+                    technique_config=task.technique_config,
                     exercise_data=task.exercise_data,
                     technique_data=task.technique_data,
-                    technique_config=task.technique_config,
                     metric_config=task.metric_config,
+                )
+                # Create the method evaluation
+                method_eval = MethodEvaluation(
+                    method=task.technique_config["method"],
+                    technique_id=task.technique_id,
+                    score=score,
+                    technique_metadata=metadata,
+                )
+                # Create the metric result
+                result = MetricResult(
+                    metric_id=task.metric_id,
+                    evaluations=[method_eval],
                 )
                 task.complete(result)
                 logger.info(f"Task {task.task_id} completed successfully")

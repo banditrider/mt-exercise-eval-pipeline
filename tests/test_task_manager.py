@@ -26,13 +26,14 @@ def task_manager():
 def mock_eval_func():
     """Create a mock evaluation function."""
 
-    async def mock_eval(*args, **kwargs):
-        return MetricResult(
-            metric_id="test_metric",
-            evaluations=[],
-        )
+    class MockMethod:
+        async def evaluate(self, *args, **kwargs):
+            return 1.0, {"mock": "metadata"}
 
-    return AsyncMock(side_effect=mock_eval)
+    def get_method(method_name):
+        return MockMethod()
+
+    return Mock(side_effect=get_method)
 
 
 @pytest.fixture
@@ -45,7 +46,7 @@ def sample_task():
         technique_id="technique_001",
         exercise_data={"problem": "Test exercise"},
         technique_data={"prompt": "Test prompt"},
-        technique_config={"model": "test_model"},
+        technique_config={"method": "test_method", "config": {"model": "test_model"}},
         metric_config={"rating": "1-5"},
     )
 
@@ -77,7 +78,7 @@ async def test_batch_creation(task_manager: TaskManager):
             technique_id="technique_001",
             exercise_data={"problem": f"Test exercise {i}"},
             technique_data={"prompt": "Test prompt"},
-            technique_config={"model": "test_model"},
+            technique_config={"method": "test_method", "config": {"model": "test_model"}},
             metric_config={"rating": "1-5"},
         )
         for i in range(5)  # Create 5 tasks (should create 2 batches since batch_size=3)
@@ -94,20 +95,8 @@ async def test_batch_creation(task_manager: TaskManager):
 
 
 @pytest.mark.asyncio
-async def test_concurrent_execution(task_manager: TaskManager, mock_eval_func: AsyncMock):
+async def test_concurrent_execution(task_manager: TaskManager, mock_eval_func: Mock):
     """Test that concurrent task execution respects the concurrency limit."""
-
-    # Create a quick mock eval function to test concurrency
-    async def quick_eval(*args, **kwargs):
-        logger.debug("Starting quick_eval execution")
-        await asyncio.sleep(0.01)  # Reduced sleep time
-        logger.debug("Completed quick_eval execution")
-        return MetricResult(
-            metric_id="test_metric",
-            evaluations=[],
-        )
-
-    mock_eval_func.side_effect = quick_eval
 
     # Create 4 tasks
     tasks = [
@@ -118,7 +107,7 @@ async def test_concurrent_execution(task_manager: TaskManager, mock_eval_func: A
             technique_id="technique_001",
             exercise_data={"problem": f"Test exercise {i}"},
             technique_data={"prompt": "Test prompt"},
-            technique_config={"model": "test_model"},
+            technique_config={"method": "test_method", "config": {"model": "test_model"}},
             metric_config={"rating": "1-5"},
         )
         for i in range(4)
@@ -162,10 +151,14 @@ async def test_error_handling(task_manager: TaskManager, sample_task: Evaluation
     """Test that task errors are properly handled and recorded."""
 
     # Create a mock eval function that raises an error
-    async def failing_eval(*args, **kwargs):
-        raise ValueError("Test error")
+    class FailingMethod:
+        async def evaluate(self, *args, **kwargs):
+            raise ValueError("Test error")
 
-    mock_failing_func = AsyncMock(side_effect=failing_eval)
+    def get_failing_method(method_name):
+        return FailingMethod()
+
+    mock_failing_func = Mock(side_effect=get_failing_method)
 
     # Submit the task
     await task_manager.submit_task(sample_task)
@@ -192,7 +185,7 @@ async def test_batch_completion(task_manager: TaskManager, mock_eval_func: Async
             technique_id="technique_001",
             exercise_data={"problem": f"Test exercise {i}"},
             technique_data={"prompt": "Test prompt"},
-            technique_config={"model": "test_model"},
+            technique_config={"method": "test_method", "config": {"model": "test_model"}},
             metric_config={"rating": "1-5"},
         )
         for i in range(3)  # Fill one batch
@@ -228,7 +221,7 @@ async def test_task_status_transitions(task_manager: TaskManager, mock_eval_func
         technique_id="technique_001",
         exercise_data={"problem": "Test exercise"},
         technique_data={"prompt": "Test prompt"},
-        technique_config={"model": "test_model"},
+        technique_config={"method": "test_method", "config": {"model": "test_model"}},
         metric_config={"rating": "1-5"},
     )
 

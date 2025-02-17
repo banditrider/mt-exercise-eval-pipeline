@@ -1,5 +1,6 @@
 """Evaluation functionality for exercise evaluation pipeline."""
 
+import asyncio
 import json
 import logging
 import sys
@@ -17,25 +18,10 @@ from src.evaluation_methods.registry import get_method
 from src.utils.exercise_formatting import exercise_to_string
 from src.utils.logger import get_logger
 from src.utils.paths import get_data_dir
+from src.utils.shared_models import EvaluationError, MethodEvaluation, MetricResult
+from src.utils.task_manager import EvaluationTask, TaskManager, TaskStatus
 
 logger = get_logger(__name__)
-
-
-class MethodEvaluation(BaseModel):
-    """Model for method evaluation results."""
-
-    method: str
-    technique_id: str
-    score: float
-    technique_metadata: Dict[str, Any]
-
-
-class MetricResult(BaseModel):
-    """Model for metric evaluation results."""
-
-    metric_id: str
-    evaluations: List[MethodEvaluation]
-    exclusion_reason: Optional[str] = None
 
 
 class ExerciseEvaluation(BaseModel):
@@ -43,16 +29,6 @@ class ExerciseEvaluation(BaseModel):
 
     exercise_id: str
     metric_results: List[MetricResult]
-
-
-class EvaluationError(BaseModel):
-    """Model for evaluation errors."""
-
-    exercise_id: str
-    method_id: str
-    error_message: str
-    error_type: Optional[str] = None
-    error_details: Optional[Dict[str, Any]] = None
 
 
 class EvaluationRun(BaseModel):
@@ -137,6 +113,7 @@ async def evaluate_datapoint(
     metric_methods: Dict[str, List[Dict[str, Any]]],
     technique_config: Dict[str, Any],
     metrics_config: Dict[str, Any],
+    task_manager: Optional[TaskManager] = None,
 ) -> Tuple[List[MetricResult], List[EvaluationError]]:
     """Evaluate a single datapoint using the specified metrics and techniques.
 
@@ -145,15 +122,23 @@ async def evaluate_datapoint(
         metric_methods: Dictionary mapping metric IDs to their evaluation methods
         technique_config: Configuration for evaluation techniques
         metrics_config: Configuration for metrics
+        task_manager: Optional TaskManager instance for parallel execution
 
     Returns:
         Tuple of (metric_results, errors)
     """
-    exercise_id = exercise.get("exercise_uuid") or exercise.get("id")
+    exercise_id = (
+        exercise.get("exercise_uuid")
+        or exercise.get("id")
+        or exercise.get("exercise", {}).get("uuid")
+        or exercise.get("uuid")
+    )
+    if not exercise_id:
+        raise ValueError("No exercise ID found in exercise data")
     metric_results: List[MetricResult] = []
     errors: List[EvaluationError] = []
 
-    for metric_id, techniques in metric_methods.items():
+    for metric_id, metric_config_entry in metric_methods.items():
         logger.debug(f"Evaluating metric {metric_id}")
 
         # Get metric configuration
@@ -166,73 +151,130 @@ async def evaluate_datapoint(
 
         method_evaluations: List[MethodEvaluation] = []
 
-        for technique in techniques:
+        # Create tasks for each technique
+        tasks = []
+        eval_techniques: List[str] = metric_config_entry.get("eval_techniques", [])
+        for technique_id in eval_techniques:
+            # Get technique configuration
+            if technique_id not in technique_config["techniques"]:
+                logger.error(f"No configuration found for technique {technique_id}")
+                continue
+
+            technique = technique_config["techniques"][technique_id]
             technique_name = technique["method"]
-            technique_id = f"{technique_name}_{technique['config']['models'][0]}"
-            logger.debug(f"Running technique {technique_name}")
 
-            try:
-                # Prepare data for the technique
-                technique_data = prepare_technique_data(exercise, metric_config)
+            # Prepare technique data
+            technique_data = prepare_technique_data(exercise, metric_config)
 
-                # Get the appropriate evaluation method
-                method = get_method(technique["method"])
+            # Create tasks for each model
+            for model in technique["config"]["models"]:
+                task_id = f"{exercise_id}_{metric_id}_{technique_id}_{model}"
 
-                # Run evaluation using the method
-                score: float
-                technique_metadata: Dict[str, Any]
-                score, technique_metadata = await method.evaluate(
-                    technique_config=technique,
-                    exercise_data=exercise,  # Pass just the exercise content
+                task = EvaluationTask(
+                    task_id=task_id,
+                    exercise_id=exercise_id,
+                    metric_id=metric_id,
+                    technique_id=technique_id,
+                    exercise_data=exercise,
                     technique_data=technique_data,
+                    technique_config={
+                        "method": technique_name,
+                        "config": {**technique["config"], "model": model},
+                    },
                     metric_config=metric_config,
                 )
 
-                method_evaluations.append(
-                    MethodEvaluation(
-                        method=technique["method"],
-                        technique_id=technique_id,
-                        score=score,
-                        technique_metadata=technique_metadata,
+                if task_manager:
+                    tasks.append(task)
+                else:
+                    # Execute synchronously if no task manager
+                    try:
+                        method = get_method(technique_name)
+                        score, metadata = await method.evaluate(
+                            technique_config=task.technique_config,
+                            exercise_data=task.exercise_data,
+                            technique_data=task.technique_data,
+                            metric_config=task.metric_config,
+                        )
+
+                        method_evaluations.append(
+                            MethodEvaluation(
+                                method=technique_name,
+                                technique_id=technique_id,
+                                score=score,
+                                technique_metadata=metadata,
+                            )
+                        )
+
+                    except Exception as e:
+                        error_msg = str(e)
+                        logger.error(
+                            f"Error evaluating {metric_id} with {technique_id}: {error_msg}"
+                        )
+                        logger.debug(f"Exercise content: {json.dumps(exercise, indent=2)}")
+
+                        # Get traceback if available
+                        tb_str = None
+                        if sys.exc_info()[2] is not None:
+                            tb_str = "".join(traceback.format_exception(*sys.exc_info()))
+
+                        error_message = (
+                            error_msg if tb_str is None else f"{error_msg}\n\nTraceback:\n{tb_str}"
+                        )
+
+                        error_type = error_msg.split(":")[0] if ":" in error_msg else "UnknownError"
+                        error_details = {
+                            "metric_id": metric_id,
+                            "technique_name": technique_name,
+                            "traceback": tb_str,
+                        }
+
+                        errors.append(
+                            EvaluationError(
+                                exercise_id=exercise_id,
+                                method_id=technique_id,
+                                error_message=error_message,
+                                error_type=error_type,
+                                error_details=error_details,
+                            )
+                        )
+
+        if task_manager and tasks:
+            # Submit tasks to task manager
+            for task in tasks:
+                await task_manager.submit_task(task)
+
+            # Wait for all tasks to complete
+            await task_manager.wait_for_completion()
+
+            # Process results
+            for task in task_manager.get_all_results():
+                if task.status == TaskStatus.COMPLETED and task.result:
+                    score = 0.0
+                    metadata = {}
+                    if task.result.evaluations and len(task.result.evaluations) > 0:
+                        score = task.result.evaluations[0].score
+                        metadata = task.result.evaluations[0].technique_metadata
+
+                    method_evaluations.append(
+                        MethodEvaluation(
+                            method=task.technique_config["method"],
+                            technique_id=task.technique_id,
+                            score=score,
+                            technique_metadata=metadata,
+                        )
                     )
-                )
-                logger.debug(f"Successfully evaluated {technique_name} with score {score}")
+                elif task.status == TaskStatus.FAILED and task.error:
+                    errors.append(task.error)
 
-            except Exception as e:
-                error_msg = str(e)
-                logger.error(f"Error evaluating {metric_id} with {technique_name}: {error_msg}")
-                logger.debug(f"Exercise content: {json.dumps(exercise, indent=2)}")
-
-                # Get traceback if available
-                tb_str = None
-                if sys.exc_info()[2] is not None:
-                    tb_str = "".join(traceback.format_exception(*sys.exc_info()))
-
-                error_message = (
-                    error_msg if tb_str is None else f"{error_msg}\n\nTraceback:\n{tb_str}"
-                )
-
-                # Extract error type and details
-                error_type = error_msg.split(":")[0] if ":" in error_msg else "UnknownError"
-                error_details = {
-                    "metric_id": metric_id,
-                    "technique_name": technique_name,
-                    "traceback": tb_str,
-                }
-
-                errors.append(
-                    EvaluationError(
-                        exercise_id=exercise_id,
-                        method_id=technique_id,
-                        error_message=error_message,
-                        error_type=error_type,
-                        error_details=error_details,
-                    )
-                )
-
+        # Add metric result if we have evaluations
         if method_evaluations:
-            metric_results.append(MetricResult(metric_id=metric_id, evaluations=method_evaluations))
-            logger.debug(f"Added {len(method_evaluations)} evaluations for metric {metric_id}")
+            metric_results.append(
+                MetricResult(
+                    metric_id=metric_id,
+                    evaluations=method_evaluations,
+                )
+            )
 
     logger.debug(f"Completed evaluation of exercise {exercise_id}")
     logger.debug(f"Results: {len(metric_results)} metrics evaluated, {len(errors)} errors")
@@ -269,6 +311,9 @@ async def run_evaluation(
     eval_config_path: str,
     max_exercises: Optional[int] = None,
     only_eval_metrics: Optional[List[str]] = None,
+    max_concurrent_tasks: int = 20,
+    batch_size: int = 100,
+    dataset: Optional[List[Dict[str, Any]]] = None,
 ) -> EvaluationOutput:
     """Run an evaluation using the specified configuration.
 
@@ -276,6 +321,9 @@ async def run_evaluation(
         eval_config_path: Path to the evaluation configuration file
         max_exercises: Maximum number of exercises to evaluate (overrides config)
         only_eval_metrics: List of metrics to evaluate (overrides config)
+        max_concurrent_tasks: Maximum number of concurrent tasks (default: 20)
+        batch_size: Size of task batches (default: 100)
+        dataset: Optional dataset to use instead of loading from config
 
     Returns:
         Evaluation results
@@ -314,8 +362,11 @@ async def run_evaluation(
         technique_config = yaml.safe_load(f)
 
     # Load dataset
-    dataset = load_dataset(eval_config["dataset_reference"])
-    logger.debug(f"Loaded dataset with {len(dataset)} datapoints")
+    if dataset is not None:
+        logger.debug(f"Using provided dataset with {len(dataset)} datapoints")
+    else:
+        dataset = load_dataset(eval_config["dataset_reference"])
+        logger.debug(f"Loaded dataset with {len(dataset)} datapoints")
 
     # Apply exercise limit from config or override
     max_exercises_to_evaluate = max_exercises
@@ -336,38 +387,60 @@ async def run_evaluation(
     evaluations: List[ExerciseEvaluation] = []
     all_errors: List[EvaluationError] = []
 
-    # Process each datapoint
-    logger.info(f"Starting evaluation of {len(dataset)} exercises...")
-    for datapoint in tqdm(dataset, desc="Evaluating exercises", unit="exercise"):
-        exercise_id = datapoint.get("exercise_uuid") or datapoint.get("id")
-        logger.debug(f"Evaluating exercise {exercise_id}")
+    # Initialize TaskManager
+    task_manager = TaskManager(max_concurrent_tasks=max_concurrent_tasks, batch_size=batch_size)
+    process_task = asyncio.create_task(task_manager.process_tasks(get_method))
 
-        # Extract the exercise content from the datapoint
-        exercise = datapoint.get("exercise")
-        if not exercise:
-            logger.error(f"No exercise content found in datapoint {exercise_id}")
-            all_errors.append(
-                EvaluationError(
+    try:
+        # Process each datapoint
+        logger.info(f"Starting evaluation of {len(dataset)} exercises...")
+        for datapoint in tqdm(dataset, desc="Evaluating exercises", unit="exercise"):
+            exercise_id = (
+                datapoint.get("exercise_uuid")
+                or datapoint.get("id")
+                or datapoint.get("exercise", {}).get("uuid")
+                or datapoint.get("uuid")
+            )
+            logger.debug(f"Evaluating exercise {exercise_id}")
+
+            # Extract the exercise content from the datapoint
+            exercise = datapoint.get("exercise")
+            if not exercise:
+                logger.error(f"No exercise content found in datapoint {exercise_id}")
+                all_errors.append(
+                    EvaluationError(
+                        exercise_id=exercise_id,
+                        method_id="data_validation",
+                        error_message="No exercise content found in datapoint",
+                        error_type="DataValidationError",
+                        error_details={"datapoint_keys": list(datapoint.keys())},
+                    )
+                )
+                continue
+
+            metric_results, errors = await evaluate_datapoint(
+                exercise, metric_methods, technique_config, metrics_config, task_manager
+            )
+
+            evaluations.append(
+                ExerciseEvaluation(
                     exercise_id=exercise_id,
-                    method_id="data_validation",
-                    error_message="No exercise content found in datapoint",
-                    error_type="DataValidationError",
-                    error_details={"datapoint_keys": list(datapoint.keys())},
+                    metric_results=metric_results,
                 )
             )
-            continue
+            all_errors.extend(errors)
 
-        metric_results, errors = await evaluate_datapoint(
-            exercise, metric_methods, technique_config, metrics_config
-        )
+        # Wait for all tasks to complete
+        logger.info("Waiting for remaining tasks to complete...")
+        await task_manager.wait_for_completion()
 
-        evaluations.append(
-            ExerciseEvaluation(
-                exercise_id=exercise_id,
-                metric_results=metric_results,
-            )
-        )
-        all_errors.extend(errors)
+    finally:
+        # Clean up task manager
+        process_task.cancel()
+        try:
+            await process_task
+        except asyncio.CancelledError:
+            pass
 
     # Create run metadata
     run_id = f"run_{datetime.now().strftime('%Y%m%d_%H%M%S')}"

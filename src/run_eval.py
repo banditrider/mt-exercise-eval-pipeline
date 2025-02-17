@@ -3,6 +3,7 @@
 import json
 import os
 from datetime import datetime
+from functools import wraps
 from pathlib import Path
 
 import click
@@ -14,6 +15,18 @@ from src.utils.logger import get_logger
 from src.utils.paths import get_data_dir
 
 logger = get_logger(__name__)
+
+
+def async_command(f):
+    """Decorator to run async click commands."""
+
+    @wraps(f)
+    def wrapper(*args, **kwargs):
+        import asyncio
+
+        return asyncio.run(f(*args, **kwargs))
+
+    return wrapper
 
 
 def save_evaluation_output(output: BaseModel, output_dir: str) -> None:
@@ -55,6 +68,7 @@ def save_evaluation_output(output: BaseModel, output_dir: str) -> None:
     multiple=True,
     help="Specific metrics to evaluate (overrides config)",
 )
+@async_command
 async def main(eval_config: str, max_exercises: int, metrics: tuple[str, ...]) -> None:
     """Run exercise evaluation with the specified configuration.
 
@@ -83,11 +97,9 @@ async def main(eval_config: str, max_exercises: int, metrics: tuple[str, ...]) -
         logger.info("Evaluation completed successfully")
 
     except Exception:
-        logger.error("Error during evaluation")
+        logger.error("Error during evaluation", exc_info=True)
         raise
 
 
 if __name__ == "__main__":
-    import asyncio
-
-    asyncio.run(main())
+    main()

@@ -6,7 +6,7 @@ from typing import Any, Dict, List, Optional, Union
 
 from pydantic import BaseModel, Field
 
-from src.utils.evaluation import EvaluationError, MetricResult
+from src.utils.shared_models import EvaluationError, MetricResult
 
 
 class TaskStatus(str, Enum):
