@@ -23,6 +23,7 @@ repos:
     -   id: black
         language_version: python3.13
         exclude: ^(data/|output/|logs/|\.eggs/|\.git/|\.hg/|\.mypy_cache/|\.tox/|\.venv/|_build/|buck-out/|build/|dist/)
+        stages: [commit]  # Run during commit and automatically stage changes
 
 -   repo: https://github.com/pycqa/isort
     rev: 5.13.2
@@ -31,6 +32,7 @@ repos:
         name: isort (python)
         args: ["--profile", "black", "--filter-files"]
         exclude: ^(data/|output/|logs/|\.eggs/|\.git/|\.hg/|\.mypy_cache/|\.tox/|\.venv/|_build/|buck-out/|build/|dist/)
+        stages: [commit]  # Run during commit and automatically stage changes
 
 -   repo: https://github.com/pycqa/flake8
     rev: 7.0.0
