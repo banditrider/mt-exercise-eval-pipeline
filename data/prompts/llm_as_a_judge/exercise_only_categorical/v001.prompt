@@ -13,7 +13,7 @@ output_schema:
     properties:
       reasoning:
         type: string
-        description: Detailed reasoning of how to arrive at the final appropriate rating value, referencing specific aspects of the exercise and how they relate to the metric guidelines
+        description: Detailed reasoning of how to arrive at the final appropriate rating value, referencing specific aspects of the exercise and how they relate to the metric guidelines. Weigh the pros and cons of each possible rating value and come to the conclusion that you have the most confidence in.
       rating:
         type: integer
         description: The final rating value as specified in the metric guidelines
@@ -22,13 +22,16 @@ output_schema:
         description: Concise summary of the reason why you chose this rating value.
     required: [reasoning, reason, rating]
 parameters:
-  max_tokens: 2000
-  temperature: 0.0
+  max_tokens: 4000
+  temperature: 0.2
 ---
 You are an expert evaluator of physics exercises. Your task is to evaluate a given exercise according to a specific metric.
 
 Exercise to evaluate:
+
+---
 {{exercise}}
+---
 
 Metric to evaluate: {{metric_short_title}}
 
@@ -43,7 +46,7 @@ Examples:
 
 Evaluate the exercise according to this metric. Provide detailed reasoning for your evaluation, and then give your final rating.
 Your response must be valid JSON with two fields:
-1. "reasoning": A detailed explanation of your reasoning for determining the rating value.
+1. "reasoning": Detailed reasoning of how to arrive at the final appropriate rating value, referencing specific aspects of the exercise and how they relate to the metric guidelines. Weigh the pros and cons of each possible rating value and come to the conclusion that you have the most confidence in.
 2. "rating": The final rating value as an integer
 3. "reason": Concise summary of the reason why you chose this rating value.
 

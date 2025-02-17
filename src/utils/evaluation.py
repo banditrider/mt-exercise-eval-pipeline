@@ -14,6 +14,7 @@ from tqdm import tqdm
 
 from src.config import config
 from src.evaluation_methods.registry import get_method
+from src.utils.exercise_formatting import exercise_to_string
 from src.utils.logger import get_logger
 from src.utils.paths import get_data_dir
 
@@ -23,7 +24,8 @@ logger = get_logger(__name__)
 class MethodEvaluation(BaseModel):
     """Model for method evaluation results."""
 
-    method_id: str
+    method: str
+    technique_id: str
     score: float
     technique_metadata: Dict[str, Any]
 
@@ -32,7 +34,8 @@ class MetricResult(BaseModel):
     """Model for metric evaluation results."""
 
     metric_id: str
-    method_evaluations: List[MethodEvaluation]
+    evaluations: List[MethodEvaluation]
+    exclusion_reason: Optional[str] = None
 
 
 class ExerciseEvaluation(BaseModel):
@@ -57,6 +60,8 @@ class EvaluationRun(BaseModel):
 
     run_id: str
     timestamp: str
+    duration_seconds: float
+    duration_formatted: str
     num_exercises_in_dataset: int
     num_exercises_evaluated: int
     num_metrics_evaluated: int
@@ -119,7 +124,7 @@ def prepare_technique_data(
         Dictionary containing technique data
     """
     return {
-        "exercise": exercise,  # This is now the exercise content directly
+        "exercise": exercise_to_string(exercise),  # Convert exercise to string format
         "metric_short_title": metric_config["short_title"],
         "metric_rating_guidelines": metric_config["rating"],
         "metric_examples": metric_config["examples"],
@@ -165,6 +170,20 @@ def evaluate_datapoint(
             )
         ]
 
+    # Get exercise type
+    exercise_type = exercise.get("answer_type")
+    if not exercise_type:
+        logger.error(f"No answer_type found in exercise {exercise_id}")
+        return [], [
+            EvaluationError(
+                exercise_id=exercise_id,
+                method_id="data_validation",
+                error_message="No answer_type found in exercise",
+                error_type="DataValidationError",
+                error_details={"exercise_keys": list(exercise.keys())},
+            )
+        ]
+
     for metric_id, method_config in metric_methods.items():
         method_evaluations: List[MethodEvaluation] = []
 
@@ -174,6 +193,29 @@ def evaluate_datapoint(
         )
         if not metric_config:
             logger.warning(f"No configuration found for metric {metric_id}")
+            continue
+
+        # Check if metric should be excluded based on exercise type
+        if metric_config.get("radio_only") and exercise_type != "radio_button":
+            logger.debug(f"Skipping metric {metric_id} - requires radio button exercise")
+            metric_results.append(
+                MetricResult(
+                    metric_id=metric_id,
+                    evaluations=[],
+                    exclusion_reason=f"metric not applicable to exercise of type {exercise_type}",
+                )
+            )
+            continue
+
+        if metric_config.get("numerical_only") and exercise_type != "numerical":
+            logger.debug(f"Skipping metric {metric_id} - requires numerical exercise")
+            metric_results.append(
+                MetricResult(
+                    metric_id=metric_id,
+                    evaluations=[],
+                    exclusion_reason=f"metric not applicable to exercise of type {exercise_type}",
+                )
+            )
             continue
 
         logger.debug(f"Evaluating metric: {metric_id} ({metric_config['short_title']})")
@@ -210,7 +252,8 @@ def evaluate_datapoint(
 
                 method_evaluations.append(
                     MethodEvaluation(
-                        method_id=f"{technique_name}_{technique['config']['models'][0]}",
+                        method=technique["method"],
+                        technique_id=f"{technique_name}_{technique['config']['models'][0]}",
                         score=score,
                         technique_metadata=technique_metadata,
                     )
@@ -250,14 +293,38 @@ def evaluate_datapoint(
                 )
 
         if method_evaluations:
-            metric_results.append(
-                MetricResult(metric_id=metric_id, method_evaluations=method_evaluations)
-            )
+            metric_results.append(MetricResult(metric_id=metric_id, evaluations=method_evaluations))
             logger.debug(f"Added {len(method_evaluations)} evaluations for metric {metric_id}")
 
     logger.debug(f"Completed evaluation of exercise {exercise_id}")
     logger.debug(f"Results: {len(metric_results)} metrics evaluated, {len(errors)} errors")
     return metric_results, errors
+
+
+def format_duration(seconds: float) -> str:
+    """Format duration in seconds to a human readable string.
+
+    Args:
+        seconds: Duration in seconds
+
+    Returns:
+        Formatted string with days, hours, minutes, seconds
+    """
+    days, remainder = divmod(int(seconds), 86400)
+    hours, remainder = divmod(remainder, 3600)
+    minutes, seconds = divmod(remainder, 60)
+
+    parts = []
+    if days > 0:
+        parts.append(f"{days}d")
+    if hours > 0:
+        parts.append(f"{hours}h")
+    if minutes > 0:
+        parts.append(f"{minutes}m")
+    if seconds > 0 or not parts:  # include seconds if it's the only non-zero value
+        parts.append(f"{seconds}s")
+
+    return " ".join(parts)
 
 
 def run_evaluation(
@@ -278,6 +345,8 @@ def run_evaluation(
     Raises:
         ValueError: If any of the specified metrics do not exist in the metrics configuration
     """
+    start_time = datetime.now()
+
     # Load evaluation configuration
     eval_config_file = resolve_data_path(eval_config_path)
     logger.debug(f"Loading evaluation config from: {eval_config_file}")
@@ -350,10 +419,15 @@ def run_evaluation(
     # Create run metadata
     run_id = f"run_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
     output_path = Path(eval_config["run_output_folder_path"]) / f"{run_id}.json"
+    end_time = datetime.now()
+    duration_seconds = (end_time - start_time).total_seconds()
+    duration_formatted = format_duration(duration_seconds)
 
     evaluation_run = EvaluationRun(
         run_id=run_id,
         timestamp=datetime.now().isoformat(),
+        duration_seconds=duration_seconds,
+        duration_formatted=duration_formatted,
         num_exercises_in_dataset=len(dataset),
         num_exercises_evaluated=len(evaluations),
         num_metrics_evaluated=len(metric_methods),
@@ -364,7 +438,7 @@ def run_evaluation(
     # Log error summary if there were any errors
     if all_errors:
         logger.error(
-            f"Evaluation completed with {len(all_errors)} errors. Check {output_path} for details."
+            f"Evaluation completed with {len(all_errors)} errors in {duration_formatted}. Check {output_path} for details."
         )
         error_counts: Dict[str, int] = {}
         for error in all_errors:
@@ -375,7 +449,7 @@ def run_evaluation(
         for error_type, count in error_counts.items():
             logger.error(f"  - {error_type}: {count} occurrences")
     else:
-        logger.info("Evaluation completed successfully with no errors")
+        logger.info(f"Evaluation completed successfully in {duration_formatted}")
 
     # Create complete output
     return EvaluationOutput(
