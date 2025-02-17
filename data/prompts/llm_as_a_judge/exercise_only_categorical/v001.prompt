@@ -13,11 +13,14 @@ output_schema:
     properties:
       reasoning:
         type: string
-        description: Detailed explanation of why this rating was chosen, referencing specific aspects of the exercise and how they relate to the metric guidelines
+        description: Detailed reasoning of how to arrive at the final appropriate rating value, referencing specific aspects of the exercise and how they relate to the metric guidelines
       rating:
-        type: string
+        type: integer
         description: The final rating value as specified in the metric guidelines
-    required: [reasoning, rating]
+      reason:
+        type: string
+        description: Concise summary of the reason why you chose this rating value.
+    required: [reasoning, reason, rating]
 parameters:
   max_tokens: 2000
   temperature: 0.0
@@ -32,16 +35,17 @@ Metric to evaluate: {{metric_short_title}}
 Rating Guidelines:
 {{metric_rating_guidelines}}
 
-Examples:
-{{metric_examples}}
-
 Additional Rating Clarifications:
 {{metric_rating_clarifications}}
 
+Examples:
+{{metric_examples}}
+
 Evaluate the exercise according to this metric. Provide detailed reasoning for your evaluation, and then give your final rating.
 Your response must be valid JSON with two fields:
-1. "reasoning": A detailed explanation of why you chose this rating
-2. "rating": The final rating value as specified in the metric guidelines
+1. "reasoning": A detailed explanation of your reasoning for determining the rating value.
+2. "rating": The final rating value as an integer
+3. "reason": Concise summary of the reason why you chose this rating value.
 
 Think step by step:
 1. Carefully read and understand the exercise

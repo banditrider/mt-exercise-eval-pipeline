@@ -1,6 +1,6 @@
 version: 001
 diff_from_last_version: null
-dataset_reference: data/dataset.json
+dataset_reference: data/dataset_subset.json
 metrics_reference: data/metric_versions/metrics_002.json
 run_output_folder_path: output/eval_runs
 technique_config_reference: data/technique_configs/technique_config_001.yaml

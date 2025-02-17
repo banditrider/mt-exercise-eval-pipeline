@@ -16,3 +16,16 @@ When a custom command below is triggered, print "Using custom commmand [command 
   - Check `git diff HEAD | cat` of ALL FILES (staged AND unstaged) to craft commit message.
   - Add new files and commit with a descriptive message reflecting changes since the last commit. Only use one-liners as commit messages, using imperative mood.
   - List, thoroughly reasearch and debug any errors that occur in the commit process.
+
+- **improve prompt:**
+  - Improve the prompt given alongside this prompt improvement command to maximize its preformance.
+  - For improvement:
+    - logically group the different components of the prompts,
+    - then perform any research needed on this workspace to clarify any ambiguities and to make the prompt more specific, while being informed about existing functionality and features.
+    - If there are still glaring ambiguities after your research, first ask the user for clarification and only then continue.
+    - Finally, split the prompt into multiple steps of a single concern, which the user can then copy paste to instruct the language model.
+
+- **reason about:**
+  - Perform deep research in the workspace and reason about how to best and correctly implement the feature(s) requested.
+  - Make sure that this reasoning would not break any existing functionality and uses existing functionality in the workspace as much as possible.
+  - Only reason and ask teh user for confimration before implementation.

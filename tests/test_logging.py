@@ -117,3 +117,53 @@ def test_log_directory_creation():
 
     assert log_dir.exists(), "Log directory should be created"
     assert log_dir.is_dir(), "logs should be a directory"
+
+
+def test_error_traceback_inclusion(log_file):
+    """Test that error logs automatically include tracebacks."""
+    setup_logging()
+    logger = get_logger("test_error_logger")
+
+    # Test normal logging (should not have None appended)
+    normal_message = "This is a normal log message"
+    logger.info(normal_message)
+
+    # Create a nested function to generate a traceback
+    def nested_function():
+        raise ValueError("Test error for traceback")
+
+    # Capture the error with traceback
+    try:
+        nested_function()
+    except Exception:
+        logger.error("An error occurred")
+
+    # Read log file contents
+    with open(log_file, "r", encoding="utf-8") as f:
+        log_contents = f.read()
+
+    # Verify normal message doesn't have None appended
+    assert "None" not in log_contents, "Normal log messages should not have None appended"
+
+    # Find the error message and traceback
+    error_lines = [line for line in log_contents.splitlines() if "An error occurred" in line]
+    assert len(error_lines) == 1, "Should find exactly one error message"
+    error_line = error_lines[0]
+
+    # Get the next line after the error message
+    lines = log_contents.splitlines()
+    error_line_idx = lines.index(error_line)
+    next_line = lines[error_line_idx + 1]
+
+    # Verify traceback starts on the next line
+    assert (
+        "Traceback (most recent call last):" in next_line
+    ), "Traceback should start on the line after the error message"
+
+    # Verify all required traceback components are present
+    assert "test_logging.py" in log_contents, "Source file missing from traceback"
+    assert "nested_function" in log_contents, "Function name missing from traceback"
+    assert (
+        "ValueError: Test error for traceback" in log_contents
+    ), "Error message missing from traceback"
+    assert "An error occurred" in log_contents, "Original error message missing from log"

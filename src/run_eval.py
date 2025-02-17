@@ -1,53 +1,91 @@
-"""Exercise evaluation runner."""
+"""Main script for running exercise evaluations."""
 
 import json
-from typing import Any, Dict, Optional, Type, Union
+import os
+from datetime import datetime
+from pathlib import Path
 
+import click
 from pydantic import BaseModel
 
+from src.config import config
+from src.utils.evaluation import run_evaluation
 from src.utils.logger import get_logger
-from src.utils.parser import validate_json_response
-from src.utils.prompts import Prompt, load_prompt
-from src.utils.run_models import generate_text
+from src.utils.paths import get_data_dir
 
 logger = get_logger(__name__)
 
 
-def evaluate_exercise(
-    exercise: str,
-    solution: str,
-    prompt_name: str = "llm_as_a_judge/evaluate_exercise",
-    version: Optional[int] = None,
-    model_override: Optional[str] = None,
-) -> Union[str, BaseModel]:
-    """Evaluate an exercise solution using the specified prompt.
+def save_evaluation_output(output: BaseModel, output_dir: str) -> None:
+    """Save evaluation output to a JSON file.
 
     Args:
-        exercise: The exercise text/description
-        solution: The student's solution
-        prompt_name: Path to the prompt directory
-        version: Optional version number
-        model_override: Optional model override
-
-    Returns:
-        Either a string (for text output) or parsed JSON (for JSON output)
+        output: Evaluation output to save
+        output_dir: Directory to save the output in
     """
-    # Load prompt to check output format
-    prompt = load_prompt(prompt_name, version)
+    # Create output directory if it doesn't exist
+    os.makedirs(output_dir, exist_ok=True)
 
-    # Validate input with input model
-    input_model = prompt.create_input_model()
-    input_data = input_model(exercise=exercise, solution=solution)
+    # Generate filename with timestamp
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    filename = f"{output.evaluation_run.run_id}_{timestamp}_eval_run.json"
+    output_path = Path(output_dir) / filename
 
-    # Generate response
-    response = generate_text(
-        prompt=prompt,
-        user_input=input_data.model_dump(),
-        model_override=model_override,
-    )
+    # Save output
+    with open(output_path, "w") as f:
+        json.dump(output.model_dump(), f, indent=2)
 
-    # Handle response based on output format
-    if prompt.config.output_schema and prompt.config.output_schema.format == "json":
-        return validate_json_response(response, prompt)
+    logger.info(f"Saved evaluation output to {output_path}")
 
-    return response
+
+@click.command()
+@click.option(
+    "--eval-config",
+    default="eval_configs/eval_config_002.yaml",
+    help="Path to evaluation configuration file (relative to data directory)",
+)
+@click.option(
+    "--max-exercises",
+    type=int,
+    default=None,
+    help="Maximum number of exercises to evaluate (overrides config)",
+)
+@click.option(
+    "--metrics",
+    multiple=True,
+    help="Specific metrics to evaluate (overrides config)",
+)
+def main(eval_config: str, max_exercises: int, metrics: tuple[str, ...]) -> None:
+    """Run exercise evaluation with the specified configuration.
+
+    Args:
+        eval_config: Path to evaluation configuration file (relative to data directory)
+        max_exercises: Maximum number of exercises to evaluate
+        metrics: Specific metrics to evaluate
+    """
+    try:
+        logger.info("Starting evaluation run...")
+        logger.info(f"Using evaluation config: {eval_config}")
+        if max_exercises:
+            logger.info(f"Limiting to {max_exercises} exercises")
+        if metrics:
+            logger.info(f"Evaluating only metrics: {metrics}")
+
+        # Run evaluation
+        output = run_evaluation(
+            eval_config_path=eval_config,
+            max_exercises=max_exercises,
+            only_eval_metrics=list(metrics) if metrics else None,
+        )
+
+        # Save results
+        save_evaluation_output(output, output.run_output_folder_path)
+        logger.info("Evaluation completed successfully")
+
+    except Exception:
+        logger.error("Error during evaluation")
+        raise
+
+
+if __name__ == "__main__":
+    main()

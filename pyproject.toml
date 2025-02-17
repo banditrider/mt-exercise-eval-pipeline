@@ -9,7 +9,7 @@ repository = "https://gitlab.ethz.ch/geislert/mt-exercise-eval-pipeline"
 packages = [{include = "src"}]
 
 [tool.poetry.dependencies]
-python = "^3.13"
+python = ">=3.11,<4.0"
 python-dotenv = "^1.0.0"
 PyYAML = "^6.0.1"
 pydantic = "^2.6.1"
@@ -18,6 +18,7 @@ langchain-openai = "^0.3.5"
 [tool.poetry.scripts]
 test-models = "tests.test_model_running:test_model_basic_chat"
 test-structured = "tests.test_model_running:test_structured_chat_models"
+run-eval = "src.run_eval:main"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.0.0"
@@ -72,7 +73,7 @@ force_sort_within_sections = false
 skip = [".git", "__pycache__", "*.pyc", "*.egg-info", ".eggs"]
 
 [tool.mypy]
-python_version = "3.13"
+python_version = "3.11"
 warn_return_any = false  # Don't warn about returning Any
 ignore_missing_imports = true  # Don't complain about missing stubs
 disallow_untyped_defs = false  # Allow functions without type hints during development

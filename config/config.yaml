@@ -3,6 +3,10 @@ project:
   name: "Exercise Evaluation Framework"
   version: "0.1.0"
 
+runs:
+  max_exercises_to_evaluate: 10 # -1: evaluate all in dataset
+  only_eval_metrics: [task-is-clear] # if specified, only evaluate these metrics
+
 # Model configurations
 models:
   by_use_case:

@@ -12,7 +12,7 @@ repos:
     -   id: check-json
         exclude: ^(output/|logs/)
     -   id: check-added-large-files
-        args: ['--maxkb=1024']  # Allow files up to 1MB
+        args: ['--maxkb=2048']  # Allow files up to 2MB
     -   id: check-toml
     -   id: debug-statements
         exclude: ^tests/

@@ -1,6 +1,6 @@
 version: 001
 diff_from_last_version: Added full set of metrics
-dataset_reference: data/dataset.json
+dataset_reference: data/dataset_subset.json
 metrics_reference: data/metric_versions/metrics_002.json
 run_output_folder_path: output/eval_runs
 technique_config_reference: data/technique_configs/technique_config_001.yaml
@@ -8,7 +8,7 @@ technique_config_reference: data/technique_configs/technique_config_001.yaml
 metric_methods:
   task-is-clear:
     eval_techniques:
-      - llm-as-a-judge/basic-categorical
+      - llm-as-a-judge/exercise-only-categorical
 
   llm-solution-is-correct:
     eval_techniques:

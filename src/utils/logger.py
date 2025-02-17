@@ -34,6 +34,25 @@ def _get_log_level(level_name: str) -> int:
     return getattr(logging, level_name.upper(), logging.INFO)
 
 
+class ErrorTraceFormatter(logging.Formatter):
+    """Custom formatter that automatically includes tracebacks for error logs."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        """Format the log record, automatically adding exc_info for errors."""
+        # For error logs, ensure we have exc_info if an exception is present
+        if record.levelno >= logging.ERROR and not record.exc_info and hasattr(record, "exc_info"):
+            record.exc_info = sys.exc_info()
+
+        # Format the basic message
+        formatted = super().format(record)
+
+        # If we have exc_text (traceback), add it on a new line
+        if hasattr(record, "exc_text") and record.exc_text:
+            formatted += "\n" + record.exc_text
+
+        return formatted
+
+
 def _set_handler_levels(
     logger: logging.Logger, console_level: Optional[str] = None, file_level: Optional[str] = None
 ) -> None:
@@ -77,12 +96,12 @@ def setup_logging() -> None:
     console_level = getattr(logging, logging_config["console"]["level"].upper(), logging.INFO)
     file_level = getattr(logging, logging_config["file"]["level"].upper(), logging.DEBUG)
 
-    # Define log formatters
-    console_formatter = logging.Formatter(
+    # Define log formatters using our custom formatter
+    console_formatter = ErrorTraceFormatter(
         fmt=logging_config["console"]["format"],
         datefmt=logging_config["console"]["datefmt"],
     )
-    file_formatter = logging.Formatter(fmt=logging_config["file"]["format"])
+    file_formatter = ErrorTraceFormatter(fmt=logging_config["file"]["format"])
 
     # Create and configure handlers
     console_handler = logging.StreamHandler(sys.stdout)

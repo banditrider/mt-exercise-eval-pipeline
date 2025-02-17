@@ -355,7 +355,7 @@ def get_prompt_path(prompt_name: str, version: Optional[int] = None) -> Path:
     """Get the path to a prompt file.
 
     Args:
-        prompt_name: Path to the prompt directory (e.g. 'llm_as_a_judge/evaluate_exercise')
+        prompt_name: Path to the prompt file (e.g. 'llm_as_a_judge/exercise_only_categorical/v001.prompt')
         version: Optional version number. If not provided, latest version is used.
 
     Returns:
@@ -365,6 +365,14 @@ def get_prompt_path(prompt_name: str, version: Optional[int] = None) -> Path:
         FileNotFoundError: If no prompt files are found
         ValueError: If version is specified but not found
     """
+    # If prompt_name already includes version, use it directly
+    if prompt_name.endswith(".prompt"):
+        prompt_path = get_prompts_dir() / prompt_name
+        if not prompt_path.exists():
+            raise FileNotFoundError(f"Prompt file not found: {prompt_path}")
+        return prompt_path
+
+    # Otherwise, look for versioned files
     prompt_dir = get_prompts_dir() / prompt_name
     if not prompt_dir.exists():
         raise FileNotFoundError(f"Prompt directory not found: {prompt_dir}")

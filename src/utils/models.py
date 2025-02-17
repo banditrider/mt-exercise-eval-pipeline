@@ -122,13 +122,15 @@ def get_azure_model(
                     f"Model {model_name} does not support max tokens setting, ignoring value: {max_tokens}"
                 )
 
-        # Add temperature only if supported
-        if model_config.supports_temperature_setting:
-            model_kwargs["temperature"] = float(temperature)
-        elif temperature != 0.7:  # Only warn if user specified a non-default temperature
-            logger.warning(
-                f"Model {model_name} does not support temperature setting, ignoring value: {temperature}"
-            )
+        # Add temperature only if supported and provided
+        if temperature is not None:
+            if model_config.supports_temperature_setting:
+                model_kwargs["temperature"] = float(temperature)
+            else:
+                # Only warn if user specified a non-default temperature
+                logger.warning(
+                    f"Model {model_name} does not support temperature setting, ignoring value: {temperature}"
+                )
 
         # Handle streaming settings
         if not model_config.supports_streaming and not disable_streaming:
@@ -386,9 +388,9 @@ Make sure to include a score between 0 and 10, detailed feedback, and lists of e
             except Exception as e:
                 error_msg = str(e)
                 if "Structured output not supported" in error_msg:
-                    logger.error(f"✗ Failed - {error_msg}")
+                    logger.error("✗ Failed - Structured output not supported")
                 else:
-                    logger.error(f"✗ Failed - {error_msg}")
+                    logger.error("✗ Failed")
                 results.append(
                     {
                         "model": model_name,

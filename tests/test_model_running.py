@@ -112,9 +112,9 @@ def test_structured_chat_models() -> None:
         except Exception as e:
             error_msg = str(e)
             if "Structured output not supported" in error_msg:
-                logger.error(f"✗ Failed - {error_msg}")
+                logger.error("✗ Failed - Structured output not supported")
             else:
-                logger.error(f"✗ Failed - {error_msg}")
+                logger.error("✗ Failed")
             results.append(
                 {
                     "model": model_name,
