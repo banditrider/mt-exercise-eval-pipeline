@@ -10,12 +10,12 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import yaml
 from pydantic import BaseModel
+from tqdm import tqdm
 
 from src.config import config
+from src.evaluation_methods.registry import get_method
 from src.utils.logger import get_logger
 from src.utils.paths import get_data_dir
-from src.utils.prompts import format_prompt, load_prompt
-from src.utils.run_models import run_prompt
 
 logger = get_logger(__name__)
 
@@ -48,6 +48,8 @@ class EvaluationError(BaseModel):
     exercise_id: str
     method_id: str
     error_message: str
+    error_type: Optional[str] = None
+    error_details: Optional[Dict[str, Any]] = None
 
 
 class EvaluationRun(BaseModel):
@@ -96,23 +98,45 @@ def load_dataset(dataset_path: str) -> List[Dict[str, Any]]:
         dataset_path: Path to the dataset JSON file
 
     Returns:
-        List of exercises from the dataset
+        List of datapoints from the dataset
     """
     full_path = resolve_data_path(dataset_path)
     with open(full_path, "r") as f:
         return json.load(f)
 
 
-def evaluate_exercise(
+def prepare_technique_data(
     exercise: Dict[str, Any],
+    metric_config: Dict[str, Any],
+) -> Dict[str, Any]:
+    """Prepare technique data for evaluation.
+
+    Args:
+        exercise: Exercise content to evaluate (from datapoint['exercise'])
+        metric_config: Configuration for the metric
+
+    Returns:
+        Dictionary containing technique data
+    """
+    return {
+        "exercise": exercise,  # This is now the exercise content directly
+        "metric_short_title": metric_config["short_title"],
+        "metric_rating_guidelines": metric_config["rating"],
+        "metric_examples": metric_config["examples"],
+        "metric_rating_clarifications": metric_config["rating_clarifications_and_guidelines"],
+    }
+
+
+def evaluate_datapoint(
+    datapoint: Dict[str, Any],
     metric_methods: Dict[str, Dict[str, List[str]]],
     technique_config: Dict[str, Any],
     metrics_config: Dict[str, Any],
 ) -> Tuple[List[MetricResult], List[EvaluationError]]:
-    """Evaluate a single exercise using the specified metrics and techniques.
+    """Evaluate a single datapoint using the specified metrics and techniques.
 
     Args:
-        exercise: Exercise data to evaluate
+        datapoint: Dataset entry containing the exercise to evaluate
         metric_methods: Dictionary mapping metric IDs to evaluation techniques
         technique_config: Configuration for evaluation techniques
         metrics_config: Configuration for metrics
@@ -122,10 +146,24 @@ def evaluate_exercise(
     """
     metric_results: List[MetricResult] = []
     errors: List[EvaluationError] = []
-    exercise_id = exercise.get("exercise_uuid") or exercise.get("id")
+    exercise_id = datapoint.get("exercise_uuid") or datapoint.get("id")
 
     logger.debug(f"Starting evaluation of exercise {exercise_id}")
     logger.debug(f"Number of metrics to evaluate: {len(metric_methods)}")
+
+    # Extract the exercise content from the datapoint
+    exercise = datapoint.get("exercise")
+    if not exercise:
+        logger.error(f"No exercise content found in datapoint {exercise_id}")
+        return [], [
+            EvaluationError(
+                exercise_id=exercise_id,
+                method_id="data_validation",
+                error_message="No exercise content found in datapoint",
+                error_type="DataValidationError",
+                error_details={"datapoint_keys": list(datapoint.keys())},
+            )
+        ]
 
     for metric_id, method_config in metric_methods.items():
         method_evaluations: List[MethodEvaluation] = []
@@ -153,133 +191,22 @@ def evaluate_exercise(
                     raise ValueError(f"Technique {technique_name} not found in configuration")
 
                 logger.debug(f"Using technique: {technique_name}")
+                logger.debug(f"Method: {technique['method']}")
                 logger.debug(f"Model: {technique['config']['models'][0]}")
 
-                # Get prompt configuration
-                prompt_id = technique["config"]["prompt_id"]
-                logger.debug(f"Loading prompt: {prompt_id}")
-                prompt = load_prompt(prompt_id)
+                # Prepare technique data
+                technique_data = prepare_technique_data(exercise, metric_config)
 
-                # Prepare prompt inputs
-                prompt_inputs = {
-                    "exercise": exercise["exercise"],
-                    "metric_short_title": metric_config["short_title"],
-                    "metric_rating_guidelines": metric_config["rating"],
-                    "metric_examples": metric_config["examples"],
-                    "metric_rating_clarifications": metric_config[
-                        "rating_clarifications_and_guidelines"
-                    ],
-                }
+                # Get the appropriate evaluation method
+                method = get_method(technique["method"])
 
-                # Format the prompt for metadata
-                formatted_prompt = format_prompt(prompt, **prompt_inputs)
-                logger.debug(f"Formatted prompt for {technique_name}:\n{formatted_prompt}")
-
-                # Run evaluation
-                logger.debug(f"Sending request to model {technique['config']['models'][0]}")
-                start_time = datetime.now()
-                result = run_prompt(
-                    prompt_name=prompt_id,
-                    prompt_inputs=prompt_inputs,
-                    model_override=technique["config"]["models"][0],
+                # Run evaluation using the method
+                score, technique_metadata = method.evaluate(
+                    technique_config=technique,
+                    exercise_data=exercise,  # Pass just the exercise content
+                    technique_data=technique_data,
+                    metric_config=metric_config,
                 )
-                end_time = datetime.now()
-                duration = (end_time - start_time).total_seconds()
-                logger.debug(f"Model response received in {duration:.2f} seconds")
-
-                # Log the raw response for debugging
-                if isinstance(result, BaseModel):
-                    logger.debug(
-                        f"Raw model response (BaseModel):\n{result.model_dump_json(indent=2)}"
-                    )
-                else:
-                    logger.debug(f"Raw model response:\n{result}")
-
-                # Parse result and prepare metadata
-                technique_metadata: Dict[str, Any] = {
-                    "formatted_prompt": formatted_prompt,
-                    "prompt_id": prompt_id,
-                    "model": technique["config"]["models"][0],
-                    "evaluation_duration": duration,
-                    "evaluation_timestamp": start_time.isoformat(),
-                }
-
-                if isinstance(result, BaseModel):
-                    evaluation_data = result.model_dump()
-                    logger.debug("Successfully parsed BaseModel response")
-                    # Include the full model response in metadata
-                    technique_metadata.update(evaluation_data)
-                else:
-                    try:
-                        evaluation_data = json.loads(result)
-                        logger.debug("Successfully parsed JSON response")
-                    except json.JSONDecodeError as e:
-                        logger.error(f"Failed to parse JSON response: {e}")
-                        logger.debug(f"Invalid JSON response content:\n{result}")
-                        raise ValueError(f"Invalid JSON response: {e}")
-
-                    # For non-BaseModel responses, store the raw response
-                    technique_metadata["llm_response"] = result
-                    technique_metadata.update(evaluation_data)
-
-                # Store the raw response for debugging
-                technique_metadata["raw_response"] = str(result)
-
-                # Convert rating to score (0 or 1 for boolean, or direct score)
-                rating = evaluation_data.get("rating")
-                if rating is None:
-                    logger.error("Rating field missing from model response")
-                    logger.debug(f"Response data: {json.dumps(evaluation_data, indent=2)}")
-                    logger.debug(f"Raw response: {result}")
-                    raise ValueError("Rating not found in evaluation result")
-
-                # Convert rating based on metric type
-                try:
-                    # Ensure rating is an integer
-                    if not isinstance(rating, int):
-                        logger.error(f"Rating has invalid type: {type(rating)}")
-                        logger.debug(f"Rating value: {rating}")
-                        logger.debug(
-                            f"Full evaluation data: {json.dumps(evaluation_data, indent=2)}"
-                        )
-                        raise ValueError(f"Invalid rating type: {type(rating)}, expected integer")
-
-                    # Check if this is a checkbox metric
-                    is_checkbox = metric_config.get("type") == "checkbox"
-
-                    if is_checkbox:
-                        # For checkbox metrics, convert to 0 or 1
-                        if rating == 1:
-                            score = True
-                        elif rating == 0:
-                            score = False
-                        else:
-                            logger.error(f"Invalid rating value for checkbox metric: {rating}")
-                            logger.debug(f"Metric: {metric_id}")
-                            logger.debug(
-                                f"Full evaluation data: {json.dumps(evaluation_data, indent=2)}"
-                            )
-                            raise ValueError(
-                                f"Invalid rating value for checkbox metric: {rating}, expected 0 or 1"
-                            )
-                    else:
-                        # For non-checkbox metrics, use the rating value directly
-                        score = float(rating)
-
-                    logger.debug(
-                        f"Converted rating '{rating}' to score {score} (checkbox metric: {is_checkbox})"
-                    )
-                except Exception as e:
-                    logger.error(f"Failed to process rating '{rating}'")
-                    logger.debug(f"Rating type: {type(rating)}")
-                    logger.debug(f"Metric type: {metric_config.get('type')}")
-                    logger.debug(f"Full evaluation data: {json.dumps(evaluation_data, indent=2)}")
-                    raise ValueError(f"Invalid rating value: {rating}, error: {str(e)}")
-
-                # Add any technique-specific configuration
-                if technique.get("config", {}).get("retrieval"):
-                    technique_metadata["retrieval_enabled"] = True
-                    logger.debug("Retrieval was enabled for this evaluation")
 
                 method_evaluations.append(
                     MethodEvaluation(
@@ -293,9 +220,7 @@ def evaluate_exercise(
             except Exception as e:
                 error_msg = str(e)
                 logger.error(f"Error evaluating {metric_id} with {technique_name}: {error_msg}")
-                logger.debug(
-                    f"Exercise content: {json.dumps(exercise.get('exercise', ''), indent=2)}"
-                )
+                logger.debug(f"Exercise content: {json.dumps(exercise, indent=2)}")
 
                 # Get traceback if available
                 tb_str = None
@@ -306,11 +231,21 @@ def evaluate_exercise(
                     error_msg if tb_str is None else f"{error_msg}\n\nTraceback:\n{tb_str}"
                 )
 
+                # Extract error type and details
+                error_type = error_msg.split(":")[0] if ":" in error_msg else "UnknownError"
+                error_details = {
+                    "metric_id": metric_id,
+                    "technique_name": technique_name,
+                    "traceback": tb_str,
+                }
+
                 errors.append(
                     EvaluationError(
                         exercise_id=exercise_id,
                         method_id=technique_id,
                         error_message=error_message,
+                        error_type=error_type,
+                        error_details=error_details,
                     )
                 )
 
@@ -339,6 +274,9 @@ def run_evaluation(
 
     Returns:
         Evaluation results
+
+    Raises:
+        ValueError: If any of the specified metrics do not exist in the metrics configuration
     """
     # Load evaluation configuration
     eval_config_file = resolve_data_path(eval_config_path)
@@ -346,21 +284,31 @@ def run_evaluation(
     with open(eval_config_file, "r") as f:
         eval_config = yaml.safe_load(f)
 
-    # Load technique configuration
-    technique_config_file = resolve_data_path(eval_config["technique_config_reference"])
-    logger.debug(f"Loading technique config from: {technique_config_file}")
-    with open(technique_config_file, "r") as f:
-        technique_config = yaml.safe_load(f)
-
     # Load metrics configuration
     metrics_config_file = resolve_data_path(eval_config["metrics_reference"])
     logger.debug(f"Loading metrics config from: {metrics_config_file}")
     with open(metrics_config_file, "r") as f:
         metrics_config = json.load(f)
 
+    # Validate metrics if specified
+    if only_eval_metrics or config.runs.only_eval_metrics:
+        metrics_to_evaluate = only_eval_metrics or config.runs.only_eval_metrics
+        valid_metrics = {metric["metric_id"] for metric in metrics_config["metrics"]}
+        invalid_metrics = [metric for metric in metrics_to_evaluate if metric not in valid_metrics]
+        if invalid_metrics:
+            error_msg = f"Invalid metrics specified: {invalid_metrics}. Valid metrics are: {sorted(list(valid_metrics))}"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+    # Load technique configuration
+    technique_config_file = resolve_data_path(eval_config["technique_config_reference"])
+    logger.debug(f"Loading technique config from: {technique_config_file}")
+    with open(technique_config_file, "r") as f:
+        technique_config = yaml.safe_load(f)
+
     # Load dataset
     dataset = load_dataset(eval_config["dataset_reference"])
-    logger.debug(f"Loaded dataset with {len(dataset)} exercises")
+    logger.debug(f"Loaded dataset with {len(dataset)} datapoints")
 
     # Apply exercise limit from config or override
     max_exercises_to_evaluate = max_exercises
@@ -368,7 +316,7 @@ def run_evaluation(
         max_exercises_to_evaluate = config.runs.max_exercises_to_evaluate
     if max_exercises_to_evaluate > 0:
         dataset = dataset[:max_exercises_to_evaluate]
-        logger.debug(f"Limited dataset to {len(dataset)} exercises")
+        logger.debug(f"Limited dataset to {len(dataset)} datapoints")
 
     # Filter metrics if specified
     metric_methods = eval_config["metric_methods"]
@@ -381,13 +329,14 @@ def run_evaluation(
     evaluations: List[ExerciseEvaluation] = []
     all_errors: List[EvaluationError] = []
 
-    # Process each exercise
-    for exercise in dataset:
-        exercise_id = exercise.get("exercise_uuid") or exercise.get("id")
-        logger.info(f"Evaluating exercise {exercise_id}")
+    # Process each datapoint
+    logger.info(f"Starting evaluation of {len(dataset)} exercises...")
+    for datapoint in tqdm(dataset, desc="Evaluating exercises", unit="exercise"):
+        exercise_id = datapoint.get("exercise_uuid") or datapoint.get("id")
+        logger.debug(f"Evaluating exercise {exercise_id}")
 
-        metric_results, errors = evaluate_exercise(
-            exercise, metric_methods, technique_config, metrics_config
+        metric_results, errors = evaluate_datapoint(
+            datapoint, metric_methods, technique_config, metrics_config
         )
 
         evaluations.append(
@@ -419,11 +368,7 @@ def run_evaluation(
         )
         error_counts: Dict[str, int] = {}
         for error in all_errors:
-            error_type = (
-                error.error_message.split(":")[0]
-                if ":" in error.error_message
-                else error.error_message
-            )
+            error_type = error.error_type or "UnknownError"
             error_counts[error_type] = error_counts.get(error_type, 0) + 1
 
         logger.error("Error summary:")

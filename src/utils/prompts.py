@@ -78,8 +78,14 @@ class OutputSchemaDefinition(BaseModel):
     def validate_json_schema(
         cls, v: Optional[Dict[str, SchemaFieldDefinition]], info: ValidationInfo
     ) -> Optional[Dict[str, SchemaFieldDefinition]]:
+        """Validate the schema for JSON format output."""
         if not v or info.data.get("format") != "json":
             return v
+
+        # For JSON format, validate that all field definitions are valid
+        for field_name, _field_def in (v or {}).items():
+            if "." in field_name and not all(part.isidentifier() for part in field_name.split(".")):
+                raise ValueError(f"Invalid nested field name: {field_name}")
         return v
 
 
@@ -275,25 +281,7 @@ def parse_prompt_file(content: str) -> Prompt:
 
     # Convert input schema
     if "input_schema" in config:
-        input_schema = {}
-        for field_name, type_desc in config["input_schema"].items():
-            # Handle optional fields
-            required = not field_name.endswith("?")
-            clean_name = field_name.rstrip("?")
-
-            # Split type and description
-            parts = type_desc.split(",", 1)
-            field_type = parts[0].strip()
-            description = parts[1].strip() if len(parts) > 1 else None
-
-            # Check for nested structures
-            if "." in field_type or "object" in field_type:
-                raise ValueError("Input schema must be flat - nested structures not allowed")
-
-            input_schema[clean_name] = SchemaFieldDefinition(
-                field_type=field_type, required=required, description=description
-            )
-        config["input_schema"] = InputSchemaDefinition(field_definitions=input_schema)
+        config["input_schema"] = InputSchemaDefinition.from_yaml_schema(config["input_schema"])
     elif "input" in config and "schema" in config["input"]:
         config["input_schema"] = InputSchemaDefinition.from_yaml_schema(config["input"]["schema"])
         del config["input"]
@@ -301,25 +289,49 @@ def parse_prompt_file(content: str) -> Prompt:
     # Convert output schema
     if "output_schema" in config:
         output_format = config["output_schema"]["format"]
-        output_schema = config["output_schema"].get("field_definitions")
+        output_schema = config["output_schema"].get("schema") or config["output_schema"].get(
+            "field_definitions"
+        )
         if output_schema:
+            # Convert schema to field definitions
             field_definitions = {}
-            for field_name, type_desc in output_schema.items():
-                # Handle optional fields
-                required = not field_name.endswith("?")
-                clean_name = field_name.rstrip("?")
+            if isinstance(output_schema, dict):
+                if "properties" in output_schema:
+                    # Handle JSON Schema format
+                    for field_name, field_info in output_schema["properties"].items():
+                        field_type = field_info.get("type", "string")
+                        if field_type == "array" and "items" in field_info:
+                            field_type = f"{field_info['items'].get('type', 'string')}[]"
+                        description = field_info.get("description")
+                        required = field_name in output_schema.get("required", [])
+                        field_definitions[field_name] = SchemaFieldDefinition(
+                            field_type=field_type,
+                            required=required,
+                            description=description,
+                        )
+                else:
+                    # Handle simple key-value format
+                    for field_name, type_desc in output_schema.items():
+                        # Handle optional fields
+                        required = not field_name.endswith("?")
+                        clean_name = field_name.rstrip("?")
 
-                # Split type and description
-                parts = type_desc.split(",", 1)
-                field_type = parts[0].strip()
-                description = parts[1].strip() if len(parts) > 1 else None
+                        # Split type and description
+                        parts = type_desc.split(",", 1)
+                        field_type = parts[0].strip()
+                        description = parts[1].strip() if len(parts) > 1 else None
 
-                field_definitions[clean_name] = SchemaFieldDefinition(
-                    field_type=field_type, required=required, description=description
-                )
+                        field_definitions[clean_name] = SchemaFieldDefinition(
+                            field_type=field_type,
+                            required=required,
+                            description=description,
+                        )
             config["output_schema"] = OutputSchemaDefinition(
-                format=output_format, field_definitions=field_definitions
+                format=output_format,
+                field_definitions=field_definitions,
             )
+        else:
+            config["output_schema"] = OutputSchemaDefinition(format=output_format)
     elif "output" in config:
         output_format = config["output"]["format"]
         output_schema = config["output"].get("schema")
@@ -336,10 +348,13 @@ def parse_prompt_file(content: str) -> Prompt:
                 description = parts[1].strip() if len(parts) > 1 else None
 
                 field_definitions[clean_name] = SchemaFieldDefinition(
-                    field_type=field_type, required=required, description=description
+                    field_type=field_type,
+                    required=required,
+                    description=description,
                 )
             config["output_schema"] = OutputSchemaDefinition(
-                format=output_format, field_definitions=field_definitions
+                format=output_format,
+                field_definitions=field_definitions,
             )
         else:
             config["output_schema"] = OutputSchemaDefinition(format=output_format)

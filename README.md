@@ -360,19 +360,25 @@ Metrics are versioned and stored in JSON format:
 }
 ```
 
-### Evaluation Techniques (`data/technique_configs/`)
+### Technique Configuration
 
-Different evaluation techniques can be configured:
+The technique configuration file (`data/technique_configs/technique_config_001.yaml`) defines the evaluation techniques that can be used to evaluate exercises. Each technique has a unique identifier and configuration:
+
 ```yaml
-version: "001"
 techniques:
   llm-as-a-judge/exercise-only-categorical:
-    technique_type: llm-as-a-judge
+    method: llm-as-a-judge
     config:
       models:
-        - gpt-4o-mini
-      prompt_id: llm_as_a_judge/exercise_only_categorical/v001.prompt
+        - gpt-4-1106-preview
+      prompt_id: exercise-only-categorical
 ```
+
+The configuration includes:
+- `method`: The evaluation method to use (e.g., `llm-as-a-judge`)
+- `config`: Configuration specific to the evaluation method
+  - `models`: List of models to use for evaluation
+  - `prompt_id`: ID of the prompt template to use
 
 ### Using the Evaluation System
 

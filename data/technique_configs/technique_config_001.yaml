@@ -3,7 +3,7 @@ version: 001
 techniques:
   # Base technique for exercise-only categorical evaluation
   llm-as-a-judge/exercise-only-categorical:
-    technique_type: llm-as-a-judge
+    method: llm-as-a-judge
     config:
       models:
         - gpt-4o-mini
@@ -11,7 +11,7 @@ techniques:
 
   # Technique for evaluating solutions
   llm-as-a-judge/solution-evaluation:
-    technique_type: llm-as-a-judge
+    method: llm-as-a-judge
     config:
       models:
         - gpt-4o-mini
@@ -19,7 +19,7 @@ techniques:
 
   # Technique for basic categorical evaluation
   llm-as-a-judge/basic-categorical:
-    technique_type: llm-as-a-judge
+    method: llm-as-a-judge
     config:
       models:
         - gpt-4o-mini
@@ -27,7 +27,7 @@ techniques:
 
   # Technique for expected bloom level evaluation
   llm-as-a-judge/expected-bloom:
-    technique_type: llm-as-a-judge
+    method: llm-as-a-judge
     config:
       models:
         - gpt-4o-mini
@@ -35,7 +35,7 @@ techniques:
 
   # Technique for expected student difficulty evaluation
   llm-as-a-judge/expected-student-difficulty:
-    technique_type: llm-as-a-judge
+    method: llm-as-a-judge
     config:
       models:
         - gpt-4o-mini
@@ -43,7 +43,7 @@ techniques:
 
   # Technique for evaluating request relevance
   llm-as-a-judge/request-relevance:
-    technique_type: llm-as-a-judge
+    method: llm-as-a-judge
     config:
       models:
         - gpt-4o-mini
@@ -51,7 +51,7 @@ techniques:
 
   # Technique for textbook grounding with retrieval
   llm-as-a-judge/textbook-grounding:
-    technique_type: llm-as-a-judge
+    method: llm-as-a-judge
     config:
       models:
         - gpt-4o-mini
