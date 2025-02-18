@@ -1,7 +1,6 @@
 """Configuration management for the Exercise Evaluation Framework."""
 
 import os
-from pathlib import Path
 from typing import Any, Dict
 
 import yaml

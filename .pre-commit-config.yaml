@@ -56,16 +56,3 @@ repos:
         ]
         additional_dependencies: [types-PyYAML]
         exclude: ^(tests/|data/|output/|logs/|setup\.py$)
-
--   repo: local
-    hooks:
-    -   id: pytest-check
-        name: pytest-check
-        entry: poetry run pytest
-        language: system
-        pass_filenames: false
-        args: [
-            "-v",
-            "--no-cov",  # Disable coverage to speed up tests
-            "-m", "not integration"  # Exclude integration tests
-        ]

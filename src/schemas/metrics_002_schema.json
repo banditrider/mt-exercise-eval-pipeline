@@ -1,0 +1,152 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Metrics 002 Schema",
+    "description": "JSON Schema for metrics file (version 002) with an array of metric definitions.",
+    "type": "object",
+    "properties": {
+      "version": {
+        "type": "string",
+        "description": "The version identifier of the metrics file."
+      },
+      "metrics": {
+        "type": "array",
+        "description": "An array of metric definitions.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "metric_id": {
+              "type": "string",
+              "description": "Unique identifier for the metric."
+            },
+            "human_metric": {
+              "type": "string",
+              "description": "A human-readable name for the metric."
+            },
+            "definition": {
+              "type": "string",
+              "description": "A detailed description of what the metric measures."
+            },
+            "rating": {
+              "type": "string",
+              "description": "A string representation of the rating guidelines; often includes possible expected values."
+            },
+            "radio_only": {
+              "type": "boolean",
+              "description": "Indicates whether this metric only supports radio button choices."
+            },
+            "numerical_only": {
+              "type": "boolean",
+              "description": "Indicates whether this metric only supports numerical ratings."
+            },
+            "short_title": {
+              "type": "string",
+              "description": "A concise title for the metric."
+            },
+            "category": {
+              "type": "string",
+              "description": "The category under which the metric is classified."
+            },
+            "control_type": {
+              "type": "string",
+              "description": "The UI control used (for example, checkbox, select, or number)."
+            },
+            "editable": {
+              "type": "boolean",
+              "description": "Whether the metric is editable."
+            },
+            "visible": {
+              "type": "boolean",
+              "description": "Whether the metric is visible."
+            },
+            "rating_mapping": {
+              "type": "object",
+              "description": "Mapping of boolean results to descriptive text.",
+              "properties": {
+                "true": {
+                  "type": "string",
+                  "description": "Description for a true (or positive) rating."
+                },
+                "false": {
+                  "type": "string",
+                  "description": "Description for a false (or negative) rating."
+                }
+              },
+              "required": [
+                "true",
+                "false"
+              ],
+              "additionalProperties": false
+            },
+            "rating_clarifications_and_guidelines": {
+              "type": "string",
+              "description": "Additional clarifications, guidelines, or narrative explanation regarding the rating."
+            },
+            "examples": {
+              "type": "string",
+              "description": "Examples to illustrate expected usage of the metric."
+            },
+            "dataset_properties_used": {
+              "type": "array",
+              "description": "An array listing the dataset properties that are used for this metric.",
+              "items": {
+                "type": "string"
+              }
+            },
+            "automated": {
+              "type": "boolean",
+              "description": "Optional flag indicating that the metric rating is automatically calculated."
+            },
+            "editability_depends_on": {
+              "type": "string",
+              "description": "Optional field indicating if this metric's editability depends on another metric."
+            },
+            "options": {
+              "type": "array",
+              "description": "Optional list of options for select type metrics.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Identifier for the option."
+                  },
+                  "label": {
+                    "type": "string",
+                    "description": "A label for the option."
+                  }
+                },
+                "required": [
+                  "id",
+                  "label"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "metric_id",
+            "human_metric",
+            "definition",
+            "rating",
+            "radio_only",
+            "numerical_only",
+            "short_title",
+            "category",
+            "control_type",
+            "editable",
+            "visible",
+            "rating_mapping",
+            "rating_clarifications_and_guidelines",
+            "examples",
+            "dataset_properties_used"
+          ],
+          "additionalProperties": true
+        }
+      }
+    },
+    "required": [
+      "version",
+      "metrics"
+    ],
+    "additionalProperties": false
+  }

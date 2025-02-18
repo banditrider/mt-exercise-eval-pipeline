@@ -6,7 +6,7 @@ from typing import Any, Dict, List, Optional, Union
 
 from pydantic import BaseModel, Field
 
-from src.utils.shared_models import EvaluationError, MethodEvaluation, MetricResult
+from src.evaluation_methods import EvaluationError, MethodEvaluation, MetricResult
 
 
 class TaskStatus(str, Enum):
@@ -45,7 +45,7 @@ class EvaluationOutput(BaseModel):
     evaluation_run: EvaluationRun
     evaluation_config_reference: str
     technique_config_reference: str
-    metrics_reference: str
+    metrics_file_name: str
     dataset_reference: str
     run_output_folder_path: str
     evaluations: List[ExerciseEvaluation]
@@ -58,12 +58,7 @@ class EvaluationTask(BaseModel):
     exercise_id: str = Field(description="ID of the exercise being evaluated")
     metric_id: str = Field(description="ID of the metric being evaluated")
     technique_id: str = Field(description="ID of the technique being used")
-
-    # Task data
-    exercise_data: Dict[str, Any] = Field(description="Exercise data to evaluate")
-    technique_data: Dict[str, Any] = Field(description="Data needed for the technique")
-    technique_config: Dict[str, Any] = Field(description="Configuration for the technique")
-    metric_config: Dict[str, Any] = Field(description="Configuration for the metric")
+    metrics_file_name: str = Field(description="Name of the metrics file (e.g., 'metrics_002')")
 
     # Task status and results
     status: TaskStatus = Field(default=TaskStatus.PENDING, description="Current status of the task")

@@ -6,6 +6,8 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 from pydantic import BaseModel, Field
 
 from src.evaluation_methods import EvaluationMethod
+from src.schemas.evaluation_schema import MethodEvaluation, MethodMetadata
+from src.utils.exercise_formatting import exercise_to_string
 from src.utils.logger import get_logger
 from src.utils.prompts import Prompt, format_prompt, load_prompt
 from src.utils.run_models import run_prompt
@@ -30,25 +32,125 @@ class LLMAsJudgeMethod(EvaluationMethod):
     with specific evaluation criteria and parsing their responses.
     """
 
+    def validate_technique_id(self, technique_id: str) -> None:
+        """Validate that a technique ID follows the LLM-as-a-judge format.
+
+        The format must be: llm-as-a-judge/subtype/version/model
+        Example: llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini
+
+        Args:
+            technique_id: The full technique identifier string to validate.
+
+        Raises:
+            ValueError: If the technique ID doesn't follow the required format.
+        """
+        parts = self.parse_technique_id(technique_id)
+        if len(parts) != 4:
+            raise ValueError(
+                "LLM-as-a-judge technique_id must follow format: "
+                "llm-as-a-judge/subtype/version/model"
+                f" (got: {technique_id})"
+            )
+
+        method, subtype, version, model = parts
+
+        if method != "llm-as-a-judge":
+            raise ValueError(f"Invalid method name: {method}, expected: llm-as-a-judge")
+
+        if not version.startswith("v"):
+            raise ValueError(f"Version must start with 'v' (got: {version})")
+
+        try:
+            int(version[1:])  # Validate version number
+        except ValueError:
+            raise ValueError(
+                f"Version must be in format 'vNNN' where N is a number (got: {version})"
+            )
+
+    def get_config_from_technique_id(self, technique_id: str) -> Dict[str, Any]:
+        """Derive configuration from the technique ID.
+
+        For LLM-as-a-judge, the technique ID format is:
+        llm-as-a-judge/subtype/version/model
+
+        This will generate a config with:
+        - prompt_id: "{subtype}/{version}.prompt"
+        - model: the specified model
+
+        Args:
+            technique_id: The full technique identifier string.
+
+        Returns:
+            A dictionary containing the derived configuration.
+
+        Raises:
+            ValueError: If the technique ID is invalid.
+        """
+        # Validate format first
+        self.validate_technique_id(technique_id)
+
+        # Parse components
+        _, subtype, version, model = self.parse_technique_id(technique_id)
+
+        # Convert dashes to underscores in subtype for prompt path
+        subtype_path = subtype.replace("-", "_")
+
+        # Construct prompt ID from subtype and version
+        prompt_id = f"llm_as_a_judge/{subtype_path}/{version}.prompt"
+
+        return {
+            "config": {
+                "prompt_id": prompt_id,
+                "model": model,
+            }
+        }
+
+    def _prepare_technique_data(
+        self, exercise_data: Dict[str, Any], metric_config: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """Prepare technique data from exercise data and metric config.
+
+        Args:
+            exercise_data: The exercise data dictionary.
+            metric_config: The metric configuration dictionary.
+
+        Returns:
+            A dictionary containing the technique data needed for evaluation.
+        """
+        # Extract exercise content
+        exercise = exercise_data.get("exercise", None)
+        if exercise is None:
+            logger.error("Exercise content not found in exercise data")
+            raise ValueError("Exercise content not found in exercise data")
+
+        # Extract metric fields
+        return {
+            "exercise_string": exercise_to_string(exercise),
+            "metric_short_title": metric_config.get("short_title", ""),
+            "metric_rating_guidelines": metric_config.get("rating", ""),
+            "metric_examples": metric_config.get("examples", ""),
+            "metric_rating_clarifications": metric_config.get(
+                "rating_clarifications_and_guidelines", ""
+            ),
+        }
+
     async def _load_and_format_prompt(
-        self, technique_config: Dict[str, Any], technique_data: Dict[str, Any]
+        self, technique_id: str, technique_data: Dict[str, Any]
     ) -> str:
         """Load and format the prompt for evaluation.
 
         Args:
-            technique_config: Configuration for the LLM technique
+            technique_id: The technique identifier string
             technique_data: Data needed for prompt formatting
 
         Returns:
             Formatted prompt string
 
         Raises:
-            ValueError: If prompt_id is missing from config or prompt loading fails
+            ValueError: If prompt loading fails
         """
-        if "config" not in technique_config or "prompt_id" not in technique_config["config"]:
-            raise ValueError("Missing prompt_id in technique configuration")
-
-        prompt_id = technique_config["config"]["prompt_id"]
+        config = self.get_config_from_technique_id(technique_id)
+        prompt_id = config["config"]["prompt_id"]
         logger.debug(f"Loading prompt: {prompt_id}")
 
         try:
@@ -68,7 +170,7 @@ class LLMAsJudgeMethod(EvaluationMethod):
 
     async def _run_model(
         self,
-        technique_config: Dict[str, Any],
+        technique_id: str,
         prompt_id: str,
         formatted_prompt: str,
         technique_data: Dict[str, Any],
@@ -76,7 +178,7 @@ class LLMAsJudgeMethod(EvaluationMethod):
         """Run the model with the formatted prompt.
 
         Args:
-            technique_config: Configuration for the LLM technique
+            technique_id: The technique identifier string
             prompt_id: ID of the prompt being used
             formatted_prompt: Formatted prompt text
             technique_data: Data needed for model inputs
@@ -85,14 +187,10 @@ class LLMAsJudgeMethod(EvaluationMethod):
             List of tuples, each containing (model_response, duration_seconds, start_time, model_name)
 
         Raises:
-            ValueError: If model configuration is invalid or model call fails
+            ValueError: If model call fails
         """
-        if "config" not in technique_config:
-            raise ValueError("Missing model configuration")
-
-        model = technique_config["config"].get("model")
-        if not model:
-            raise ValueError("No model specified in task configuration")
+        config = self.get_config_from_technique_id(technique_id)
+        model = config["config"]["model"]
 
         results = []
         logger.debug(f"Sending request to model {model}")
@@ -122,7 +220,7 @@ class LLMAsJudgeMethod(EvaluationMethod):
 
     def _prepare_metadata(
         self,
-        technique_config: Dict[str, Any],
+        technique_id: str,
         technique_data: Dict[str, Any],
         model_name: str,
         duration: float,
@@ -131,7 +229,7 @@ class LLMAsJudgeMethod(EvaluationMethod):
         """Prepare metadata for the evaluation result.
 
         Args:
-            technique_config: Configuration for the LLM technique
+            technique_id: The technique identifier string
             technique_data: Data needed for model inputs
             model_name: Name of the model used
             duration: Duration of the model call in seconds
@@ -140,11 +238,13 @@ class LLMAsJudgeMethod(EvaluationMethod):
         Returns:
             Dictionary containing metadata about the evaluation
         """
+        config = self.get_config_from_technique_id(technique_id)
         return {
             "model": model_name,
             "duration": duration,
             "start_time": start_time.isoformat(),
-            "technique_config": technique_config,
+            "technique_id": technique_id,
+            "technique_config": config,
             "technique_data": technique_data,
         }
 
@@ -198,36 +298,45 @@ class LLMAsJudgeMethod(EvaluationMethod):
 
     async def evaluate(
         self,
-        technique_config: Dict[str, Any],
-        exercise_data: Dict[str, Any],
-        technique_data: Dict[str, Any],
-        metric_config: Dict[str, Any],
+        technique_meta: MethodMetadata,
     ) -> List[Tuple[Union[float, bool], Dict[str, Any]]]:
         """Evaluate the exercise using LLM as a judge.
 
         Args:
-            technique_config: Configuration for the LLM technique
-            exercise_data: The exercise data to evaluate
-            technique_data: Data needed for model inputs
-            metric_config: Configuration for the metric being evaluated
+            technique_meta: Metadata about the technique being used for evaluation.
 
         Returns:
             List of tuples, each containing (score, metadata) for each model result
         """
-        prompt_id = technique_config["config"]["prompt_id"]
-        formatted_prompt = await self._load_and_format_prompt(technique_config, technique_data)
+        # Load exercise and metric data
+        exercise_data = self.load_exercise_data(technique_meta.exercise_id)
+        metric_config = self.load_metric_config(
+            technique_meta.metric_id, technique_meta.metrics_file_name
+        )
 
+        # Prepare technique data from exercise and metric
+        technique_data = self._prepare_technique_data(exercise_data, metric_config)
+
+        # Get configuration from technique ID
+        config = self.get_config_from_technique_id(technique_meta.technique_id)
+        prompt_id = config["config"]["prompt_id"]
+
+        # Format prompt and run model
+        formatted_prompt = await self._load_and_format_prompt(
+            technique_meta.technique_id, technique_data
+        )
         model_results = await self._run_model(
-            technique_config=technique_config,
+            technique_id=technique_meta.technique_id,
             prompt_id=prompt_id,
             formatted_prompt=formatted_prompt,
             technique_data=technique_data,
         )
 
+        # Process results
         evaluation_results = []
         for result, duration, start_time, model_name in model_results:
             metadata = self._prepare_metadata(
-                technique_config=technique_config,
+                technique_id=technique_meta.technique_id,
                 technique_data=technique_data,
                 model_name=model_name,
                 duration=duration,

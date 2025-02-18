@@ -1,0 +1,219 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Dataset Schema",
+    "type": "array",
+    "items": {
+      "type": "object",
+      "properties": {
+        "exercise_uuid": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Unique identifier for the exercise."
+        },
+        "student_id": {
+          "type": "string",
+          "description": "Identifier for the student, typically including a date/id format."
+        },
+        "forced_choice_with": {
+          "type": "string",
+          "description": "UUID of a related exercise for forced choice."
+        },
+        "chosen": {
+          "type": "boolean",
+          "description": "Indicates if the exercise was chosen."
+        },
+        "exercise": {
+          "type": "object",
+          "properties": {
+            "uuid": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "answer_type": {
+              "type": "string"
+            },
+            "answer": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number"
+                },
+                "unit": {
+                  "type": "string"
+                },
+                "tolerance": {
+                  "type": "number"
+                }
+              },
+              "required": ["value", "unit", "tolerance"],
+              "additionalProperties": true
+            },
+            "problem": {
+              "type": "string",
+              "description": "The problem statement for the exercise."
+            }
+          },
+          "required": ["uuid", "answer_type", "answer", "problem"],
+          "additionalProperties": true
+        },
+        "solution": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number"
+            },
+            "unit": {
+              "type": "string"
+            },
+            "tolerance": {
+              "type": "number"
+            },
+            "reasoning": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional reasoning behind the solution."
+            }
+          },
+          "required": ["type", "value", "unit", "tolerance", "reasoning"],
+          "additionalProperties": true
+        },
+        "pre_exercise_history": {
+          "type": "array",
+          "description": "An array of conversation or interaction history entries prior to the exercise.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "timestamp": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "loginid": {
+                "type": "number"
+              },
+              "chatid": {
+                "type": "string"
+              },
+              "requestid": {
+                "type": "string"
+              },
+              "repid": {
+                "type": "string"
+              },
+              "direction": {
+                "type": "string",
+                "enum": ["incoming", "outgoing"]
+              },
+              "type": {
+                "type": "string"
+              },
+              "content": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string"
+                      },
+                      "uuid": {
+                        "type": "string"
+                      }
+                    },
+                    "required": ["text", "uuid"],
+                    "additionalProperties": true
+                  }
+                ]
+              },
+              "content_type": {
+                "type": "string"
+              }
+            },
+            "required": ["timestamp", "loginid", "chatid", "requestid", "repid", "direction", "type", "content"],
+            "additionalProperties": true
+          }
+        },
+        "post_exercise_history": {
+          "type": "array",
+          "description": "An array of conversation or interaction history entries after the exercise.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "timestamp": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "loginid": {
+                "type": "number"
+              },
+              "chatid": {
+                "type": "string"
+              },
+              "requestid": {
+                "type": "string"
+              },
+              "repid": {
+                "type": "string"
+              },
+              "direction": {
+                "type": "string",
+                "enum": ["incoming", "outgoing"]
+              },
+              "type": {
+                "type": "string"
+              },
+              "content": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string"
+                      },
+                      "uuid": {
+                        "type": "string"
+                      }
+                    },
+                    "required": ["text", "uuid"],
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "array"
+                  }
+                ]
+              },
+              "content_type": {
+                "type": "string"
+              }
+            },
+            "required": ["timestamp", "loginid", "chatid", "requestid", "repid", "direction", "type", "content"],
+            "additionalProperties": true
+          }
+        }
+      },
+      "required": [
+        "exercise_uuid",
+        "student_id",
+        "forced_choice_with",
+        "chosen",
+        "exercise",
+        "solution",
+        "pre_exercise_history",
+        "post_exercise_history"
+      ],
+      "additionalProperties": true
+    }
+  }

@@ -10,8 +10,12 @@ from typing import Any, Dict, List, Optional, Set
 
 from pydantic import BaseModel
 
-from src.evaluation_methods import EvaluationMethod
-from src.utils.shared_models import EvaluationError, MethodEvaluation, MetricResult
+from src.schemas.evaluation_schema import (
+    MethodError,
+    MethodEvaluation,
+    MethodMetadata,
+    MetricResult,
+)
 from src.utils.task_models import EvaluationTask, TaskBatch, TaskStatus
 
 logger = logging.getLogger(__name__)
@@ -21,8 +25,9 @@ class TaskResult(BaseModel):
     """Model for task evaluation results."""
 
     task_id: str
+    technique_meta: MethodMetadata
     evaluations: List[MethodEvaluation]
-    error: Optional[EvaluationError] = None
+    error: Optional[MethodError] = None
     status: TaskStatus = TaskStatus.PENDING
 
 
@@ -83,7 +88,7 @@ class TaskManager:
         while any(task.status == TaskStatus.PENDING for task in self.tasks.values()):
             await asyncio.sleep(0.1)
 
-    async def process_task(self, task: EvaluationTask, method: EvaluationMethod) -> None:
+    async def process_task(self, task: EvaluationTask, method: Any) -> None:
         """Process a single task.
 
         Args:
@@ -92,20 +97,17 @@ class TaskManager:
         """
         try:
             # Run evaluation
-            all_results = await method.evaluate(
-                technique_config=task.technique_config,
-                exercise_data=task.exercise_data,
-                technique_data=task.technique_data,
-                metric_config=task.metric_config,
-            )
+            all_results = await method.evaluate(task.technique_meta)
 
             # Create evaluations for each model result
             evaluations = []
             for score, metadata in all_results:
                 evaluations.append(
                     MethodEvaluation(
-                        method=task.technique_config["method"],
-                        technique_id=task.technique_id,
+                        method=task.technique_meta.technique_id.split("/")[
+                            0
+                        ],  # Method name is first component
+                        technique_meta=task.technique_meta,
                         score=score,
                         technique_metadata=metadata,
                     )
@@ -114,6 +116,7 @@ class TaskManager:
             # Update task result
             task.result = TaskResult(
                 task_id=task.task_id,
+                technique_meta=task.technique_meta,
                 evaluations=evaluations,
                 status=TaskStatus.COMPLETED,
             )
@@ -139,21 +142,23 @@ class TaskManager:
             error_message = error_msg if tb_str is None else f"{error_msg}\n\nTraceback:\n{tb_str}"
             error_type = type(e).__name__
             error_details = {
-                "metric_id": task.metric_id,
-                "technique_name": task.technique_config["method"],
+                "metric_id": task.technique_meta.metric_id,
+                "technique_id": task.technique_meta.technique_id,
                 "traceback": tb_str,
             }
 
-            error = EvaluationError(
-                exercise_id=task.exercise_id,
-                method_id=task.technique_id,
+            error = MethodError(
+                exercise_id=task.technique_meta.exercise_id,
+                method_id=task.technique_meta.technique_id,
                 error_message=error_message,
                 error_type=error_type,
                 error_details=error_details,
+                method_meta=task.technique_meta,
             )
 
             task.result = TaskResult(
                 task_id=task.task_id,
+                technique_meta=task.technique_meta,
                 evaluations=[],
                 error=error,
                 status=TaskStatus.FAILED,
@@ -188,7 +193,9 @@ class TaskManager:
                         if task.task_id in self.completed_task_ids:
                             continue
 
-                        method = get_method_func(task.technique_config["method"])
+                        # Extract method name from technique_id
+                        method_name = task.technique_meta.technique_id.split("/")[0]
+                        method = get_method_func(method_name)
                         await self.process_task(task, method)
                         self.completed_task_ids.add(task.task_id)
 
@@ -232,7 +239,9 @@ class TaskManager:
         self.active_task_ids.add(task.task_id)
 
         try:
-            method = get_method_func(task.technique_config["method"])
+            # Extract method name from technique_id
+            method_name = task.technique_meta.technique_id.split("/")[0]
+            method = get_method_func(method_name)
             await self.process_task(task, method)
 
             task.completed_at = datetime.now()

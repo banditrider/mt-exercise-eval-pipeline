@@ -35,3 +35,27 @@ def get_config_path() -> Path:
     """Get the absolute path to the config.yaml file."""
     config_path = get_project_root() / "config" / "config.yaml"
     return config_path
+
+
+def get_dataset_path() -> Path:
+    """Get the absolute path to the dataset.json file."""
+    dataset_path = get_data_dir() / "dataset.json"
+    return dataset_path
+
+
+def get_metric_versions_dir() -> Path:
+    """Get the absolute path to the metric versions directory."""
+    metric_versions_dir = get_data_dir() / "metric_versions"
+    return metric_versions_dir
+
+
+def get_metric_file_path(metric_file_name: str) -> Path:
+    """Get the absolute path to a specific metric file.
+
+    Args:
+        metric_file_name: Name of the metric file (e.g., 'metrics_002')
+
+    Returns:
+        Path to the metric JSON file
+    """
+    return get_metric_versions_dir() / f"{metric_file_name}.json"

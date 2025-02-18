@@ -2,11 +2,11 @@
 
 from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 from pydantic import BaseModel, Field
 
-from src.utils.shared_models import EvaluationError, MetricResult
+from src.schemas.evaluation_schema import MethodError, MethodMetadata, MetricResult
 
 
 class TaskStatus(str, Enum):
@@ -22,22 +22,14 @@ class EvaluationTask(BaseModel):
     """Represents a single evaluation task."""
 
     task_id: str = Field(description="Unique identifier for the task")
-    exercise_id: str = Field(description="ID of the exercise being evaluated")
-    metric_id: str = Field(description="ID of the metric being evaluated")
-    technique_id: str = Field(description="ID of the technique being used")
-
-    # Task data
-    exercise_data: Dict[str, Any] = Field(description="Exercise data to evaluate")
-    technique_data: Dict[str, Any] = Field(description="Data needed for the technique")
-    technique_config: Dict[str, Any] = Field(description="Configuration for the technique")
-    metric_config: Dict[str, Any] = Field(description="Configuration for the metric")
+    technique_meta: MethodMetadata = Field(description="Metadata about the technique being used")
 
     # Task status and results
     status: TaskStatus = Field(default=TaskStatus.PENDING, description="Current status of the task")
     result: Optional[MetricResult] = Field(
         default=None, description="Evaluation result if completed"
     )
-    error: Optional[EvaluationError] = Field(default=None, description="Error details if failed")
+    error: Optional[MethodError] = Field(default=None, description="Error details if failed")
 
     # Timing information
     created_at: datetime = Field(
@@ -62,15 +54,16 @@ class EvaluationTask(BaseModel):
         if self.started_at:
             self.duration_seconds = (self.completed_at - self.started_at).total_seconds()
 
-    def fail(self, error: Union[EvaluationError, Exception]) -> None:
+    def fail(self, error: Union[MethodError, Exception]) -> None:
         """Mark the task as failed with error details."""
         self.status = TaskStatus.FAILED
         if isinstance(error, Exception):
-            self.error = EvaluationError(
-                exercise_id=self.exercise_id,
-                method_id=self.technique_id,
+            self.error = MethodError(
+                exercise_id=self.technique_meta.exercise_id,
+                method_id=self.technique_meta.technique_id,
                 error_message=str(error),
                 error_type=error.__class__.__name__,
+                method_meta=self.technique_meta,
             )
         else:
             self.error = error
