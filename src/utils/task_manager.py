@@ -10,13 +10,15 @@ from typing import Any, Dict, List, Optional, Set
 
 from pydantic import BaseModel
 
+from src.config import config
 from src.schemas.evaluation_schema import (
     MethodError,
     MethodEvaluation,
     MethodMetadata,
     MetricResult,
 )
-from src.utils.task_models import EvaluationTask, TaskBatch, TaskStatus
+from src.utils.output_writer import OutputWriter
+from src.utils.task_models import EvaluationTask, TaskStatus
 
 logger = logging.getLogger(__name__)
 
@@ -36,27 +38,25 @@ class TaskManager:
 
     This class manages the execution of evaluation tasks, including:
     - Submitting tasks for evaluation
-    - Processing tasks in batches
+    - Processing tasks concurrently with semaphore-based limits
     - Tracking task status and results
-    - Managing concurrency limits
+    - Writing results to the filesystem
     """
 
-    def __init__(self, max_concurrent_tasks: int = 20, batch_size: int = 100):
+    def __init__(self, output_writer: Optional[OutputWriter] = None):
         """Initialize the task manager.
 
         Args:
-            max_concurrent_tasks: Maximum number of tasks to process concurrently
-            batch_size: Size of task batches
+            output_writer: Optional OutputWriter instance for writing results.
+                         If not provided, results won't be written to files.
         """
-        self.max_concurrent_tasks = max_concurrent_tasks
-        self.batch_size = batch_size
         self.tasks: Dict[str, EvaluationTask] = {}
-        self.batches: Dict[str, TaskBatch] = {}
-        self.current_batch: Optional[TaskBatch] = None
         self.processing = False
-        self.task_semaphore = asyncio.Semaphore(max_concurrent_tasks)
+        max_simultaneous = getattr(config.evaluation.run, "max_simultaneous_evaluations", 20)
+        self.task_semaphore = asyncio.Semaphore(max_simultaneous)
         self.completed_task_ids: Set[str] = set()
         self.active_task_ids: Set[str] = set()
+        self.output_writer = output_writer
 
     async def submit_task(self, task: EvaluationTask) -> None:
         """Submit a task for evaluation.
@@ -65,14 +65,6 @@ class TaskManager:
             task: Task to submit
         """
         self.tasks[task.task_id] = task
-
-        # Create new batch if needed
-        if not self.current_batch or len(self.current_batch.tasks) >= self.batch_size:
-            batch_id = str(uuid.uuid4())
-            self.current_batch = TaskBatch(batch_id=batch_id)
-            self.batches[batch_id] = self.current_batch
-
-        self.current_batch.tasks.append(task)
         logger.debug(f"Submitted task {task.task_id}")
 
     def get_all_results(self) -> List[EvaluationTask]:
@@ -85,6 +77,8 @@ class TaskManager:
 
     async def wait_for_completion(self) -> None:
         """Wait for all submitted tasks to complete."""
+        if not self.processing:
+            return
         while any(task.status == TaskStatus.PENDING for task in self.tasks.values()):
             await asyncio.sleep(0.1)
 
@@ -104,9 +98,7 @@ class TaskManager:
             for score, metadata in all_results:
                 evaluations.append(
                     MethodEvaluation(
-                        method=task.technique_meta.technique_id.split("/")[
-                            0
-                        ],  # Method name is first component
+                        method=task.technique_meta.technique_id.split("/")[0],
                         technique_meta=task.technique_meta,
                         score=score,
                         technique_metadata=metadata,
@@ -125,10 +117,16 @@ class TaskManager:
                 f"Task {task.task_id} completed successfully with {len(evaluations)} evaluations"
             )
 
-            # Update batch completion if all tasks in batch are done
-            batch = next((b for b in self.batches.values() if task in b.tasks), None)
-            if batch and all(t.status != TaskStatus.PENDING for t in batch.tasks):
-                batch.completed_at = datetime.now()
+            # Write result to file if output writer is configured
+            if self.output_writer and task.result:
+                method_name = task.technique_meta.technique_id.split("/")[0]
+                await self.output_writer.write_evaluation_result(
+                    metric_id=task.technique_meta.metric_id,
+                    method=method_name,
+                    exercise_id=task.technique_meta.exercise_id,
+                    technique_id=task.technique_meta.technique_id,
+                    result=task.result,
+                )
 
         except Exception as e:
             error_msg = str(e)
@@ -166,43 +164,65 @@ class TaskManager:
             task.status = TaskStatus.FAILED
             task.error = error
 
+            # Write error result if output writer is configured
+            if self.output_writer and task.result:
+                method_name = task.technique_meta.technique_id.split("/")[0]
+                await self.output_writer.write_evaluation_result(
+                    metric_id=task.technique_meta.metric_id,
+                    method=method_name,
+                    exercise_id=task.technique_meta.exercise_id,
+                    technique_id=task.technique_meta.technique_id,
+                    result=task.result,
+                )
+
+    async def execute_task(self, task: EvaluationTask, get_method_func: Any) -> None:
+        """Execute a single task with semaphore control.
+
+        Args:
+            task: Task to execute
+            get_method_func: Function to get evaluation method
+        """
+        task.started_at = datetime.now()
+        self.active_task_ids.add(task.task_id)
+
+        try:
+            async with self.task_semaphore:
+                # Extract method name from technique_id
+                method_name = task.technique_meta.technique_id.split("/")[0]
+                method = get_method_func(method_name)
+                await self.process_task(task, method)
+
+                task.completed_at = datetime.now()
+                task.duration_seconds = (task.completed_at - task.started_at).total_seconds()
+
+        finally:
+            self.active_task_ids.remove(task.task_id)
+            self.completed_task_ids.add(task.task_id)
+
     async def process_tasks(self, get_method_func: Any) -> None:
-        """Process all submitted tasks.
+        """Process all submitted tasks concurrently.
 
         Args:
             get_method_func: Function to get evaluation method instances
         """
         self.processing = True
         try:
-            while True:
-                # Get pending tasks
-                pending_tasks = [
-                    task
-                    for task in self.tasks.values()
-                    if task.status == TaskStatus.PENDING
-                    and task.task_id not in self.completed_task_ids
-                ]
+            # Create tasks for all pending evaluations
+            tasks = [
+                asyncio.create_task(self.execute_task(task, get_method_func))
+                for task in self.tasks.values()
+                if task.status == TaskStatus.PENDING
+            ]
 
-                if not pending_tasks:
-                    await asyncio.sleep(0.1)
-                    continue
-
-                # Process tasks with concurrency limit
-                async with self.task_semaphore:
-                    for task in pending_tasks:
-                        if task.task_id in self.completed_task_ids:
-                            continue
-
-                        # Extract method name from technique_id
-                        method_name = task.technique_meta.technique_id.split("/")[0]
-                        method = get_method_func(method_name)
-                        await self.process_task(task, method)
-                        self.completed_task_ids.add(task.task_id)
+            # Wait for all tasks to complete
+            await asyncio.gather(*tasks, return_exceptions=True)
 
         except asyncio.CancelledError:
             logger.info("Task processing cancelled")
             self.processing = False
             raise
+        finally:
+            self.processing = False
 
     def get_task_status(self, task_id: str) -> Optional[TaskStatus]:
         """Get the status of a specific task.
@@ -215,38 +235,3 @@ class TaskManager:
         """
         task = self.tasks.get(task_id)
         return task.status if task else None
-
-    def get_batch_status(self, batch_id: str) -> Optional[TaskBatch]:
-        """Get the status of a specific batch.
-
-        Args:
-            batch_id: ID of the batch to check
-
-        Returns:
-            The batch if found, None otherwise
-        """
-        batch = self.batches.get(batch_id)
-        return batch if batch else None
-
-    async def execute_task(self, task: EvaluationTask, get_method_func: Any) -> None:
-        """Execute a single task.
-
-        Args:
-            task: Task to execute
-            get_method_func: Function to get evaluation method
-        """
-        task.started_at = datetime.now()
-        self.active_task_ids.add(task.task_id)
-
-        try:
-            # Extract method name from technique_id
-            method_name = task.technique_meta.technique_id.split("/")[0]
-            method = get_method_func(method_name)
-            await self.process_task(task, method)
-
-            task.completed_at = datetime.now()
-            task.duration_seconds = (task.completed_at - task.started_at).total_seconds()
-
-        finally:
-            self.active_task_ids.remove(task.task_id)
-            self.completed_task_ids.add(task.task_id)

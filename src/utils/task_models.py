@@ -2,7 +2,7 @@
 
 from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Union
 
 from pydantic import BaseModel, Field
 
@@ -70,44 +70,3 @@ class EvaluationTask(BaseModel):
         self.completed_at = datetime.now()
         if self.started_at:
             self.duration_seconds = (self.completed_at - self.started_at).total_seconds()
-
-
-class TaskBatch(BaseModel):
-    """Represents a batch of evaluation tasks."""
-
-    batch_id: str = Field(description="Unique identifier for the batch")
-    tasks: List[EvaluationTask] = Field(default_factory=list, description="Tasks in this batch")
-    created_at: datetime = Field(
-        default_factory=datetime.now, description="When the batch was created"
-    )
-    completed_at: Optional[datetime] = Field(default=None, description="When all tasks completed")
-
-    @property
-    def is_complete(self) -> bool:
-        """Check if all tasks in the batch are completed or failed."""
-        return all(task.status in (TaskStatus.COMPLETED, TaskStatus.FAILED) for task in self.tasks)
-
-    @property
-    def pending_tasks(self) -> List[EvaluationTask]:
-        """Get all pending tasks in the batch."""
-        return [task for task in self.tasks if task.status == TaskStatus.PENDING]
-
-    @property
-    def running_tasks(self) -> List[EvaluationTask]:
-        """Get all running tasks in the batch."""
-        return [task for task in self.tasks if task.status == TaskStatus.RUNNING]
-
-    @property
-    def completed_tasks(self) -> List[EvaluationTask]:
-        """Get all completed tasks in the batch."""
-        return [task for task in self.tasks if task.status == TaskStatus.COMPLETED]
-
-    @property
-    def failed_tasks(self) -> List[EvaluationTask]:
-        """Get all failed tasks in the batch."""
-        return [task for task in self.tasks if task.status == TaskStatus.FAILED]
-
-    def complete_batch(self) -> None:
-        """Mark the batch as completed."""
-        if self.is_complete and not self.completed_at:
-            self.completed_at = datetime.now()

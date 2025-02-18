@@ -25,6 +25,7 @@ from src.schemas.evaluation_schema import (
 )
 from src.utils.exercise_formatting import exercise_to_string
 from src.utils.logger import get_logger
+from src.utils.output_writer import OutputWriter
 from src.utils.paths import get_data_dir, get_dataset_path, get_metric_file_path
 from src.utils.task_manager import EvaluationTask, TaskManager, TaskStatus
 
@@ -129,9 +130,6 @@ async def evaluate_datapoint(
             current_tasks.append(task)  # Add to current metric's tasks
             await task_manager.submit_task(task)
 
-        # Wait for current metric's tasks to complete
-        await task_manager.wait_for_completion()
-
         # Process results for current metric's tasks only
         for task in current_tasks:
             if task.status == TaskStatus.COMPLETED and task.result:
@@ -143,9 +141,7 @@ async def evaluate_datapoint(
 
                 method_evaluations.append(
                     MethodEvaluation(
-                        method=task.technique_meta.technique_id.split("/")[
-                            0
-                        ],  # Method name is first component
+                        method=task.technique_meta.technique_id.split("/")[0],
                         technique_meta=task.technique_meta,
                         score=score,
                         technique_metadata=metadata,
@@ -198,8 +194,6 @@ async def run_evaluation(
     eval_config_path: str,
     max_exercises: Optional[int] = None,
     only_eval_metrics: Optional[List[str]] = None,
-    max_concurrent_tasks: int = 20,
-    batch_size: int = 100,
     dataset: Optional[List[Dict[str, Any]]] = None,
 ) -> EvaluationOutput:
     """Run an evaluation using the specified configuration.
@@ -208,8 +202,6 @@ async def run_evaluation(
         eval_config_path: Path to the evaluation configuration file
         max_exercises: Maximum number of exercises to evaluate (overrides config)
         only_eval_metrics: List of metrics to evaluate (overrides config)
-        max_concurrent_tasks: Maximum number of concurrent tasks (default: 20)
-        batch_size: Size of task batches (default: 100)
         dataset: Optional dataset to use instead of loading from config
 
     Returns:
@@ -220,11 +212,25 @@ async def run_evaluation(
     """
     start_time = datetime.now()
 
+    # Initialize output writer
+    output_writer = OutputWriter()
+    await output_writer.initialize()
+
     # Load evaluation configuration
     eval_config_file = resolve_data_path(eval_config_path)
     logger.debug(f"Loading evaluation config from: {eval_config_file}")
     with open(eval_config_file, "r") as f:
         eval_config = yaml.safe_load(f)
+
+    # Write run configuration
+    run_config = {
+        "eval_config_path": str(eval_config_path),
+        "max_exercises": max_exercises,
+        "only_eval_metrics": only_eval_metrics,
+        "timestamp": output_writer.timestamp,
+        "original_config": eval_config,
+    }
+    await output_writer.write_run_config(run_config)
 
     # Load metrics configuration
     metrics_file_name = eval_config["metrics_file_name"]
@@ -269,9 +275,8 @@ async def run_evaluation(
     evaluations: List[ExerciseEvaluation] = []
     all_errors: List[MethodError] = []
 
-    # Initialize TaskManager
-    task_manager = TaskManager(max_concurrent_tasks=max_concurrent_tasks, batch_size=batch_size)
-    process_task = asyncio.create_task(task_manager.process_tasks(get_method))
+    # Initialize TaskManager with output writer
+    task_manager = TaskManager(output_writer=output_writer)
 
     try:
         # Process each datapoint
@@ -320,17 +325,12 @@ async def run_evaluation(
             )
             all_errors.extend(errors)
 
-        # Wait for all tasks to complete
-        logger.info("Waiting for remaining tasks to complete...")
-        await task_manager.wait_for_completion()
+        # Process all tasks
+        await task_manager.process_tasks(get_method)
 
-    finally:
-        # Clean up task manager
-        process_task.cancel()
-        try:
-            await process_task
-        except asyncio.CancelledError:
-            pass
+    except Exception as e:
+        logger.error(f"Error during evaluation: {str(e)}", exc_info=True)
+        raise
 
     # Create run metadata
     run_id = f"run_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
@@ -374,6 +374,6 @@ async def run_evaluation(
         technique_config_reference="",  # No longer using external technique config
         metrics_file_name=eval_config["metrics_file_name"],
         dataset_reference=str(get_dataset_path()),  # Use default dataset path
-        run_output_folder_path=eval_config["run_output_folder_path"],
+        run_output_folder_path=str(output_writer.run_dir),  # Use the new output directory
         evaluations=evaluations,
     )

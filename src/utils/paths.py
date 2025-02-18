@@ -59,3 +59,50 @@ def get_metric_file_path(metric_file_name: str) -> Path:
         Path to the metric JSON file
     """
     return get_metric_versions_dir() / f"{metric_file_name}.json"
+
+
+def get_results_dir() -> Path:
+    """Get the absolute path to the evaluation results directory."""
+    results_dir = get_output_dir() / "results"
+    return results_dir
+
+
+def get_run_dir(timestamp: str) -> Path:
+    """Get the absolute path to a specific run directory.
+
+    Args:
+        timestamp: Timestamp string in format YYYY-MM-DD_HH-MM-SS
+
+    Returns:
+        Path to the run directory
+    """
+    run_dir = get_results_dir() / timestamp
+    return run_dir
+
+
+def get_metric_dir(run_dir: Path, metric_id: str) -> Path:
+    """Get the absolute path to a metric's results directory within a run.
+
+    Args:
+        run_dir: Path to the run directory
+        metric_id: ID of the metric (e.g., 'task-is-clear')
+
+    Returns:
+        Path to the metric directory
+    """
+    metric_dir = run_dir / metric_id
+    return metric_dir
+
+
+def get_method_dir(metric_dir: Path, method: str) -> Path:
+    """Get the absolute path to a method's results directory within a metric.
+
+    Args:
+        metric_dir: Path to the metric directory
+        method: Name of the evaluation method (e.g., 'llm-as-a-judge')
+
+    Returns:
+        Path to the method directory
+    """
+    method_dir = metric_dir / method
+    return method_dir
