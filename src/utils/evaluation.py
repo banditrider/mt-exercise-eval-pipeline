@@ -134,17 +134,20 @@ async def evaluate_datapoint(
         for task in current_tasks:
             if task.status == TaskStatus.COMPLETED and task.result:
                 score = 0.0
-                metadata = {}
+                evaluation_details = {}
                 if task.result.evaluations and len(task.result.evaluations) > 0:
                     score = task.result.evaluations[0].score
-                    metadata = task.result.evaluations[0].technique_metadata
+                    evaluation_details = task.result.evaluations[0].evaluation_details
 
                 method_evaluations.append(
                     MethodEvaluation(
+                        exercise_id=task.technique_meta.exercise_id,
+                        metric_id=task.technique_meta.metric_id,
+                        technique_id=task.technique_meta.technique_id,
+                        metrics_file_name=task.technique_meta.metrics_file_name,
                         method=task.technique_meta.technique_id.split("/")[0],
-                        technique_meta=task.technique_meta,
                         score=score,
-                        technique_metadata=metadata,
+                        evaluation_details=evaluation_details,
                     )
                 )
             elif task.status == TaskStatus.FAILED and task.error:

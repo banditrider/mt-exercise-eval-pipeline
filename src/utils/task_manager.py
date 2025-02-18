@@ -8,7 +8,7 @@ import uuid
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Set
 
-from pydantic import BaseModel
+from pydantic import BaseModel  # type: ignore
 
 from src.config import config
 from src.schemas.evaluation_schema import (
@@ -98,10 +98,13 @@ class TaskManager:
             for score, metadata in all_results:
                 evaluations.append(
                     MethodEvaluation(
+                        exercise_id=task.technique_meta.exercise_id,
+                        metric_id=task.technique_meta.metric_id,
+                        technique_id=task.technique_meta.technique_id,
+                        metrics_file_name=task.technique_meta.metrics_file_name,
                         method=task.technique_meta.technique_id.split("/")[0],
-                        technique_meta=task.technique_meta,
                         score=score,
-                        technique_metadata=metadata,
+                        evaluation_details=metadata,
                     )
                 )
 

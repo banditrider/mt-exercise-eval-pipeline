@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple, Union
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field  # type: ignore
 
 from src.evaluation_methods import EvaluationMethod
 from src.schemas.evaluation_schema import MethodEvaluation, MethodMetadata
@@ -168,13 +168,53 @@ class LLMAsJudgeMethod(EvaluationMethod):
 
         return formatted_prompt
 
+    def _prepare_evaluation_details(
+        self,
+        formatted_prompt: str,
+        prompt_id: str,
+        model: str,
+        duration: float,
+        start_time: datetime,
+        raw_response: Any,
+        reasoning: str,
+        rating: Union[float, bool],
+        reason: str,
+    ) -> Dict[str, Any]:
+        """Prepare evaluation details for LLM-as-a-judge method.
+
+        Args:
+            formatted_prompt: The formatted prompt sent to the model
+            prompt_id: ID of the prompt used
+            model: Name of the model used
+            duration: Duration of the evaluation in seconds
+            start_time: Start time of the evaluation
+            raw_response: Raw response from the model
+            reasoning: Detailed reasoning for the rating
+            rating: The rating value
+            reason: Concise reason for the rating
+
+        Returns:
+            Dictionary containing evaluation details
+        """
+        return {
+            "formatted_prompt": formatted_prompt,
+            "prompt_id": prompt_id,
+            "model": model,
+            "evaluation_duration": duration,
+            "evaluation_timestamp": start_time.isoformat(),
+            "raw_response": str(raw_response),
+            "reasoning": reasoning,
+            "rating": rating,
+            "reason": reason,
+        }
+
     async def _run_model(
         self,
         technique_id: str,
         prompt_id: str,
         formatted_prompt: str,
         technique_data: Dict[str, Any],
-    ) -> List[Tuple[Any, float, datetime, str]]:
+    ) -> List[Tuple[Any, float, datetime, str, Dict[str, Any]]]:
         """Run the model with the formatted prompt.
 
         Args:
@@ -184,7 +224,7 @@ class LLMAsJudgeMethod(EvaluationMethod):
             technique_data: Data needed for model inputs
 
         Returns:
-            List of tuples, each containing (model_response, duration_seconds, start_time, model_name)
+            List of tuples, each containing (model_response, duration_seconds, start_time, model_name, evaluation_details)
 
         Raises:
             ValueError: If model call fails
@@ -207,94 +247,39 @@ class LLMAsJudgeMethod(EvaluationMethod):
             logger.debug(f"Model response received in {duration:.2f} seconds")
             if isinstance(result, BaseModel):
                 logger.debug(f"Raw model response (BaseModel):\n{result.model_dump_json(indent=2)}")
+                reasoning = getattr(result, "reasoning", "")
+                rating = getattr(result, "rating", 0)
+                reason = getattr(result, "reason", "")
             else:
                 logger.debug(f"Raw model response:\n{result}")
+                if isinstance(result, dict):
+                    reasoning = result.get("reasoning", "")
+                    rating = result.get("rating", 0)
+                    reason = result.get("reason", "")
+                else:
+                    reasoning = str(result)
+                    rating = 0
+                    reason = "Unable to parse response"
 
-            results.append((result, duration, start_time, model))
+            evaluation_details = self._prepare_evaluation_details(
+                formatted_prompt=formatted_prompt,
+                prompt_id=prompt_id,
+                model=model,
+                duration=duration,
+                start_time=start_time,
+                raw_response=result,
+                reasoning=reasoning,
+                rating=rating,
+                reason=reason,
+            )
 
-        except Exception as e:
-            logger.error(f"Model {model} call failed: {str(e)}")
-            raise ValueError(f"Model {model} call failed: {str(e)}")
+            results.append((result, duration, start_time, model, evaluation_details))
+
+        except Exception as exc:
+            logger.error(f"Model {model} call failed: {str(exc)}")
+            raise ValueError(f"Model {model} call failed: {str(exc)}")
 
         return results
-
-    def _prepare_metadata(
-        self,
-        technique_id: str,
-        technique_data: Dict[str, Any],
-        model_name: str,
-        duration: float,
-        start_time: datetime,
-    ) -> Dict[str, Any]:
-        """Prepare metadata for the evaluation result.
-
-        Args:
-            technique_id: The technique identifier string
-            technique_data: Data needed for model inputs
-            model_name: Name of the model used
-            duration: Duration of the model call in seconds
-            start_time: Start time of the model call
-
-        Returns:
-            Dictionary containing metadata about the evaluation
-        """
-        config = self.get_config_from_technique_id(technique_id)
-        return {
-            "model": model_name,
-            "duration": duration,
-            "start_time": start_time.isoformat(),
-            "technique_id": technique_id,
-            "technique_config": config,
-            "technique_data": technique_data,
-        }
-
-    async def _process_rating(
-        self, evaluation_data: Union[Dict[str, Any], BaseModel], metric_config: Dict[str, Any]
-    ) -> Union[float, bool]:
-        """Process the rating from evaluation data into a score.
-
-        Args:
-            evaluation_data: Parsed evaluation data containing rating (either dict or Pydantic model)
-            metric_config: Configuration for the metric being evaluated
-
-        Returns:
-            Processed score (float or bool)
-
-        Raises:
-            ValueError: If rating is invalid or missing
-        """
-        # Handle both dictionary and Pydantic model inputs
-        if isinstance(evaluation_data, BaseModel):
-            rating = getattr(evaluation_data, "rating", None)
-        else:
-            rating = evaluation_data.get("rating")
-
-        if rating is None:
-            logger.error("Rating field missing from model response")
-            raise ValueError("Rating not found in evaluation result")
-
-        if not isinstance(rating, int):
-            logger.error(f"Rating has invalid type: {type(rating)}")
-            raise ValueError(f"Invalid rating type: {type(rating)}, expected integer")
-
-        is_checkbox = metric_config.get("type") == "checkbox"
-        if is_checkbox:
-            if rating == 1:
-                score = True
-            elif rating == 0:
-                score = False
-            else:
-                logger.error(f"Invalid rating value for checkbox metric: {rating}")
-                raise ValueError(
-                    f"Invalid rating value for checkbox metric: {rating}, expected 0 or 1"
-                )
-        else:
-            score = float(rating)
-
-        logger.debug(
-            f"Converted rating '{rating}' to score {score} (checkbox metric: {is_checkbox})"
-        )
-        return score
 
     async def evaluate(
         self,
@@ -334,16 +319,9 @@ class LLMAsJudgeMethod(EvaluationMethod):
 
         # Process results
         evaluation_results = []
-        for result, duration, start_time, model_name in model_results:
-            metadata = self._prepare_metadata(
-                technique_id=technique_meta.technique_id,
-                technique_data=technique_data,
-                model_name=model_name,
-                duration=duration,
-                start_time=start_time,
-            )
-
-            score = await self._process_rating(result, metric_config)
-            evaluation_results.append((score, metadata))
+        for _result, _duration, _start_time, _model_name, evaluation_details in model_results:
+            # Extract score from evaluation details
+            score = evaluation_details["rating"]
+            evaluation_results.append((score, evaluation_details))
 
         return evaluation_results

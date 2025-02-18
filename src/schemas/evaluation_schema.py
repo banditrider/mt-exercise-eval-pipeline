@@ -1,9 +1,9 @@
 """Schema definitions for evaluation models."""
 
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Union
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field  # type: ignore
 
 
 class MethodMetadata(BaseModel):
@@ -18,10 +18,13 @@ class MethodMetadata(BaseModel):
 class MethodEvaluation(BaseModel):
     """Model for method evaluation results."""
 
+    exercise_id: str
+    metric_id: str
+    technique_id: str
+    metrics_file_name: str
     method: str
-    technique_meta: MethodMetadata
-    score: float
-    technique_metadata: Dict[str, Any]
+    score: Union[float, bool]
+    evaluation_details: Dict[str, Any]
 
 
 class MethodError(BaseModel):
