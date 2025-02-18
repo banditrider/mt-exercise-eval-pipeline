@@ -82,7 +82,6 @@ skip = [".git", "__pycache__", "*.pyc", "*.egg-info", ".eggs"]
 [tool.mypy]
 python_version = "3.11"
 warn_return_any = false  # Don't warn about returning Any
-ignore_missing_imports = true  # Don't complain about missing stubs
 disallow_untyped_defs = false  # Allow functions without type hints during development
 check_untyped_defs = true
 exclude = [
