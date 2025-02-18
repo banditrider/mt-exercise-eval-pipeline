@@ -51,8 +51,8 @@ async def _invoke_with_retry(model: Any, prompt: str) -> Any:
         async for attempt in AsyncRetrying(
             retry=retry_if_exception(_should_retry),  # Only retry on specific status codes
             wait=wait_combine(  # Combine exponential backoff with random jitter
-                wait_exponential(multiplier=2, min=2, exp_base=3),  # Base 2s * 3^n
-                wait_random(0, 3),  # Add 0-3s random jitter
+                wait_exponential(multiplier=2, min=1, exp_base=3),  # Base 2s * 3^n
+                wait_random(0, 5),  # Add 0-3s random jitter
             ),
             stop=stop_after_attempt(6),  # Maximum 6 attempts (5 retries)
         ):
@@ -63,12 +63,23 @@ async def _invoke_with_retry(model: Any, prompt: str) -> Any:
                 except Exception as e:
                     if _should_retry(e):
                         # For retryable errors (429, 500), we raise to trigger retry
-                        wait_time = attempt.retry_state.next_action.sleep
+                        attempt_num = attempt.retry_state.attempt_number
+                        # Only try to get wait time if we haven't exceeded max attempts
+                        if attempt_num < 6:  # max attempts
+                            try:
+                                wait_time = attempt.retry_state.next_action.sleep
+                                wait_msg = f", waiting {wait_time:.1f}s"
+                            except AttributeError:
+                                wait_msg = ""
+                        else:
+                            wait_msg = ""
+
                         logger.warning(
                             f"Rate limit or server error (status: {e.status_code}). "
-                            f"Attempt {attempt.retry_state.attempt_number}/{6}. "
-                            f"Waiting {wait_time:.1f}s before retry..."
+                            f"Attempt {attempt_num}/6{wait_msg}..."
                         )
+                        logger.info(f"full error that caused the retry: {e}")
+
                         raise  # This triggers retry via tenacity's retry mechanism
                     # For non-retryable errors, we raise to exit the retry loop
                     logger.error(f"Non-retryable error occurred: {str(e)}")
@@ -76,9 +87,9 @@ async def _invoke_with_retry(model: Any, prompt: str) -> Any:
     except RetryError as retry_err:
         # If we've exhausted all retries, raise RetryError with the original exception
         logger.error("All retry attempts failed")
-        raise RetryError(
-            last_attempt=retry_err.last_attempt
-        ) from retry_err.last_attempt.exception()
+        if retry_err.last_attempt and retry_err.last_attempt.exception():
+            raise retry_err.last_attempt.exception() from retry_err
+        raise retry_err
 
 
 async def run_prompt(

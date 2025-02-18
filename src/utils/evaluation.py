@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 import yaml
-from pydantic import BaseModel
-from tqdm import tqdm
+from pydantic import BaseModel  # type: ignore
+from tqdm.asyncio import tqdm  # type: ignore
 
 from src.config import config
 from src.evaluation_methods import MethodError, MethodEvaluation
@@ -278,10 +278,29 @@ async def run_evaluation(
     # Initialize TaskManager with output writer
     task_manager = TaskManager(output_writer=output_writer)
 
+    # Calculate total number of tasks
+    total_tasks = 0
+    for _ in dataset:  # Changed from 'datapoint' to '_' as it's unused
+        for _, metric_config_entry in metric_methods.items():  # Changed from 'metric_id' to '_'
+            total_tasks += len(metric_config_entry.get("eval_techniques", []))
+
     try:
+        # Create progress bar for total tasks
+        pbar = tqdm(
+            total=total_tasks,
+            desc="Starting evaluation",
+            unit="task",
+            dynamic_ncols=True,
+            miniters=1,  # Update at least every iteration
+            position=0,
+            leave=True,
+            ncols=120,  # Fixed width to prevent jumping
+            smoothing=0,  # Disable smoothing for more accurate updates
+        )
+
         # Process each datapoint
         logger.info(f"Starting evaluation of {len(dataset)} exercises...")
-        for datapoint in tqdm(dataset, desc="Evaluating exercises", unit="exercise"):
+        for datapoint in dataset:
             # Extract the exercise ID from the datapoint
             exercise_id = (
                 datapoint.get("exercise_uuid")
@@ -325,11 +344,65 @@ async def run_evaluation(
             )
             all_errors.extend(errors)
 
-        # Process all tasks
-        await task_manager.process_tasks(get_method)
+        # Process all tasks with progress updates
+        async def update_progress():
+            """Update progress bar based on completed tasks."""
+            try:
+                while True:
+                    # Count current status
+                    completed = 0
+                    failed = 0
+                    for task in task_manager.tasks.values():
+                        if task.status == TaskStatus.COMPLETED:
+                            completed += 1
+                        elif task.status == TaskStatus.FAILED:
+                            failed += 1
 
-    except Exception as e:
-        logger.error(f"Error during evaluation: {str(e)}", exc_info=True)
+                    total_done = completed + failed
+
+                    # Update progress bar
+                    if total_done > 0:  # Only update if we have progress
+                        success_rate = (completed / total_done) * 100
+                        desc = f"Progress: {completed}/{total_tasks} done"
+                        if failed > 0:
+                            desc += f" ({failed} failed, {success_rate:.0f}% success)"
+                    else:
+                        desc = "Starting evaluation"
+
+                    # Update progress bar
+                    pbar.set_description(desc)
+                    if total_done > pbar.n:  # Only update if we have new progress
+                        pbar.update(total_done - pbar.n)
+
+                    # Break if all tasks are done
+                    if total_done >= total_tasks:
+                        break
+
+                    await asyncio.sleep(1)  # Update every 100ms
+            except Exception as exc:  # Changed from 'e' to 'exc' and using it
+                logger.error(f"Error in progress updater: {exc}")  # Using the exception
+                raise
+
+        # Start progress updater
+        progress_task = asyncio.create_task(update_progress())
+
+        try:
+            # Process tasks
+            await task_manager.process_tasks(get_method)
+
+            # Wait for progress updater to finish
+            await progress_task
+        except Exception as exc:  # Changed from 'e' to 'exc' and using it
+            # Cancel progress updater if main task fails
+            progress_task.cancel()
+            logger.error(f"Task processing failed: {exc}")  # Using the exception
+            raise
+        finally:
+            # Always ensure the progress bar is closed
+            pbar.close()
+
+    except Exception as exc:  # Changed from 'e' to 'exc' and using it
+        logger.error(f"Error during evaluation: {exc}", exc_info=True)
         raise
 
     # Create run metadata
