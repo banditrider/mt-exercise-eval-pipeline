@@ -28,7 +28,7 @@ def mock_eval_func():
 
     class MockMethod:
         async def evaluate(self, *args, **kwargs):
-            return 1.0, {"mock": "metadata"}
+            return [(1.0, {"mock": "metadata"})]
 
     def get_method(method_name):
         return MockMethod()

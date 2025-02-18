@@ -150,9 +150,9 @@ async def evaluate_datapoint(
             continue
 
         method_evaluations: List[MethodEvaluation] = []
+        current_tasks = []  # Track tasks for current metric
 
         # Create tasks for each technique
-        tasks = []
         eval_techniques: List[str] = metric_config_entry.get("eval_techniques", [])
         for technique_id in eval_techniques:
             # Get technique configuration
@@ -185,7 +185,8 @@ async def evaluate_datapoint(
                 )
 
                 if task_manager:
-                    tasks.append(task)
+                    current_tasks.append(task)  # Add to current metric's tasks
+                    await task_manager.submit_task(task)
                 else:
                     # Execute synchronously if no task manager
                     try:
@@ -239,16 +240,12 @@ async def evaluate_datapoint(
                             )
                         )
 
-        if task_manager and tasks:
-            # Submit tasks to task manager
-            for task in tasks:
-                await task_manager.submit_task(task)
-
-            # Wait for all tasks to complete
+        if task_manager and current_tasks:
+            # Wait for current metric's tasks to complete
             await task_manager.wait_for_completion()
 
-            # Process results
-            for task in task_manager.get_all_results():
+            # Process results for current metric's tasks only
+            for task in current_tasks:
                 if task.status == TaskStatus.COMPLETED and task.result:
                     score = 0.0
                     metadata = {}

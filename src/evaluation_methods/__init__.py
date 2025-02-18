@@ -1,7 +1,7 @@
 """Base interface for evaluation methods."""
 
 from abc import ABC, abstractmethod
-from typing import Any, Dict, Tuple, Union
+from typing import Any, Dict, List, Tuple, Union
 
 from pydantic import BaseModel
 
@@ -21,7 +21,7 @@ class EvaluationMethod(ABC):
         exercise_data: Dict[str, Any],
         technique_data: Dict[str, Any],
         metric_config: Dict[str, Any],
-    ) -> Tuple[Union[float, bool], Dict[str, Any]]:
+    ) -> List[Tuple[Union[float, bool], Dict[str, Any]]]:
         """Evaluate an exercise using this method.
 
         This is an asynchronous method that evaluates exercises using the configured technique.
@@ -37,7 +37,7 @@ class EvaluationMethod(ABC):
             metric_config: Configuration for the metric being evaluated.
 
         Returns:
-            A tuple containing:
+            A list of tuples, each containing:
             - The computed evaluation score (float for regular metrics, bool for checkbox metrics)
             - A dictionary with complete technique metadata (including the LLM response,
               rendered prompt, any extra debug information, etc.)
