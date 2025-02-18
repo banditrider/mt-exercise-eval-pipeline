@@ -2,7 +2,16 @@
 
 from typing import Any, Dict, Optional, Type, Union
 
-from pydantic import BaseModel
+from pydantic import BaseModel  # type: ignore
+from tenacity import (  # type: ignore
+    AsyncRetrying,
+    RetryError,
+    retry_if_exception,
+    stop_after_attempt,
+    wait_combine,
+    wait_exponential,
+    wait_random,
+)
 
 from src.utils.logger import get_logger
 from src.utils.models import get_azure_model, get_model_config
@@ -10,6 +19,66 @@ from src.utils.parser import validate_json_response
 from src.utils.prompts import Prompt, format_prompt, load_prompt
 
 logger = get_logger(__name__)
+
+
+def _should_retry(e: Exception) -> bool:
+    """Determine if an exception should trigger a retry.
+
+    Args:
+        e: The exception to check
+
+    Returns:
+        True if the exception should trigger a retry, False otherwise
+    """
+    return hasattr(e, "status_code") and e.status_code in (429, 500)
+
+
+async def _invoke_with_retry(model: Any, prompt: str) -> Any:
+    """Invoke the model with retry logic for rate limits and server errors.
+
+    Args:
+        model: The model instance to invoke
+        prompt: The prompt to send to the model
+
+    Returns:
+        The model response
+
+    Raises:
+        RetryError: If all retry attempts fail due to retryable errors (429, 500)
+        Exception: The original exception if it's not a retryable error
+    """
+    try:
+        async for attempt in AsyncRetrying(
+            retry=retry_if_exception(_should_retry),  # Only retry on specific status codes
+            wait=wait_combine(  # Combine exponential backoff with random jitter
+                wait_exponential(multiplier=2, min=2, exp_base=3),  # Base 2s * 3^n
+                wait_random(0, 3),  # Add 0-3s random jitter
+            ),
+            stop=stop_after_attempt(6),  # Maximum 6 attempts (5 retries)
+        ):
+            with attempt:
+                try:
+                    response = await model.ainvoke(prompt)
+                    return response
+                except Exception as e:
+                    if _should_retry(e):
+                        # For retryable errors (429, 500), we raise to trigger retry
+                        wait_time = attempt.retry_state.next_action.sleep
+                        logger.warning(
+                            f"Rate limit or server error (status: {e.status_code}). "
+                            f"Attempt {attempt.retry_state.attempt_number}/{6}. "
+                            f"Waiting {wait_time:.1f}s before retry..."
+                        )
+                        raise  # This triggers retry via tenacity's retry mechanism
+                    # For non-retryable errors, we raise to exit the retry loop
+                    logger.error(f"Non-retryable error occurred: {str(e)}")
+                    raise  # This propagates the original exception out of the retry loop
+    except RetryError as retry_err:
+        # If we've exhausted all retries, raise RetryError with the original exception
+        logger.error("All retry attempts failed")
+        raise RetryError(
+            last_attempt=retry_err.last_attempt
+        ) from retry_err.last_attempt.exception()
 
 
 async def run_prompt(
@@ -79,13 +148,14 @@ async def run_prompt(
         try:
             logger.debug("Using structured output with model schema")
             model_with_schema = model.with_structured_output(output_schema)
-            return await model_with_schema.ainvoke(formatted_prompt)
+            response = await _invoke_with_retry(model_with_schema, formatted_prompt)
+            return response
         except Exception as e:
             logger.warning(f"Structured output failed, falling back to manual parsing: {e}")
 
     # Fallback to regular invocation and manual parsing if needed
     logger.debug("Running model with standard invocation")
-    response = await model.ainvoke(formatted_prompt)
+    response = await _invoke_with_retry(model, formatted_prompt)
     content = response.content
 
     # Parse JSON response if schema exists
@@ -163,13 +233,14 @@ async def generate_text(
             try:
                 logger.debug("Using structured output with model schema")
                 model_with_schema = model.with_structured_output(output_schema)
-                return await model_with_schema.ainvoke(formatted_prompt)
+                response = await _invoke_with_retry(model_with_schema, formatted_prompt)
+                return response
             except Exception as e:
                 logger.warning(f"Structured output failed, falling back to manual parsing: {e}")
 
         # Fallback to regular invocation and manual parsing if needed
         logger.debug("Running model with standard invocation")
-        response = await model.ainvoke(formatted_prompt)
+        response = await _invoke_with_retry(model, formatted_prompt)
         content = response.content
 
         # Parse JSON response if schema exists
