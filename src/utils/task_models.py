@@ -1,21 +1,12 @@
 """Task models for evaluation pipeline."""
 
 from datetime import datetime
-from enum import Enum
 from typing import Any, Dict, List, Optional, Union
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field  # type: ignore
 
-from src.schemas.evaluation_schema import MethodError, MethodMetadata, MetricResult
-
-
-class TaskStatus(str, Enum):
-    """Status of an evaluation task."""
-
-    PENDING = "pending"
-    RUNNING = "running"
-    COMPLETED = "completed"
-    FAILED = "failed"
+from src.schemas.evaluation_schema import MethodError, MethodMetadata, TaskResult
+from src.schemas.task_status import TaskStatus
 
 
 class EvaluationTask(BaseModel):
@@ -26,9 +17,7 @@ class EvaluationTask(BaseModel):
 
     # Task status and results
     status: TaskStatus = Field(default=TaskStatus.PENDING, description="Current status of the task")
-    result: Optional[MetricResult] = Field(
-        default=None, description="Evaluation result if completed"
-    )
+    result: Optional[TaskResult] = Field(default=None, description="Evaluation result if completed")
     error: Optional[MethodError] = Field(default=None, description="Error details if failed")
 
     # Timing information
@@ -46,7 +35,7 @@ class EvaluationTask(BaseModel):
         self.status = TaskStatus.RUNNING
         self.started_at = datetime.now()
 
-    def complete(self, result: MetricResult) -> None:
+    def complete(self, result: TaskResult) -> None:
         """Mark the task as completed with results."""
         self.status = TaskStatus.COMPLETED
         self.result = result

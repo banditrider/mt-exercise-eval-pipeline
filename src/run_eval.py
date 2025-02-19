@@ -6,8 +6,8 @@ from datetime import datetime
 from functools import wraps
 from pathlib import Path
 
-import click
-from pydantic import BaseModel
+import click  # type: ignore
+from pydantic import BaseModel  # type: ignore
 
 from src.config import config
 from src.utils.evaluation import run_evaluation
@@ -39,16 +39,16 @@ def save_evaluation_output(output: BaseModel, output_dir: str) -> None:
     # Create output directory if it doesn't exist
     os.makedirs(output_dir, exist_ok=True)
 
-    # Generate filename with timestamp
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    filename = f"{output.evaluation_run.run_id}_{timestamp}_eval_run.json"
-    output_path = Path(output_dir) / filename
+    # Save evaluation stats
+    stats_path = Path(output_dir) / "evaluation_stats.json"
+    stats_data = {
+        "evaluation_run": output.evaluation_run.model_dump(),
+        "timestamp": datetime.now().isoformat(),
+    }
+    with open(stats_path, "w") as f:
+        json.dump(stats_data, f, indent=2)
 
-    # Save output
-    with open(output_path, "w") as f:
-        json.dump(output.model_dump(), f, indent=2)
-
-    logger.info(f"Saved evaluation output to {output_path}")
+    logger.info(f"Saved evaluation stats to {stats_path}")
 
 
 @click.command()

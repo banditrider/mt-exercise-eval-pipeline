@@ -225,11 +225,21 @@ async def run_evaluation(
     with open(eval_config_file, "r") as f:
         eval_config = yaml.safe_load(f)
 
+    # Determine max_exercises from command line or config
+    max_exercises_to_evaluate = max_exercises
+    if max_exercises_to_evaluate is None:
+        max_exercises_to_evaluate = config.evaluation.run.max_exercises_to_evaluate
+
+    # Determine metrics to evaluate from command line or config
+    metrics_to_evaluate = only_eval_metrics
+    if metrics_to_evaluate is None:
+        metrics_to_evaluate = config.evaluation.run.only_eval_metrics
+
     # Write run configuration
     run_config = {
         "eval_config_path": str(eval_config_path),
-        "max_exercises": max_exercises,
-        "only_eval_metrics": only_eval_metrics,
+        "max_exercises": max_exercises_to_evaluate,
+        "only_eval_metrics": metrics_to_evaluate,
         "timestamp": output_writer.timestamp,
         "original_config": eval_config,
     }
@@ -243,8 +253,7 @@ async def run_evaluation(
         metrics_config = json.load(f)
 
     # Validate metrics if specified
-    if only_eval_metrics or config.evaluation.run.only_eval_metrics:
-        metrics_to_evaluate = only_eval_metrics or config.evaluation.run.only_eval_metrics
+    if metrics_to_evaluate:
         valid_metrics = {metric["metric_id"] for metric in metrics_config["metrics"]}
         invalid_metrics = [metric for metric in metrics_to_evaluate if metric not in valid_metrics]
         if invalid_metrics:
@@ -260,17 +269,13 @@ async def run_evaluation(
         logger.debug(f"Loaded dataset with {len(dataset)} datapoints")
 
     # Apply exercise limit from config or override
-    max_exercises_to_evaluate = max_exercises
-    if max_exercises_to_evaluate is None:
-        max_exercises_to_evaluate = config.evaluation.run.max_exercises_to_evaluate
-    if max_exercises_to_evaluate > 0:
+    if max_exercises_to_evaluate and max_exercises_to_evaluate > 0:
         dataset = dataset[:max_exercises_to_evaluate]
         logger.debug(f"Limited dataset to {len(dataset)} datapoints")
 
     # Filter metrics if specified
     metric_methods = eval_config["metric_methods"]
-    if only_eval_metrics or config.evaluation.run.only_eval_metrics:
-        metrics_to_evaluate = only_eval_metrics or config.evaluation.run.only_eval_metrics
+    if metrics_to_evaluate:
         metric_methods = {k: v for k, v in metric_methods.items() if k in metrics_to_evaluate}
         logger.debug(f"Filtered to metrics: {list(metric_methods.keys())}")
 

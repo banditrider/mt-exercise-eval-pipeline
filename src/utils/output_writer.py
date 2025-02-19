@@ -1,16 +1,34 @@
 """Utilities for writing evaluation results to files."""
 
+import asyncio
 import json
 from datetime import datetime
+from enum import Enum
 from pathlib import Path
 from typing import Any, Dict, Optional, Union
 
 import aiofiles  # type: ignore[import-untyped]
-from pydantic import BaseModel
+import yaml
+from pydantic import BaseModel  # type: ignore
 
-from src.schemas.evaluation_schema import MethodEvaluation, MethodMetadata
+from src.schemas.evaluation_schema import (
+    FailedTaskEntry,
+    MethodEvaluation,
+    MethodMetadata,
+    SuccessfulTaskEntry,
+    TaskError,
+    TaskResult,
+)
+from src.schemas.task_status import TaskStatus
 from src.utils.logger import get_logger
-from src.utils.paths import get_method_dir, get_metric_dir, get_results_dir, get_run_dir
+from src.utils.paths import (
+    get_method_dir,
+    get_metric_dir,
+    get_metric_file_path,
+    get_output_dir,
+    get_results_dir,
+    get_run_dir,
+)
 
 logger = get_logger(__name__)
 
@@ -33,6 +51,12 @@ async def ensure_directory(path: Path) -> None:
     path.mkdir(parents=True, exist_ok=True)
 
 
+class FileLockTimeout(Exception):
+    """Raised when a file lock cannot be acquired within the timeout period."""
+
+    pass
+
+
 class OutputWriter:
     """Handles writing evaluation results to the filesystem.
 
@@ -40,35 +64,191 @@ class OutputWriter:
     writing of evaluation results in an asynchronous, thread-safe manner.
     """
 
-    def __init__(self, timestamp: Optional[str] = None):
+    def __init__(self, lock_timeout: float = 30.0, max_retries: int = 3):
         """Initialize the output writer.
 
         Args:
-            timestamp: Optional timestamp string for the run directory.
-                      If not provided, generates a new timestamp.
+            lock_timeout: Maximum time in seconds to wait for a file lock
+            max_retries: Maximum number of times to retry a failed write
         """
-        self.timestamp = timestamp or get_current_run_timestamp()
-        self.run_dir = get_run_dir(self.timestamp)
+        self.timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        self.run_dir: Optional[Path] = None
+        self._file_locks: Dict[str, asyncio.Lock] = {}
+        self.lock_timeout = lock_timeout
+        self.max_retries = max_retries
 
     async def initialize(self) -> None:
         """Initialize the output directory structure."""
+        output_dir = get_output_dir()
+        self.run_dir = output_dir / "results" / self.timestamp
         await ensure_directory(self.run_dir)
-        logger.info(f"Initialized output directory at: {self.run_dir}")
+        logger.debug(f"Created output directory: {self.run_dir}")
 
-    async def write_run_config(self, config: Dict[str, Any]) -> None:
-        """Write the run configuration to a JSON file.
+    def _get_file_lock(self, filename: str) -> asyncio.Lock:
+        """Get or create a lock for a specific file.
 
         Args:
-            config: Dictionary containing the run configuration
+            filename: Name of the file to get a lock for
+
+        Returns:
+            Lock for the specified file
         """
-        config_path = self.run_dir / "config.json"
+        if filename not in self._file_locks:
+            self._file_locks[filename] = asyncio.Lock()
+        return self._file_locks[filename]
+
+    async def _acquire_lock(self, lock: asyncio.Lock, filename: str) -> bool:
+        """Try to acquire a lock with timeout.
+
+        Args:
+            lock: The lock to acquire
+            filename: Name of the file being locked (for logging)
+
+        Returns:
+            True if lock was acquired, False otherwise
+
+        Raises:
+            FileLockTimeout: If lock cannot be acquired within timeout
+        """
         try:
-            async with aiofiles.open(config_path, "w") as f:
-                await f.write(json.dumps(config, indent=2))
-            logger.debug(f"Wrote run configuration to: {config_path}")
-        except Exception as e:
-            logger.error(f"Failed to write run configuration: {str(e)}")
+            # Try to acquire the lock with timeout
+            acquired = await asyncio.wait_for(lock.acquire(), timeout=self.lock_timeout)
+            if acquired:
+                logger.debug(f"Acquired lock for {filename}")
+                return True
+        except asyncio.TimeoutError:
+            logger.error(f"Timeout waiting for lock on {filename}")
+            raise FileLockTimeout(
+                f"Could not acquire lock for {filename} within {self.lock_timeout} seconds"
+            )
+        return False
+
+    def _serialize_data(self, data: Dict[str, Any]) -> str:
+        """Serialize data to JSON string, handling datetime objects.
+
+        Args:
+            data: Data to serialize
+
+        Returns:
+            JSON string representation of the data
+        """
+
+        def datetime_handler(obj: Any) -> Any:
+            if isinstance(obj, datetime):
+                return obj.isoformat()
+            if isinstance(obj, BaseModel):
+                return obj.model_dump()
+            if isinstance(obj, Enum):  # Handle Enum values
+                return obj.value
+            raise TypeError(f"Object of type {type(obj)} is not JSON serializable")
+
+        return json.dumps(data, default=datetime_handler, indent=2)
+
+    async def append_jsonl(self, filepath: Path, data: Dict[str, Any]) -> None:
+        """Append a JSON line to a file atomically.
+
+        Args:
+            filepath: Path to the JSONL file
+            data: Data to append as a new line
+
+        Raises:
+            FileLockTimeout: If the file lock cannot be acquired
+            IOError: If there's an error writing to the file
+        """
+        lock = self._get_file_lock(str(filepath))
+        acquired = False
+
+        try:
+            # Try to acquire the lock
+            acquired = await self._acquire_lock(lock, str(filepath))
+            if not acquired:
+                return
+
+            # Ensure directory exists
+            await ensure_directory(filepath.parent)
+
+            # Prepare the JSON line
+            json_line = self._serialize_data(data) + "\n"
+
+            # Try multiple times to write the file
+            for attempt in range(self.max_retries):
+                try:
+                    async with aiofiles.open(filepath, "a") as f:
+                        await f.write(json_line)
+                    logger.debug(f"Successfully wrote to {filepath} on attempt {attempt + 1}")
+                    break
+                except Exception as exc:
+                    if attempt == self.max_retries - 1:  # Last attempt
+                        logger.error(
+                            f"Failed all {self.max_retries} attempts to write to {filepath}: {exc}"
+                        )
+                        raise
+                    logger.warning(
+                        f"Failed to write to {filepath} (attempt {attempt + 1}/{self.max_retries}): {exc}"
+                    )
+                    await asyncio.sleep(0.1 * (attempt + 1))  # Exponential backoff
+
+        except FileLockTimeout as exc:
+            logger.error(f"Lock timeout for {filepath}: {exc}")
             raise
+        except Exception as exc:
+            logger.error(f"Error writing to {filepath}: {exc}")
+            raise
+        finally:
+            if acquired:
+                lock.release()
+                logger.debug(f"Released lock for {filepath}")
+
+    async def append_failed_task(self, entry: FailedTaskEntry) -> None:
+        """Append a failed task entry to failed_tasks.jsonl.
+
+        Args:
+            entry: The failed task entry to append
+        """
+        if not self.run_dir:
+            raise RuntimeError("Output writer not initialized")
+
+        filepath = self.run_dir / "failed_tasks.jsonl"
+        await self.append_jsonl(filepath, entry.model_dump())
+
+    async def append_successful_task(self, entry: SuccessfulTaskEntry) -> None:
+        """Append a successful task entry to successful_tasks.jsonl.
+
+        Args:
+            entry: The successful task entry to append
+        """
+        if not self.run_dir:
+            raise RuntimeError("Output writer not initialized")
+
+        filepath = self.run_dir / "successful_tasks.jsonl"
+        await self.append_jsonl(filepath, entry.model_dump())
+
+    async def write_run_config(self, config: Dict[str, Any]) -> None:
+        """Write the run configuration to a file.
+
+        Args:
+            config: Configuration dictionary to write
+        """
+        config_file = self.run_dir / "config.json"
+        await ensure_directory(self.run_dir)
+
+        # Load metrics file data
+        metrics_file_name = config["original_config"]["metrics_file_name"]
+        metrics_file_path = get_metric_file_path(metrics_file_name)
+        with open(metrics_file_path, "r") as f:
+            metrics_data = json.load(f)
+
+        # Load application config
+        with open("config/config.yaml", "r") as f:
+            app_config = yaml.safe_load(f)
+
+        # Add metrics and app config to the config dictionary
+        config["original_metrics"] = metrics_data
+        config["application_config"] = app_config
+
+        async with aiofiles.open(config_file, "w") as f:
+            await f.write(self._serialize_data(config))
+        logger.debug(f"Wrote run configuration to {config_file}")
 
     async def write_evaluation_result(
         self,
@@ -76,41 +256,71 @@ class OutputWriter:
         method: str,
         exercise_id: str,
         technique_id: str,
-        result: Union[Dict[str, Any], BaseModel],
+        result: TaskResult,
     ) -> None:
         """Write an evaluation result to the appropriate location.
 
         Args:
-            metric_id: ID of the metric (e.g., 'task-is-clear')
-            method: Name of the evaluation method (e.g., 'llm-as-a-judge')
-            exercise_id: ID of the exercise being evaluated
+            metric_id: ID of the metric
+            method: Name of the evaluation method
+            exercise_id: ID of the exercise
             technique_id: Full technique identifier
-            result: Evaluation result to write (dict or Pydantic model)
+            result: The task result to write
+
+        Raises:
+            RuntimeError: If output writer is not initialized
+            FileLockTimeout: If the file lock cannot be acquired
+            IOError: If there's an error writing to the file
         """
-        # Create metric and method directories
-        metric_dir = get_metric_dir(self.run_dir, metric_id)
-        method_dir = get_method_dir(metric_dir, method)
-        await ensure_directory(method_dir)
+        if not self.run_dir:
+            raise RuntimeError("Output writer not initialized")
 
-        # Create filename from exercise ID and technique ID
-        safe_technique_id = technique_id.replace("/", "_")
-        filename = f"{exercise_id}_{safe_technique_id}.json"
-        file_path = method_dir / filename
+        # Only write successful results to the metric-specific directories
+        if result.status == TaskStatus.COMPLETED:
+            # Create metric/method directory
+            result_dir = self.run_dir / metric_id / method
+            await ensure_directory(result_dir)
 
-        try:
-            # Convert result to JSON-serializable dict if it's a Pydantic model
-            if isinstance(result, BaseModel):
-                result_dict = result.model_dump()
-            else:
-                result_dict = result
+            # Create result filename
+            result_file = result_dir / f"{exercise_id}_{technique_id.replace('/', '_')}.json"
 
-            async with aiofiles.open(file_path, "w") as f:
-                await f.write(json.dumps(result_dict, indent=2))
-            logger.debug(f"Wrote evaluation result to: {file_path}")
+            # Get lock for this file
+            lock = self._get_file_lock(str(result_file))
+            acquired = False
 
-        except Exception as e:
-            logger.error(
-                f"Failed to write evaluation result for {exercise_id} ({technique_id}): {str(e)}"
-            )
-            # Don't raise the exception - we don't want to fail the evaluation for output errors
-            # But we've logged it for debugging
+            try:
+                # Try to acquire the lock
+                acquired = await self._acquire_lock(lock, str(result_file))
+                if not acquired:
+                    return
+
+                # Try multiple times to write the file
+                for attempt in range(self.max_retries):
+                    try:
+                        async with aiofiles.open(result_file, "w") as f:
+                            await f.write(self._serialize_data(result.model_dump()))
+                        logger.debug(
+                            f"Successfully wrote evaluation result to {result_file} on attempt {attempt + 1}"
+                        )
+                        break
+                    except Exception as exc:
+                        if attempt == self.max_retries - 1:  # Last attempt
+                            logger.error(
+                                f"Failed all {self.max_retries} attempts to write evaluation result to {result_file}: {exc}"
+                            )
+                            raise
+                        logger.warning(
+                            f"Failed to write evaluation result to {result_file} (attempt {attempt + 1}/{self.max_retries}): {exc}"
+                        )
+                        await asyncio.sleep(0.1 * (attempt + 1))  # Exponential backoff
+
+            except FileLockTimeout as exc:
+                logger.error(f"Lock timeout for evaluation result {result_file}: {exc}")
+                raise
+            except Exception as exc:
+                logger.error(f"Error writing evaluation result to {result_file}: {exc}")
+                raise
+            finally:
+                if acquired:
+                    lock.release()
+                    logger.debug(f"Released lock for {result_file}")

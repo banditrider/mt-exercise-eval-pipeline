@@ -6,9 +6,9 @@ project:
 evaluation:
   run:
     dataset: dataset.json # NOT IMPLEMENTED YET
-    max_exercises_to_evaluate: 3 # -1: evaluate all in dataset
-    only_eval_metrics: null # [task-is-clear] if specified, only evaluate these metrics
-    max_simultaneous_evaluations: 5
+    max_exercises_to_evaluate: -1 # -1: evaluate all in dataset
+    only_eval_metrics: [task-is-clear] # [task-is-clear] if specified, only evaluate these metrics
+    max_simultaneous_evaluations: 3
 # Model configurations
 models:
   by_use_case:

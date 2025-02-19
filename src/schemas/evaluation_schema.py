@@ -5,6 +5,8 @@ from typing import Any, Dict, List, Optional, Union
 
 from pydantic import BaseModel, Field  # type: ignore
 
+from src.schemas.task_status import TaskStatus
+
 
 class MethodMetadata(BaseModel):
     """Model for method metadata."""
@@ -38,6 +40,33 @@ class MethodError(BaseModel):
     method_meta: MethodMetadata
 
 
+class TaskError(BaseModel):
+    """Model for task errors in the failed_tasks.jsonl file."""
+
+    message: str
+    type: str
+    traceback: Optional[str] = None
+    details: Optional[Dict[str, Any]] = None
+
+
+class FailedTaskEntry(BaseModel):
+    """Model for entries in the failed_tasks.jsonl file."""
+
+    task_id: str
+    timestamp: datetime
+    method_metadata: MethodMetadata
+    error: TaskError
+
+
+class SuccessfulTaskEntry(BaseModel):
+    """Model for entries in the successful_tasks.jsonl file."""
+
+    task_id: str
+    timestamp: datetime
+    method_metadata: MethodMetadata
+    duration_seconds: float
+
+
 class MetricResult(BaseModel):
     """Model for metric evaluation results."""
 
@@ -64,7 +93,6 @@ class EvaluationRun(BaseModel):
     num_exercises_evaluated: int
     num_metrics_evaluated: int
     num_errors: int
-    errors: List[MethodError]
 
 
 class EvaluationOutput(BaseModel):
@@ -77,3 +105,13 @@ class EvaluationOutput(BaseModel):
     dataset_reference: str
     run_output_folder_path: str
     evaluations: List[ExerciseEvaluation]
+
+
+class TaskResult(BaseModel):
+    """Model for task evaluation results."""
+
+    task_id: str
+    technique_meta: MethodMetadata
+    evaluations: List[MethodEvaluation]
+    error: Optional[MethodError] = None
+    status: TaskStatus = TaskStatus.PENDING

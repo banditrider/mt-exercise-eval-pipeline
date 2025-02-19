@@ -12,25 +12,19 @@ from pydantic import BaseModel  # type: ignore
 
 from src.config import config
 from src.schemas.evaluation_schema import (
+    FailedTaskEntry,
     MethodError,
     MethodEvaluation,
     MethodMetadata,
     MetricResult,
+    SuccessfulTaskEntry,
+    TaskError,
+    TaskResult,
 )
 from src.utils.output_writer import OutputWriter
 from src.utils.task_models import EvaluationTask, TaskStatus
 
 logger = logging.getLogger(__name__)
-
-
-class TaskResult(BaseModel):
-    """Model for task evaluation results."""
-
-    task_id: str
-    technique_meta: MethodMetadata
-    evaluations: List[MethodEvaluation]
-    error: Optional[MethodError] = None
-    status: TaskStatus = TaskStatus.PENDING
 
 
 class TaskManager:
@@ -89,6 +83,7 @@ class TaskManager:
             task: Task to process
             method: Evaluation method to use
         """
+        task.started_at = datetime.now()  # Set start time
         try:
             # Run evaluation
             all_results = await method.evaluate(task.technique_meta)
@@ -116,19 +111,33 @@ class TaskManager:
                 status=TaskStatus.COMPLETED,
             )
             task.status = TaskStatus.COMPLETED
+            task.completed_at = datetime.now()  # Set completion time
+            task.duration_seconds = (task.completed_at - task.started_at).total_seconds()
+
             logger.info(
-                f"Task {task.task_id} completed successfully with {len(evaluations)} evaluations"
+                f"Task {task.task_id} completed successfully with {len(evaluations)} evaluations in {task.duration_seconds:.2f}s"
             )
 
             # Write result to file if output writer is configured
             if self.output_writer and task.result:
                 method_name = task.technique_meta.technique_id.split("/")[0]
+                # Write the evaluation result
                 await self.output_writer.write_evaluation_result(
                     metric_id=task.technique_meta.metric_id,
                     method=method_name,
                     exercise_id=task.technique_meta.exercise_id,
                     technique_id=task.technique_meta.technique_id,
                     result=task.result,
+                )
+
+                # Track successful task
+                await self.output_writer.append_successful_task(
+                    SuccessfulTaskEntry(
+                        task_id=task.task_id,
+                        timestamp=datetime.now(),
+                        method_metadata=task.technique_meta,
+                        duration_seconds=task.duration_seconds,
+                    )
                 )
 
         except Exception as e:
@@ -167,15 +176,20 @@ class TaskManager:
             task.status = TaskStatus.FAILED
             task.error = error
 
-            # Write error result if output writer is configured
-            if self.output_writer and task.result:
-                method_name = task.technique_meta.technique_id.split("/")[0]
-                await self.output_writer.write_evaluation_result(
-                    metric_id=task.technique_meta.metric_id,
-                    method=method_name,
-                    exercise_id=task.technique_meta.exercise_id,
-                    technique_id=task.technique_meta.technique_id,
-                    result=task.result,
+            # Track failed task if output writer is configured
+            if self.output_writer:
+                await self.output_writer.append_failed_task(
+                    FailedTaskEntry(
+                        task_id=task.task_id,
+                        timestamp=datetime.now(),
+                        method_metadata=task.technique_meta,
+                        error=TaskError(
+                            message=error_message,
+                            type=error_type,
+                            traceback=tb_str,
+                            details=error_details,
+                        ),
+                    )
                 )
 
     async def execute_task(self, task: EvaluationTask, get_method_func: Any) -> None:
