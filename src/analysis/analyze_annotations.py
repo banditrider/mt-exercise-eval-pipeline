@@ -1,6 +1,7 @@
 """Main script for analyzing annotations."""
 
 import json
+import re
 from pathlib import Path
 from typing import Dict, Optional
 
@@ -13,6 +14,21 @@ from src.utils.logger import get_logger
 from src.utils.paths import get_output_dir
 
 logger = get_logger(__name__)
+
+
+def extract_timestamp(filename: str) -> Optional[str]:
+    """Extract timestamp from filename.
+
+    Args:
+        filename: Name of the file (e.g., '2025-02-19_21-30-33_aggregated_annotations.json')
+
+    Returns:
+        Full timestamp string (e.g., '2025-02-19_21-30-33') or None if not found
+    """
+    match = re.match(r"(\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2})_", filename)
+    if match:
+        return match.group(1)
+    return None
 
 
 def load_annotations(file_path: Path) -> Optional[Annotations]:
@@ -73,6 +89,12 @@ def run_analysis() -> Optional[Path]:
             / config.evaluation.analysis.aggregated_annotations_file
         )
 
+        # Extract timestamp from input filename
+        timestamp = extract_timestamp(input_file.name)
+        if not timestamp:
+            logger.error(f"Could not extract timestamp from input file: {input_file.name}")
+            return None
+
         # Load annotations
         annotations = load_annotations(input_file)
         if not annotations:
@@ -88,8 +110,7 @@ def run_analysis() -> Optional[Path]:
         # Run analysis
         results = runner.run_analysis(annotations)
 
-        # Save results
-        timestamp = input_file.stem.split("_")[0]  # Use same date as input file
+        # Save results using the same timestamp as input file
         return save_analysis_results(results, timestamp)
 
     except Exception as e:
