@@ -17,13 +17,13 @@ langchain-openai = "^0.3.5"
 tqdm = "^4.66.2"
 aiofiles = "^24.1.0"
 tenacity = "^9.0.0"
+python-dateutil = "^2.9.0.post0"
 
 [tool.poetry.scripts]
 test-models = "tests.test_model_running:test_model_basic_chat"
 test-structured = "tests.test_model_running:test_structured_chat_models"
 run-eval = "src.run_eval:main"
 generate-random-annotations = "src.scripts.generate_random_annotations:main"
-correlation-analysis = "src.scripts.correlation_analysis:main"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.0.0"
