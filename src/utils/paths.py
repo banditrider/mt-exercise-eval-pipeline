@@ -106,3 +106,21 @@ def get_method_dir(metric_dir: Path, method: str) -> Path:
     """
     method_dir = metric_dir / method
     return method_dir
+
+
+def get_human_annotations_dir() -> Path:
+    """Get the absolute path to the human annotations directory."""
+    human_dir = get_data_dir() / "human"
+    return human_dir
+
+
+def get_human_annotations_path(filename: str = "random_human_annotations.json") -> Path:
+    """Get the absolute path to a human annotations file.
+
+    Args:
+        filename: Name of the annotations file (default: random_human_annotations.json)
+
+    Returns:
+        Path to the human annotations file
+    """
+    return get_human_annotations_dir() / filename

@@ -22,6 +22,8 @@ tenacity = "^9.0.0"
 test-models = "tests.test_model_running:test_model_basic_chat"
 test-structured = "tests.test_model_running:test_structured_chat_models"
 run-eval = "src.run_eval:main"
+generate-random-annotations = "src.scripts.generate_random_annotations:main"
+correlation-analysis = "src.scripts.correlation_analysis:main"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.0.0"
