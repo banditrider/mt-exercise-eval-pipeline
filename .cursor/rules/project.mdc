@@ -26,3 +26,6 @@ globs: **/*.py
 - **Schema definitions:** Always look up the following schemas when working with the dataset or metrics.
   - The dataset schema is defined at @dataset_schema.json.
   - The metrics schema is defined at @metrics_002_schema.json.
+
+- **Debugging and fixing code**:
+  - Always fix only one issue at a time. If you face multiple issues, fix them one after another, verifiying your fix is working after you have completed each fix.
