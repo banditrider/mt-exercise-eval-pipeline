@@ -19,6 +19,9 @@ evaluation:
     steps:
       correlation:
         expert_technique_id: "expert/kortemeyer" # Expert technique ID to use for correlation analysis, all other techniques will be correlated with this one
+  reporting:
+    analysis_file: "2025-02-19_21-30-33_analysis.json"  # Name of analysis file in output/analysis/
+
 # Model configurations
 models:
   by_use_case: # NOT IMPLEMENTED YET
