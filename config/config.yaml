@@ -9,6 +9,12 @@ evaluation:
     max_exercises_to_evaluate: -1 # -1: evaluate all in dataset
     only_eval_metrics: [task-is-clear] # [task-is-clear] if specified, only evaluate these metrics
     max_simultaneous_evaluations: 3
+  aggregation:
+    run_folders:  # List of run folders to aggregate from output/results/
+      - 2025-02-19_01-01-12
+    human_annotations_file: "random_human_annotations.json"  # Name of human annotations file in data/human/
+    only_eval_metrics: [task-is-clear]  # List of metrics to include in aggregation. Set to [] to include all metrics. Accepts both dash and underscore format (e.g., "task-is-clear" or "task_is_clear").
+
 # Model configurations
 models:
   by_use_case: # NOT IMPLEMENTED YET

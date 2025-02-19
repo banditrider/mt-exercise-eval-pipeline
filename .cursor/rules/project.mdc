@@ -18,6 +18,7 @@ globs: **/*.py
   - When possible, integrate existing Python modules rather than writing new code unless impractical.
   - Advise on and implement Python best practices.
   - If you rename or move files or functions, check the workspace for any references and imports that need to be updated.
+  - Use Pydantic v2 syntax and methods.
 
 - **Running Evaluations:**
  - All metrics/techniques should be run in batches and async, including model calls.

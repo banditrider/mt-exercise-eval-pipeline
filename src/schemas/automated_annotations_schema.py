@@ -2,22 +2,74 @@
 
 import json
 from datetime import datetime, timezone
-from typing import Dict, Optional, Union
+from enum import Enum
+from typing import Dict, Literal, Optional, Union
 
 from dateutil.parser import parse as parse_datetime  # type: ignore
-from pydantic import BaseModel, Field, validator  # type: ignore
+from pydantic import BaseModel, Field, field_validator, validator  # type: ignore
 
+from src.config import config
 from src.schemas.annotation_common import BaseAnnotations, BaseExerciseAnnotation
-from src.schemas.metrics_schema import METRIC_TYPE_MAPPING, BooleanMetricValue, MetricValueType
+from src.schemas.metrics_schema import METRIC_TYPE_MAPPING, MetricValueType, validate_strict_bool
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
+
+
+def normalize_metric_id(metric_id: str) -> str:
+    """Convert metric ID from dash format to underscore format.
+
+    Args:
+        metric_id: Metric ID to normalize
+
+    Returns:
+        Normalized metric ID using underscores
+    """
+    return metric_id.replace("-", "_")
 
 
 class TechniqueAnnotation(BaseModel):
     """Model for technique-specific annotations."""
 
     score: MetricValueType = Field(..., description="The score assigned by this technique")
+
+    @field_validator("score", mode="before")
+    @classmethod
+    def validate_score(cls, v, info):
+        """Validate and convert score values."""
+        # Try to convert to boolean if it looks like a boolean value
+        try:
+            if isinstance(v, (int, float)) and v in (0, 1, 0.0, 1.0):
+                return validate_strict_bool(v)
+            if isinstance(v, str) and v in ("0", "1", "true", "false", "True", "False"):
+                return validate_strict_bool(v)
+        except ValueError:
+            pass
+
+        # Handle float values for enums
+        if isinstance(v, float) and v.is_integer():
+            return str(int(v))  # Convert to string for enum values
+
+        return v
+
+    def model_dump(self, **kwargs):
+        """Custom serialization to standardize output values.
+
+        Ensures:
+        - Booleans are output as true/false (not 0/1)
+        - Enums are output as their string values
+        """
+        data = super().model_dump(**kwargs)
+        score = data.get("score")
+
+        # Keep boolean values as is (true/false)
+        if isinstance(score, bool):
+            data["score"] = score
+        # Convert enum to its string value for serialization
+        elif isinstance(score, Enum):
+            data["score"] = score.value
+
+        return data
 
 
 # Type alias for the metrics structure
@@ -27,10 +79,20 @@ MetricsType = Dict[str, Dict[str, TechniqueAnnotation]]
 class ExerciseAnnotation(BaseModel):
     """Base class for exercise annotations."""
 
+    exercise_answer_type: Optional[Literal["radio_button", "numerical"]] = Field(
+        None, description="The type of answer expected for the exercise"
+    )
     metrics: Dict[str, Dict[str, TechniqueAnnotation]] = Field(default_factory=dict)
     quickNotes: str = Field(default="")
     isCompleted: bool = Field(default=False)
     last_updated: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+    @validator("metrics", pre=True)
+    def normalize_metric_ids(cls, v):
+        """Normalize metric IDs to use underscores."""
+        if not v:
+            return {}
+        return {normalize_metric_id(k): v2 for k, v2 in v.items()}
 
     @validator("last_updated", pre=True)
     def parse_datetime(cls, v):
@@ -38,6 +100,19 @@ class ExerciseAnnotation(BaseModel):
         if isinstance(v, str):
             return parse_datetime(v)
         return v
+
+    def model_dump(self, **kwargs):
+        """Custom serialization to normalize metric names."""
+        data = super().model_dump(**kwargs)
+
+        # Convert metric names from dashes to underscores
+        normalized_metrics = {}
+        for metric_id, techniques in data["metrics"].items():
+            normalized_metric_id = normalize_metric_id(metric_id)
+            normalized_metrics[normalized_metric_id] = techniques
+
+        data["metrics"] = normalized_metrics
+        return data
 
     def update_from_expert(
         self, metrics_data: Dict[str, Union[bool, str]], expert_id: str = "expert/kortemeyer"
@@ -50,33 +125,59 @@ class ExerciseAnnotation(BaseModel):
         """
         logger.debug(f"Updating metrics for expert {expert_id} with data: {metrics_data}")
 
+        # Get the configured metrics to include
+        only_eval_metrics = (
+            {
+                normalize_metric_id(metric)
+                for metric in config.evaluation.aggregation.only_eval_metrics
+            }
+            if config.evaluation.aggregation.only_eval_metrics
+            else set()
+        )
+
         for metric_id, value in metrics_data.items():
             # Skip gap metrics as they are computed
             if metric_id in ["cognitive_demand_gap", "difficulty_gap"]:
                 logger.debug(f"Skipping gap metric: {metric_id}")
                 continue
 
+            # Normalize metric ID
+            normalized_metric_id = normalize_metric_id(metric_id)
+
+            # Skip if metric should not be included
+            if only_eval_metrics and normalized_metric_id not in only_eval_metrics:
+                logger.debug(f"Skipping metric {metric_id} as it's not in only_eval_metrics")
+                continue
+
             # Get the expected type for this metric
-            metric_type = METRIC_TYPE_MAPPING.get(metric_id)
+            metric_type = METRIC_TYPE_MAPPING.get(normalized_metric_id)
             if not metric_type:
-                logger.warning(f"Unknown metric type for {metric_id}, skipping")
+                logger.warning(f"Unknown metric type for {normalized_metric_id}, skipping")
                 continue
 
             # Initialize the technique dict if needed
-            if metric_id not in self.metrics:
-                self.metrics[metric_id] = {}
+            if normalized_metric_id not in self.metrics:
+                self.metrics[normalized_metric_id] = {}
 
             # Convert the value to the appropriate type
-            if metric_type == BooleanMetricValue:
-                logger.debug(f"Converting boolean metric {metric_id}: {value}")
-                technique_value = TechniqueAnnotation(score=BooleanMetricValue(value=bool(value)))
+            if metric_type == bool:
+                logger.debug(f"Converting boolean metric {normalized_metric_id}: {value}")
+                # Use validate_strict_bool for consistent boolean conversion
+                try:
+                    bool_value = validate_strict_bool(value)
+                    technique_value = TechniqueAnnotation(score=bool_value)
+                except ValueError as e:
+                    logger.warning(f"Invalid boolean value for {normalized_metric_id}: {e}")
+                    continue
             else:  # Enum types
-                logger.debug(f"Converting enum metric {metric_id}: {value}")
+                logger.debug(f"Converting enum metric {normalized_metric_id}: {value}")
                 technique_value = TechniqueAnnotation(score=metric_type(value))
 
             # Add the expert's annotation
-            self.metrics[metric_id][expert_id] = technique_value
-            logger.debug(f"Added {metric_id} annotation: {technique_value.model_dump_json()}")
+            self.metrics[normalized_metric_id][expert_id] = technique_value
+            logger.debug(
+                f"Added {normalized_metric_id} annotation: {technique_value.model_dump_json()}"
+            )
 
 
 class Annotations(BaseAnnotations):
@@ -104,6 +205,28 @@ class Annotations(BaseAnnotations):
         # Create new annotations instance
         annotations = cls()
 
+        # Load dataset for answer types
+        answer_types = {}
+        try:
+            from src.utils.paths import get_dataset_path
+
+            dataset_path = get_dataset_path()
+            logger.debug(f"Loading dataset from {dataset_path}")
+            with open(dataset_path, "r") as f:
+                dataset = json.load(f)
+
+            for entry in dataset:
+                exercise_id = entry.get("exercise_uuid")
+                if exercise_id and "exercise" in entry:
+                    answer_type = entry["exercise"].get("answer_type")
+                    if answer_type:
+                        answer_types[exercise_id] = answer_type
+
+            logger.debug(f"Loaded {len(answer_types)} exercise answer types from dataset")
+        except Exception as e:
+            logger.error(f"Error loading dataset for answer types: {e}")
+            answer_types = {}
+
         # Load expert annotations
         with open(expert_file_path, "r") as f:
             expert_data = json.load(f)
@@ -115,6 +238,7 @@ class Annotations(BaseAnnotations):
 
             # Create exercise annotation
             exercise_annotation = ExerciseAnnotation(
+                exercise_answer_type=answer_types.get(exercise_id),
                 quickNotes=exercise_data.get("quickNotes", ""),
                 isCompleted=exercise_data.get("isCompleted", False),
                 last_updated=exercise_data.get("last_updated", datetime.now().isoformat()),
@@ -170,8 +294,8 @@ class Annotations(BaseAnnotations):
                     continue
 
                 # Convert value to appropriate type
-                if metric_type == BooleanMetricValue:
-                    score = BooleanMetricValue(value=value)
+                if metric_type == bool:
+                    score = bool(value)
                 else:
                     score = metric_type(value)
 

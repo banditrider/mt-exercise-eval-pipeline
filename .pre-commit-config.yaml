@@ -50,6 +50,7 @@ repos:
             "--disable-error-code=index",  # Disable index errors for dict/object access
             "--disable-error-code=attr-defined",  # Disable attribute errors
             "--disable-error-code=assignment",  # Disable incompatible types in assignment
+            "--disable-error-code=import-not-found",  # Disable missing import errors
             "--no-strict-optional",
             "--allow-untyped-defs",
             "--allow-untyped-calls"

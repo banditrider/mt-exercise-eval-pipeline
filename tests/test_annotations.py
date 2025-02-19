@@ -7,16 +7,94 @@ from pathlib import Path
 
 import pytest
 from dateutil.parser import parse as parse_datetime
+from pydantic import BaseModel
 
 from src.schemas.automated_annotations_schema import (
     Annotations,
     ExerciseAnnotation,
     TechniqueAnnotation,
 )
-from src.schemas.metrics_schema import BloomLevel, BooleanMetricValue
+from src.schemas.metrics_schema import (
+    BloomLevel,
+    DifficultyLevel,
+    ExerciseRelevance,
+    validate_strict_bool,
+)
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
+
+
+class _BoolModel(BaseModel):
+    """Helper Pydantic model for testing boolean conversion."""
+
+    value: bool
+
+
+def test_pydantic_boolean_conversion():
+    """Test Pydantic's default boolean conversion behavior."""
+    # Test valid conversions
+    assert _BoolModel(value=True).value is True
+    assert _BoolModel(value=False).value is False
+    assert _BoolModel(value=1).value is True
+    assert _BoolModel(value=0).value is False
+    assert _BoolModel(value=1.0).value is True
+    assert _BoolModel(value=0.0).value is False
+
+    # Test invalid conversions
+    with pytest.raises(ValueError):
+        _BoolModel(value=2)  # Non 0/1 integers should fail
+    with pytest.raises(ValueError):
+        _BoolModel(value=1.5)  # Non 0.0/1.0 floats should fail
+    with pytest.raises(ValueError):
+        _BoolModel(value=-1)  # Negative numbers should fail
+
+
+def test_boolean_conversion():
+    """Test Python's built-in boolean conversion behavior."""
+    # Test valid conversions
+    assert bool(True) is True
+    assert bool(False) is False
+    assert bool(1) is True
+    assert bool(0) is False
+    assert bool(1.0) is True
+    assert bool(0.0) is False
+
+    # Test other numeric values (all non-zero values become True in Python)
+    assert bool(2) is True
+    assert bool(-1) is True
+    assert bool(1.5) is True
+
+
+def test_strict_boolean_validation():
+    """Test our custom strict boolean validation."""
+    # Test valid conversions
+    assert validate_strict_bool(True) is True
+    assert validate_strict_bool(False) is False
+    assert validate_strict_bool(1) is True
+    assert validate_strict_bool(0) is False
+    assert validate_strict_bool(1.0) is True
+    assert validate_strict_bool(0.0) is False
+    assert validate_strict_bool("1") is True
+    assert validate_strict_bool("0") is False
+
+    # Test invalid conversions
+    with pytest.raises(ValueError):
+        validate_strict_bool(2)  # Non 0/1 integers should fail
+    with pytest.raises(ValueError):
+        validate_strict_bool(1.5)  # Non 0.0/1.0 floats should fail
+    with pytest.raises(ValueError):
+        validate_strict_bool(-1)  # Negative numbers should fail
+    with pytest.raises(ValueError):
+        validate_strict_bool("true")  # Invalid strings should fail
+    with pytest.raises(ValueError):
+        validate_strict_bool("false")  # Invalid strings should fail
+    with pytest.raises(ValueError):
+        validate_strict_bool("yes")  # Invalid strings should fail
+    with pytest.raises(ValueError):
+        validate_strict_bool("")  # Empty string should fail
+    with pytest.raises(ValueError):
+        validate_strict_bool(None)  # None should fail
 
 
 @pytest.fixture(autouse=True)
@@ -89,12 +167,12 @@ def test_expert_annotation_conversion(sample_expert_annotations: Path):
 
     # Test boolean metric conversion
     task_is_clear = exercise.metrics["task_is_clear"]["expert/test"]
-    assert isinstance(task_is_clear.score, BooleanMetricValue)
-    assert task_is_clear.score.value is True
+    assert isinstance(task_is_clear.score, bool)
+    assert task_is_clear.score is True
 
     task_is_solvable = exercise.metrics["task_is_solvable"]["expert/test"]
-    assert isinstance(task_is_solvable.score, BooleanMetricValue)
-    assert task_is_solvable.score.value is False
+    assert isinstance(task_is_solvable.score, bool)
+    assert task_is_solvable.score is False
 
     # Test enum metric conversion
     bloom_level = exercise.metrics["bloom_level_of_exercise"]["expert/test"]
@@ -154,5 +232,92 @@ def test_expert_annotation_update(sample_expert_annotations: Path):
 
     # Verify metric values
     task_is_clear = exercise.metrics["task_is_clear"]["expert/test"]
-    assert isinstance(task_is_clear.score, BooleanMetricValue)
-    assert task_is_clear.score.value is True
+    assert isinstance(task_is_clear.score, bool)
+    assert task_is_clear.score is True
+
+
+def test_enum_conversion():
+    """Test enhanced enum value conversion."""
+    # Test BloomLevel conversions for all valid values
+    assert BloomLevel("1") == BloomLevel.REMEMBER
+    assert BloomLevel(1) == BloomLevel.REMEMBER
+    assert BloomLevel(1.0) == BloomLevel.REMEMBER
+    assert BloomLevel("1.0") == BloomLevel.REMEMBER
+
+    assert BloomLevel("2") == BloomLevel.UNDERSTAND
+    assert BloomLevel(2) == BloomLevel.UNDERSTAND
+    assert BloomLevel(2.0) == BloomLevel.UNDERSTAND
+    assert BloomLevel("2.0") == BloomLevel.UNDERSTAND
+
+    assert BloomLevel("3") == BloomLevel.APPLY
+    assert BloomLevel(3) == BloomLevel.APPLY
+    assert BloomLevel(3.0) == BloomLevel.APPLY
+    assert BloomLevel("3.0") == BloomLevel.APPLY
+
+    assert BloomLevel("4") == BloomLevel.ANALYZE
+    assert BloomLevel(4) == BloomLevel.ANALYZE
+    assert BloomLevel(4.0) == BloomLevel.ANALYZE
+    assert BloomLevel("4.0") == BloomLevel.ANALYZE
+
+    # Test DifficultyLevel conversions for boundary values
+    assert DifficultyLevel("0") == DifficultyLevel.INTUITIVE
+    assert DifficultyLevel(0) == DifficultyLevel.INTUITIVE
+    assert DifficultyLevel(0.0) == DifficultyLevel.INTUITIVE
+    assert DifficultyLevel("0.0") == DifficultyLevel.INTUITIVE
+
+    assert DifficultyLevel("4") == DifficultyLevel.EXPERT
+    assert DifficultyLevel(4) == DifficultyLevel.EXPERT
+    assert DifficultyLevel(4.0) == DifficultyLevel.EXPERT
+    assert DifficultyLevel("4.0") == DifficultyLevel.EXPERT
+
+    # Test ExerciseRelevance conversions for boundary values
+    assert ExerciseRelevance("0") == ExerciseRelevance.IRRELEVANT
+    assert ExerciseRelevance(0) == ExerciseRelevance.IRRELEVANT
+    assert ExerciseRelevance(0.0) == ExerciseRelevance.IRRELEVANT
+    assert ExerciseRelevance("0.0") == ExerciseRelevance.IRRELEVANT
+
+    assert ExerciseRelevance("2") == ExerciseRelevance.CENTRAL_THEME
+    assert ExerciseRelevance(2) == ExerciseRelevance.CENTRAL_THEME
+    assert ExerciseRelevance(2.0) == ExerciseRelevance.CENTRAL_THEME
+    assert ExerciseRelevance("2.0") == ExerciseRelevance.CENTRAL_THEME
+
+    # Test invalid values
+    with pytest.raises(ValueError):
+        BloomLevel(1.5)  # Non-integer float should fail
+    with pytest.raises(ValueError):
+        DifficultyLevel("invalid")  # Invalid string should fail
+    with pytest.raises(ValueError):
+        ExerciseRelevance(5)  # Out of range integer should fail
+
+
+def test_metric_name_normalization():
+    """Test that metric names are normalized to use underscores."""
+    # Create an annotation with both dash and underscore metric names
+    exercise = ExerciseAnnotation(
+        metrics={
+            "task-is-clear": {"llm-as-a-judge/test": TechniqueAnnotation(score=True)},
+            "task_is_solvable": {"expert/test": TechniqueAnnotation(score=False)},
+        }
+    )
+
+    # Serialize the annotation
+    data = exercise.model_dump()
+
+    # Check that all metric names use underscores
+    assert "task_is_clear" in data["metrics"]
+    assert "task-is-clear" not in data["metrics"]
+    assert "task_is_solvable" in data["metrics"]
+
+    # Test updating with dashed metric names
+    exercise.update_from_expert(
+        {
+            "task-is-clear": True,
+            "task_is_solvable": False,
+        },
+        expert_id="expert/test",
+    )
+
+    # Verify that metrics are stored with underscores
+    assert "task_is_clear" in exercise.metrics
+    assert "task-is-clear" not in exercise.metrics
+    assert "task_is_solvable" in exercise.metrics
