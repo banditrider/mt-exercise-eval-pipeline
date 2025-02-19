@@ -79,12 +79,6 @@ class BooleanMetricValue(BaseModel):
     """Model for boolean metric values with validation."""
 
     value: bool = Field(..., description="The boolean value of the metric")
-    confidence: Optional[float] = Field(
-        default=None, description="Optional confidence score between 0 and 1", ge=0, le=1
-    )
-    explanation: Optional[str] = Field(
-        default=None, description="Optional explanation for the value"
-    )
 
     @validator("value", pre=True)
     def convert_integer_bool(cls, v):

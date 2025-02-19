@@ -18,10 +18,6 @@ class TechniqueAnnotation(BaseModel):
     """Model for technique-specific annotations."""
 
     score: MetricValueType = Field(..., description="The score assigned by this technique")
-    confidence: Optional[float] = Field(
-        default=None, description="Confidence score between 0 and 1", ge=0, le=1
-    )
-    explanation: Optional[str] = Field(default=None, description="Explanation for the score")
 
 
 # Type alias for the metrics structure

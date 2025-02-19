@@ -116,8 +116,6 @@ def test_expert_annotation_conversion(sample_expert_annotations: Path):
         technique = techniques["expert/test"]
         assert isinstance(technique, TechniqueAnnotation)
         assert hasattr(technique, "score")
-        assert technique.confidence is None
-        assert technique.explanation is None
 
 
 def test_expert_annotation_update(sample_expert_annotations: Path):
