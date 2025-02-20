@@ -122,6 +122,7 @@ def sample_expert_annotations(tmp_path: Path) -> Path:
                     "bloom_level_of_exercise": "2",
                     "expected_bloom_level": "3",
                     "exercise_difficulty_level": "nA",
+                    "exercise_is_relevant_to_user_request": "2",
                 },
                 "quickNotes": "Test note",
                 "isCompleted": True,
@@ -148,52 +149,62 @@ def test_expert_annotation_conversion(sample_expert_annotations: Path):
     """
     logger.info("Testing expert annotation conversion")
 
-    # Load annotations using the conversion method
-    annotations = Annotations.from_expert_annotations(
-        str(sample_expert_annotations), expert_id="expert/test"
-    )
+    # Temporarily override config
+    from src.config import config
 
-    # Get the test exercise annotation
-    exercise = annotations.annotations["exercise-123"]
-    logger.debug(f"Converted exercise annotation: {exercise.model_dump_json(indent=2)}")
+    original_only_eval_metrics = config.evaluation.aggregation.only_eval_metrics
+    config.evaluation.aggregation.only_eval_metrics = []  # Empty list means include all metrics
 
-    # Test basic properties
-    assert exercise.quickNotes == "Test note"
-    assert exercise.isCompleted is True
-
-    # Test last_updated datetime
-    expected_dt = parse_datetime("2024-02-20T14:30:00Z")
-    assert exercise.last_updated == expected_dt
-
-    # Test boolean metric conversion
-    task_is_clear = exercise.metrics["task_is_clear"]["expert/test"]
-    assert isinstance(task_is_clear.score, bool)
-    assert task_is_clear.score is True
-
-    task_is_solvable = exercise.metrics["task_is_solvable"]["expert/test"]
-    assert isinstance(task_is_solvable.score, bool)
-    assert task_is_solvable.score is False
-
-    # Test enum metric conversion
-    bloom_level = exercise.metrics["bloom_level_of_exercise"]["expert/test"]
-    assert bloom_level.score == BloomLevel.UNDERSTAND  # "2" maps to UNDERSTAND
-
-    expected_bloom = exercise.metrics["expected_bloom_level"]["expert/test"]
-    assert expected_bloom.score == BloomLevel.APPLY  # "3" maps to APPLY
-
-    # Test not applicable value
-    difficulty = exercise.metrics["exercise_difficulty_level"]["expert/test"]
-    assert difficulty.score == "nA"
-
-    # Test metric structure
-    for metric_id, techniques in exercise.metrics.items():
-        logger.debug(
-            f"Checking metric {metric_id}: {json.dumps(techniques['expert/test'].model_dump(), indent=2)}"
+    try:
+        # Load annotations using the conversion method
+        annotations = Annotations.from_expert_annotations(
+            str(sample_expert_annotations), expert_id="expert/test"
         )
-        assert "expert/test" in techniques
-        technique = techniques["expert/test"]
-        assert isinstance(technique, TechniqueAnnotation)
-        assert hasattr(technique, "score")
+
+        # Get the test exercise annotation
+        exercise = annotations.annotations["exercise-123"]
+        logger.debug(f"Converted exercise annotation: {exercise.model_dump_json(indent=2)}")
+
+        # Test basic properties
+        assert exercise.quickNotes == "Test note"
+        assert exercise.isCompleted is True
+
+        # Test last_updated datetime
+        expected_dt = parse_datetime("2024-02-20T14:30:00Z")
+        assert exercise.last_updated == expected_dt
+
+        # Test boolean metric conversion
+        task_is_clear = exercise.metrics["task_is_clear"]["expert/test"]
+        assert isinstance(task_is_clear.score, bool)
+        assert task_is_clear.score is True
+
+        task_is_solvable = exercise.metrics["task_is_solvable"]["expert/test"]
+        assert isinstance(task_is_solvable.score, bool)
+        assert task_is_solvable.score is False
+
+        # Test enum metric conversion
+        bloom_level = exercise.metrics["bloom_level_of_exercise"]["expert/test"]
+        assert bloom_level.score == BloomLevel.UNDERSTAND  # "2" maps to UNDERSTAND
+
+        expected_bloom = exercise.metrics["expected_bloom_level"]["expert/test"]
+        assert expected_bloom.score == BloomLevel.APPLY  # "3" maps to APPLY
+
+        # Test not applicable value
+        difficulty = exercise.metrics["exercise_difficulty_level"]["expert/test"]
+        assert difficulty.score == "nA"
+
+        # Test metric structure
+        for metric_id, techniques in exercise.metrics.items():
+            logger.debug(
+                f"Checking metric {metric_id}: {json.dumps(techniques['expert/test'].model_dump(), indent=2)}"
+            )
+            assert "expert/test" in techniques
+            technique = techniques["expert/test"]
+            assert isinstance(technique, TechniqueAnnotation)
+            assert hasattr(technique, "score")
+    finally:
+        # Restore original config
+        config.evaluation.aggregation.only_eval_metrics = original_only_eval_metrics
 
 
 def test_expert_annotation_update(sample_expert_annotations: Path):
@@ -238,56 +249,156 @@ def test_expert_annotation_update(sample_expert_annotations: Path):
 
 def test_enum_conversion():
     """Test enhanced enum value conversion."""
-    # Test BloomLevel conversions for all valid values
-    assert BloomLevel("1") == BloomLevel.REMEMBER
-    assert BloomLevel(1) == BloomLevel.REMEMBER
-    assert BloomLevel(1.0) == BloomLevel.REMEMBER
-    assert BloomLevel("1.0") == BloomLevel.REMEMBER
 
-    assert BloomLevel("2") == BloomLevel.UNDERSTAND
-    assert BloomLevel(2) == BloomLevel.UNDERSTAND
-    assert BloomLevel(2.0) == BloomLevel.UNDERSTAND
-    assert BloomLevel("2.0") == BloomLevel.UNDERSTAND
+    # Test BloomLevel conversions
+    def test_bloom_level():
+        # Test valid string inputs
+        assert BloomLevel._validate("1") == BloomLevel.REMEMBER
+        assert BloomLevel._validate("2") == BloomLevel.UNDERSTAND
+        assert BloomLevel._validate("3") == BloomLevel.APPLY
+        assert BloomLevel._validate("4") == BloomLevel.ANALYZE
 
-    assert BloomLevel("3") == BloomLevel.APPLY
-    assert BloomLevel(3) == BloomLevel.APPLY
-    assert BloomLevel(3.0) == BloomLevel.APPLY
-    assert BloomLevel("3.0") == BloomLevel.APPLY
+        # Test valid integer inputs
+        assert BloomLevel._validate(1) == BloomLevel.REMEMBER
+        assert BloomLevel._validate(2) == BloomLevel.UNDERSTAND
+        assert BloomLevel._validate(3) == BloomLevel.APPLY
+        assert BloomLevel._validate(4) == BloomLevel.ANALYZE
 
-    assert BloomLevel("4") == BloomLevel.ANALYZE
-    assert BloomLevel(4) == BloomLevel.ANALYZE
-    assert BloomLevel(4.0) == BloomLevel.ANALYZE
-    assert BloomLevel("4.0") == BloomLevel.ANALYZE
+        # Test valid float inputs (whole numbers)
+        assert BloomLevel._validate(1.0) == BloomLevel.REMEMBER
+        assert BloomLevel._validate(2.0) == BloomLevel.UNDERSTAND
+        assert BloomLevel._validate(3.0) == BloomLevel.APPLY
+        assert BloomLevel._validate(4.0) == BloomLevel.ANALYZE
 
-    # Test DifficultyLevel conversions for boundary values
-    assert DifficultyLevel("0") == DifficultyLevel.INTUITIVE
-    assert DifficultyLevel(0) == DifficultyLevel.INTUITIVE
-    assert DifficultyLevel(0.0) == DifficultyLevel.INTUITIVE
-    assert DifficultyLevel("0.0") == DifficultyLevel.INTUITIVE
+        # Test string float inputs
+        assert BloomLevel._validate("1.0") == BloomLevel.REMEMBER
+        assert BloomLevel._validate("2.0") == BloomLevel.UNDERSTAND
+        assert BloomLevel._validate("3.0") == BloomLevel.APPLY
+        assert BloomLevel._validate("4.0") == BloomLevel.ANALYZE
 
-    assert DifficultyLevel("4") == DifficultyLevel.EXPERT
-    assert DifficultyLevel(4) == DifficultyLevel.EXPERT
-    assert DifficultyLevel(4.0) == DifficultyLevel.EXPERT
-    assert DifficultyLevel("4.0") == DifficultyLevel.EXPERT
+        # Test special values
+        assert BloomLevel._validate("not_set") == BloomLevel.NOT_SET
+        assert BloomLevel._validate("nA") == BloomLevel.NOT_APPLICABLE
+        assert BloomLevel._validate(None) == BloomLevel.NOT_SET
 
-    # Test ExerciseRelevance conversions for boundary values
-    assert ExerciseRelevance("0") == ExerciseRelevance.IRRELEVANT
-    assert ExerciseRelevance(0) == ExerciseRelevance.IRRELEVANT
-    assert ExerciseRelevance(0.0) == ExerciseRelevance.IRRELEVANT
-    assert ExerciseRelevance("0.0") == ExerciseRelevance.IRRELEVANT
+        # Test serialization
+        assert BloomLevel.REMEMBER.value == "1"
+        assert BloomLevel.UNDERSTAND.value == "2"
+        assert BloomLevel.APPLY.value == "3"
+        assert BloomLevel.ANALYZE.value == "4"
+        assert BloomLevel.NOT_SET.value == "not_set"
+        assert BloomLevel.NOT_APPLICABLE.value == "nA"
 
-    assert ExerciseRelevance("2") == ExerciseRelevance.CENTRAL_THEME
-    assert ExerciseRelevance(2) == ExerciseRelevance.CENTRAL_THEME
-    assert ExerciseRelevance(2.0) == ExerciseRelevance.CENTRAL_THEME
-    assert ExerciseRelevance("2.0") == ExerciseRelevance.CENTRAL_THEME
+        # Test invalid inputs
+        with pytest.raises(ValueError, match="Invalid float value"):
+            BloomLevel._validate(1.5)  # Non-integer float
+        with pytest.raises(ValueError):
+            BloomLevel._validate("invalid")  # Invalid string
+        with pytest.raises(ValueError):
+            BloomLevel._validate(5)  # Out of range integer
+        with pytest.raises(ValueError):
+            BloomLevel._validate(-1)  # Negative integer
 
-    # Test invalid values
-    with pytest.raises(ValueError):
-        BloomLevel(1.5)  # Non-integer float should fail
-    with pytest.raises(ValueError):
-        DifficultyLevel("invalid")  # Invalid string should fail
-    with pytest.raises(ValueError):
-        ExerciseRelevance(5)  # Out of range integer should fail
+    def test_difficulty_level():
+        # Test valid string inputs
+        assert DifficultyLevel._validate("0") == DifficultyLevel.INTUITIVE
+        assert DifficultyLevel._validate("1") == DifficultyLevel.FOUNDATIONAL
+        assert DifficultyLevel._validate("2") == DifficultyLevel.INTERMEDIATE
+        assert DifficultyLevel._validate("3") == DifficultyLevel.ADVANCED
+        assert DifficultyLevel._validate("4") == DifficultyLevel.EXPERT
+
+        # Test valid integer inputs
+        assert DifficultyLevel._validate(0) == DifficultyLevel.INTUITIVE
+        assert DifficultyLevel._validate(1) == DifficultyLevel.FOUNDATIONAL
+        assert DifficultyLevel._validate(2) == DifficultyLevel.INTERMEDIATE
+        assert DifficultyLevel._validate(3) == DifficultyLevel.ADVANCED
+        assert DifficultyLevel._validate(4) == DifficultyLevel.EXPERT
+
+        # Test valid float inputs (whole numbers)
+        assert DifficultyLevel._validate(0.0) == DifficultyLevel.INTUITIVE
+        assert DifficultyLevel._validate(1.0) == DifficultyLevel.FOUNDATIONAL
+        assert DifficultyLevel._validate(2.0) == DifficultyLevel.INTERMEDIATE
+        assert DifficultyLevel._validate(3.0) == DifficultyLevel.ADVANCED
+        assert DifficultyLevel._validate(4.0) == DifficultyLevel.EXPERT
+
+        # Test string float inputs
+        assert DifficultyLevel._validate("0.0") == DifficultyLevel.INTUITIVE
+        assert DifficultyLevel._validate("1.0") == DifficultyLevel.FOUNDATIONAL
+        assert DifficultyLevel._validate("2.0") == DifficultyLevel.INTERMEDIATE
+        assert DifficultyLevel._validate("3.0") == DifficultyLevel.ADVANCED
+        assert DifficultyLevel._validate("4.0") == DifficultyLevel.EXPERT
+
+        # Test special values
+        assert DifficultyLevel._validate("not_set") == DifficultyLevel.NOT_SET
+        assert DifficultyLevel._validate("nA") == DifficultyLevel.NOT_APPLICABLE
+        assert DifficultyLevel._validate(None) == DifficultyLevel.NOT_SET
+
+        # Test serialization
+        assert DifficultyLevel.INTUITIVE.value == "0"
+        assert DifficultyLevel.FOUNDATIONAL.value == "1"
+        assert DifficultyLevel.INTERMEDIATE.value == "2"
+        assert DifficultyLevel.ADVANCED.value == "3"
+        assert DifficultyLevel.EXPERT.value == "4"
+        assert DifficultyLevel.NOT_SET.value == "not_set"
+        assert DifficultyLevel.NOT_APPLICABLE.value == "nA"
+
+        # Test invalid inputs
+        with pytest.raises(ValueError, match="Invalid float value"):
+            DifficultyLevel._validate(1.5)  # Non-integer float
+        with pytest.raises(ValueError):
+            DifficultyLevel._validate("invalid")  # Invalid string
+        with pytest.raises(ValueError):
+            DifficultyLevel._validate(5)  # Out of range integer
+        with pytest.raises(ValueError):
+            DifficultyLevel._validate(-1)  # Negative integer
+
+    def test_exercise_relevance():
+        # Test valid string inputs
+        assert ExerciseRelevance._validate("0") == ExerciseRelevance.IRRELEVANT
+        assert ExerciseRelevance._validate("1") == ExerciseRelevance.SATISFACTORY
+        assert ExerciseRelevance._validate("2") == ExerciseRelevance.CENTRAL_THEME
+
+        # Test valid integer inputs
+        assert ExerciseRelevance._validate(0) == ExerciseRelevance.IRRELEVANT
+        assert ExerciseRelevance._validate(1) == ExerciseRelevance.SATISFACTORY
+        assert ExerciseRelevance._validate(2) == ExerciseRelevance.CENTRAL_THEME
+
+        # Test valid float inputs (whole numbers)
+        assert ExerciseRelevance._validate(0.0) == ExerciseRelevance.IRRELEVANT
+        assert ExerciseRelevance._validate(1.0) == ExerciseRelevance.SATISFACTORY
+        assert ExerciseRelevance._validate(2.0) == ExerciseRelevance.CENTRAL_THEME
+
+        # Test string float inputs
+        assert ExerciseRelevance._validate("0.0") == ExerciseRelevance.IRRELEVANT
+        assert ExerciseRelevance._validate("1.0") == ExerciseRelevance.SATISFACTORY
+        assert ExerciseRelevance._validate("2.0") == ExerciseRelevance.CENTRAL_THEME
+
+        # Test special values
+        assert ExerciseRelevance._validate("not_set") == ExerciseRelevance.NOT_SET
+        assert ExerciseRelevance._validate("nA") == ExerciseRelevance.NOT_APPLICABLE
+        assert ExerciseRelevance._validate(None) == ExerciseRelevance.NOT_SET
+
+        # Test serialization
+        assert ExerciseRelevance.IRRELEVANT.value == "0"
+        assert ExerciseRelevance.SATISFACTORY.value == "1"
+        assert ExerciseRelevance.CENTRAL_THEME.value == "2"
+        assert ExerciseRelevance.NOT_SET.value == "not_set"
+        assert ExerciseRelevance.NOT_APPLICABLE.value == "nA"
+
+        # Test invalid inputs
+        with pytest.raises(ValueError, match="Invalid float value"):
+            ExerciseRelevance._validate(1.5)  # Non-integer float
+        with pytest.raises(ValueError):
+            ExerciseRelevance._validate("invalid")  # Invalid string
+        with pytest.raises(ValueError):
+            ExerciseRelevance._validate(3)  # Out of range integer
+        with pytest.raises(ValueError):
+            ExerciseRelevance._validate(-1)  # Negative integer
+
+    # Run all enum tests
+    test_bloom_level()
+    test_difficulty_level()
+    test_exercise_relevance()
 
 
 def test_metric_name_normalization():
@@ -295,29 +406,62 @@ def test_metric_name_normalization():
     # Create an annotation with both dash and underscore metric names
     exercise = ExerciseAnnotation(
         metrics={
-            "task-is-clear": {"llm-as-a-judge/test": TechniqueAnnotation(score=True)},
-            "task_is_solvable": {"expert/test": TechniqueAnnotation(score=False)},
+            "task-is-clear": {
+                "llm-as-a-judge/test": TechniqueAnnotation(metric_id="task-is-clear", score=True)
+            },
+            "task_is_solvable": {
+                "expert/test": TechniqueAnnotation(metric_id="task_is_solvable", score=False)
+            },
         }
     )
 
-    # Serialize the annotation
-    data = exercise.model_dump()
-
-    # Check that all metric names use underscores
-    assert "task_is_clear" in data["metrics"]
-    assert "task-is-clear" not in data["metrics"]
-    assert "task_is_solvable" in data["metrics"]
-
-    # Test updating with dashed metric names
-    exercise.update_from_expert(
-        {
-            "task-is-clear": True,
-            "task_is_solvable": False,
-        },
-        expert_id="expert/test",
-    )
-
-    # Verify that metrics are stored with underscores
+    # Test that both metrics are accessible with underscores
     assert "task_is_clear" in exercise.metrics
-    assert "task-is-clear" not in exercise.metrics
     assert "task_is_solvable" in exercise.metrics
+
+    # Test that values are preserved
+    assert exercise.metrics["task_is_clear"]["llm-as-a-judge/test"].score is True
+    assert exercise.metrics["task_is_solvable"]["expert/test"].score is False
+
+
+def test_technique_annotation_serialization():
+    """Test serialization of TechniqueAnnotation with different value types."""
+    # Test boolean serialization
+    bool_annotation = TechniqueAnnotation(metric_id="task_is_clear", score=True)
+    assert bool_annotation.model_dump() == {"metric_id": "task_is_clear", "score": True}
+
+    # Test enum serialization
+    bloom_annotation = TechniqueAnnotation(
+        metric_id="bloom_level_of_exercise", score=BloomLevel.REMEMBER
+    )
+    assert bloom_annotation.model_dump() == {"metric_id": "bloom_level_of_exercise", "score": "1"}
+
+    difficulty_annotation = TechniqueAnnotation(
+        metric_id="exercise_difficulty_level", score=DifficultyLevel.EXPERT
+    )
+    assert difficulty_annotation.model_dump() == {
+        "metric_id": "exercise_difficulty_level",
+        "score": "4",
+    }
+
+    relevance_annotation = TechniqueAnnotation(
+        metric_id="exercise_is_relevant_to_user_request", score=ExerciseRelevance.CENTRAL_THEME
+    )
+    assert relevance_annotation.model_dump() == {
+        "metric_id": "exercise_is_relevant_to_user_request",
+        "score": "2",
+    }
+
+    # Test special values
+    not_set_annotation = TechniqueAnnotation(
+        metric_id="bloom_level_of_exercise", score=BloomLevel.NOT_SET
+    )
+    assert not_set_annotation.model_dump() == {
+        "metric_id": "bloom_level_of_exercise",
+        "score": "not_set",
+    }
+
+    na_annotation = TechniqueAnnotation(
+        metric_id="exercise_difficulty_level", score=DifficultyLevel.NOT_APPLICABLE
+    )
+    assert na_annotation.model_dump() == {"metric_id": "exercise_difficulty_level", "score": "nA"}

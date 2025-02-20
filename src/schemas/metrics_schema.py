@@ -1,9 +1,15 @@
 """Schema definitions for metrics and their value types."""
 
 from enum import Enum
-from typing import Dict, Optional, Union
+from typing import Any, Dict, List, Optional, Type, Union, cast
 
-from pydantic import BaseModel, Field, field_validator  # type: ignore
+from pydantic import BaseModel, Field, GetCoreSchemaHandler, field_validator
+from pydantic.functional_serializers import PlainSerializer
+from pydantic_core import CoreSchema, core_schema
+from typing_extensions import Annotated
+
+# Create a serializer for enum values
+EnumStr = PlainSerializer(lambda v: str(v), return_type=str, when_used="json")
 
 
 class BloomLevel(str, Enum):
@@ -16,53 +22,61 @@ class BloomLevel(str, Enum):
     ANALYZE = "4"
     NOT_APPLICABLE = "nA"
 
+    __min_numeric = 1  # private class variables no accessible from outside - so they're not part of the enum instance
+    __max_numeric = 4
+
     @classmethod
-    def _missing_(cls, value):
-        """Handle various input types for conversion.
-
-        Accepts:
-        - Integers (1-4)
-        - Floats (1.0-4.0)
-        - Strings ("1"-"4", "1.0"-"4.0")
-        """
-        if value is None:
+    def _normalize_value(cls, v: Any) -> str:
+        """Convert input values to a string representation."""
+        if v is None:
             return cls.NOT_SET
-
-        # Handle float inputs
-        if isinstance(value, float):
-            # Check if it's a whole number
-            if value.is_integer() and 1 <= value <= 4:
-                str_value = str(int(value))
-                try:
-                    return next(m for m in cls if m.value == str_value)
-                except StopIteration:
-                    return None
-            return None
-
-        # Handle string inputs that might be floats
-        if isinstance(value, str):
+        if isinstance(v, float):
+            if v.is_integer():
+                return str(int(v))
+            raise ValueError(f"Invalid float value: {v}. Must be a whole number.")
+        if isinstance(v, int):
+            return str(v)
+        if isinstance(v, str):
+            # If the string represents a number, convert it to the normalized string form.
             try:
-                float_val = float(value)
-                if float_val.is_integer() and 1 <= float_val <= 4:
-                    str_value = str(int(float_val))
-                    try:
-                        return next(m for m in cls if m.value == str_value)
-                    except StopIteration:
-                        return None
+                f = float(v)
+                if f.is_integer():
+                    return str(int(f))
             except ValueError:
                 pass
+            return v
+        if isinstance(v, Enum):
+            return v.value
+        raise ValueError(f"Invalid type {type(v)} for value {v}")
 
-        # Handle integer inputs
-        if isinstance(value, int):
-            if 1 <= value <= 4:
-                str_value = str(value)
-                try:
-                    return next(m for m in cls if m.value == str_value)
-                except StopIteration:
-                    return None
-            return None
+    @classmethod
+    def _validate(cls, v: Any) -> "BloomLevel":
+        """Validate and convert input values."""
+        if isinstance(v, cls):
+            return v
+        normalized = cls._normalize_value(v)
+        # Allow special values without numeric validation
+        if normalized in {cls.NOT_SET.value, cls.NOT_APPLICABLE.value}:
+            return cls(normalized)
+        # Must be an integer string within range
+        try:
+            num = int(normalized)
+            if num < int(cls.__min_numeric):
+                raise ValueError(f"Value '{v}' is below the minimum allowed {cls.__min_numeric}.")
+            if num > int(cls.__max_numeric):
+                raise ValueError(f"Value '{v}' is above the maximum allowed {cls.__max_numeric}.")
+            return cls(normalized)
+        except ValueError as e:
+            if str(e).startswith("Value"):
+                raise
+            raise ValueError(f"Value '{v}' is not a valid integer.")
 
-        return None
+    @classmethod
+    def __get_pydantic_core_schema__(
+        cls, source_type: Any, handler: GetCoreSchemaHandler
+    ) -> core_schema.CoreSchema:
+        """Tell Pydantic to use our _validate function for conversion."""
+        return core_schema.no_info_plain_validator_function(cls._validate)
 
 
 class DifficultyLevel(str, Enum):
@@ -76,53 +90,61 @@ class DifficultyLevel(str, Enum):
     EXPERT = "4"
     NOT_APPLICABLE = "nA"
 
+    __min_numeric = 0
+    __max_numeric = 4
+
     @classmethod
-    def _missing_(cls, value):
-        """Handle various input types for conversion.
-
-        Accepts:
-        - Integers (0-4)
-        - Floats (0.0-4.0)
-        - Strings ("0"-"4", "0.0"-"4.0")
-        """
-        if value is None:
+    def _normalize_value(cls, v: Any) -> str:
+        """Convert input values to a string representation."""
+        if v is None:
             return cls.NOT_SET
-
-        # Handle float inputs
-        if isinstance(value, float):
-            # Check if it's a whole number
-            if value.is_integer() and 0 <= value <= 4:
-                str_value = str(int(value))
-                try:
-                    return next(m for m in cls if m.value == str_value)
-                except StopIteration:
-                    return None
-            return None
-
-        # Handle string inputs that might be floats
-        if isinstance(value, str):
+        if isinstance(v, float):
+            if v.is_integer():
+                return str(int(v))
+            raise ValueError(f"Invalid float value: {v}. Must be a whole number.")
+        if isinstance(v, int):
+            return str(v)
+        if isinstance(v, str):
+            # If the string represents a number, convert it to the normalized string form.
             try:
-                float_val = float(value)
-                if float_val.is_integer() and 0 <= float_val <= 4:
-                    str_value = str(int(float_val))
-                    try:
-                        return next(m for m in cls if m.value == str_value)
-                    except StopIteration:
-                        return None
+                f = float(v)
+                if f.is_integer():
+                    return str(int(f))
             except ValueError:
                 pass
+            return v
+        if isinstance(v, Enum):
+            return v.value
+        raise ValueError(f"Invalid type {type(v)} for value {v}")
 
-        # Handle integer inputs
-        if isinstance(value, int):
-            if 0 <= value <= 4:
-                str_value = str(value)
-                try:
-                    return next(m for m in cls if m.value == str_value)
-                except StopIteration:
-                    return None
-            return None
+    @classmethod
+    def _validate(cls, v: Any) -> "DifficultyLevel":
+        """Validate and convert input values."""
+        if isinstance(v, cls):
+            return v
+        normalized = cls._normalize_value(v)
+        # Allow special values without numeric validation
+        if normalized in {cls.NOT_SET.value, cls.NOT_APPLICABLE.value}:
+            return cls(normalized)
+        # Must be an integer string within range
+        try:
+            num = int(normalized)
+            if num < int(cls.__min_numeric):
+                raise ValueError(f"Value '{v}' is below the minimum allowed {cls.__min_numeric}.")
+            if num > int(cls.__max_numeric):
+                raise ValueError(f"Value '{v}' is above the maximum allowed {cls.__max_numeric}.")
+            return cls(normalized)
+        except ValueError as e:
+            if str(e).startswith("Value"):
+                raise
+            raise ValueError(f"Value '{v}' is not a valid integer.")
 
-        return None
+    @classmethod
+    def __get_pydantic_core_schema__(
+        cls, source_type: Any, handler: GetCoreSchemaHandler
+    ) -> core_schema.CoreSchema:
+        """Tell Pydantic to use our _validate function for conversion."""
+        return core_schema.no_info_plain_validator_function(cls._validate)
 
 
 class ExerciseRelevance(str, Enum):
@@ -134,53 +156,70 @@ class ExerciseRelevance(str, Enum):
     CENTRAL_THEME = "2"
     NOT_APPLICABLE = "nA"
 
+    __min_numeric = 0
+    __max_numeric = 2
+
     @classmethod
-    def _missing_(cls, value):
-        """Handle various input types for conversion.
-
-        Accepts:
-        - Integers (0-2)
-        - Floats (0.0-2.0)
-        - Strings ("0"-"2", "0.0"-"2.0")
-        """
-        if value is None:
+    def _normalize_value(cls, v: Any) -> str:
+        """Convert input values to a string representation."""
+        if v is None:
             return cls.NOT_SET
-
-        # Handle float inputs
-        if isinstance(value, float):
-            # Check if it's a whole number
-            if value.is_integer() and 0 <= value <= 2:
-                str_value = str(int(value))
-                try:
-                    return next(m for m in cls if m.value == str_value)
-                except StopIteration:
-                    return None
-            return None
-
-        # Handle string inputs that might be floats
-        if isinstance(value, str):
+        if isinstance(v, float):
+            if v.is_integer():
+                return str(int(v))
+            raise ValueError(f"Invalid float value: {v}. Must be a whole number.")
+        if isinstance(v, int):
+            return str(v)
+        if isinstance(v, str):
+            # If the string represents a number, convert it to the normalized string form.
             try:
-                float_val = float(value)
-                if float_val.is_integer() and 0 <= float_val <= 2:
-                    str_value = str(int(float_val))
-                    try:
-                        return next(m for m in cls if m.value == str_value)
-                    except StopIteration:
-                        return None
+                f = float(v)
+                if f.is_integer():
+                    return str(int(f))
             except ValueError:
                 pass
+            return v
+        if isinstance(v, Enum):
+            return v.value
+        raise ValueError(f"Invalid type {type(v)} for value {v}")
 
-        # Handle integer inputs
-        if isinstance(value, int):
-            if 0 <= value <= 2:
-                str_value = str(value)
-                try:
-                    return next(m for m in cls if m.value == str_value)
-                except StopIteration:
-                    return None
-            return None
+    @classmethod
+    def _validate(cls, v: Any) -> "ExerciseRelevance":
+        """Validate and convert input values."""
+        if isinstance(v, cls):
+            return v
+        normalized = cls._normalize_value(v)
+        # Allow special values without numeric validation
+        if normalized in {cls.NOT_SET.value, cls.NOT_APPLICABLE.value}:
+            return cls(normalized)
+        # Must be an integer string within range
+        try:
+            num = int(normalized)
+            if num < int(cls.__min_numeric):
+                raise ValueError(f"Value '{v}' is below the minimum allowed {cls.__min_numeric}.")
+            if num > int(cls.__max_numeric):
+                raise ValueError(f"Value '{v}' is above the maximum allowed {cls.__max_numeric}.")
+            return cls(normalized)
+        except ValueError as e:
+            if str(e).startswith("Value"):
+                raise
+            raise ValueError(f"Value '{v}' is not a valid integer.")
 
-        return None
+    @classmethod
+    def __get_pydantic_core_schema__(
+        cls, source_type: Any, handler: GetCoreSchemaHandler
+    ) -> core_schema.CoreSchema:
+        """Tell Pydantic to use our _validate function for conversion."""
+        return core_schema.no_info_plain_validator_function(cls._validate)
+
+
+# Type alias for any valid metric value with serialization
+MetricValueType = Union[
+    Annotated[BloomLevel, EnumStr],
+    Annotated[DifficultyLevel, EnumStr],
+    Annotated[ExerciseRelevance, EnumStr],
+    bool,
+]
 
 
 def calculate_gap(
@@ -208,10 +247,6 @@ def calculate_gap(
     ]:
         return "nA"
     return int(value1.value) - int(value2.value)
-
-
-# Type alias for any valid metric value
-MetricValueType = Union[BloomLevel, DifficultyLevel, ExerciseRelevance, bool]
 
 
 def validate_strict_bool(value: Union[bool, int, float, str]) -> bool:

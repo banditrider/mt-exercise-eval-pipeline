@@ -3,14 +3,21 @@
 import json
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Dict, Literal, Optional, Union
+from typing import Any, Dict, Literal, Optional, Union
 
 from dateutil.parser import parse as parse_datetime  # type: ignore
-from pydantic import BaseModel, Field, field_validator, validator  # type: ignore
+from pydantic import BaseModel, Field, field_validator, model_serializer, validator  # type: ignore
 
 from src.config import config
 from src.schemas.annotation_common import BaseAnnotations, BaseExerciseAnnotation
-from src.schemas.metrics_schema import METRIC_TYPE_MAPPING, MetricValueType, validate_strict_bool
+from src.schemas.metrics_schema import (
+    METRIC_TYPE_MAPPING,
+    BloomLevel,
+    DifficultyLevel,
+    ExerciseRelevance,
+    MetricValueType,
+    validate_strict_bool,
+)
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -31,45 +38,58 @@ def normalize_metric_id(metric_id: str) -> str:
 class TechniqueAnnotation(BaseModel):
     """Model for technique-specific annotations."""
 
+    metric_id: str = Field(..., description="The ID of the metric this annotation is for")
     score: MetricValueType = Field(..., description="The score assigned by this technique")
 
     @field_validator("score", mode="before")
     @classmethod
-    def validate_score(cls, v, info):
-        """Validate and convert score values."""
-        # Try to convert to boolean if it looks like a boolean value
-        try:
-            if isinstance(v, (int, float)) and v in (0, 1, 0.0, 1.0):
-                return validate_strict_bool(v)
-            if isinstance(v, str) and v in ("0", "1", "true", "false", "True", "False"):
-                return validate_strict_bool(v)
-        except ValueError:
-            pass
+    def validate_score(
+        cls, v: Any, info: Any
+    ) -> Union[bool, BloomLevel, DifficultyLevel, ExerciseRelevance]:
+        """Validate and convert score values based on their metric type.
 
-        # Handle float values for enums
-        if isinstance(v, float) and v.is_integer():
-            return str(int(v))  # Convert to string for enum values
+        Args:
+            v: The value to validate
+            info: ValidationInfo object containing the model data
 
-        return v
+        Returns:
+            The validated and converted value
 
-    def model_dump(self, **kwargs):
-        """Custom serialization to standardize output values.
-
-        Ensures:
-        - Booleans are output as true/false (not 0/1)
-        - Enums are output as their string values
+        Raises:
+            ValueError: If the value cannot be converted to a valid type
         """
-        data = super().model_dump(**kwargs)
-        score = data.get("score")
+        # Get the metric type from METRIC_TYPE_MAPPING
+        metric_id = info.data.get("metric_id")
+        if not metric_id:
+            raise ValueError("metric_id is required to validate score")
 
-        # Keep boolean values as is (true/false)
-        if isinstance(score, bool):
-            data["score"] = score
-        # Convert enum to its string value for serialization
-        elif isinstance(score, Enum):
-            data["score"] = score.value
+        normalized_metric_id = normalize_metric_id(metric_id)
+        metric_type = METRIC_TYPE_MAPPING.get(normalized_metric_id)
+        if not metric_type:
+            raise ValueError(f"Unknown metric type for metric_id: {metric_id}")
 
-        return data
+        # Convert based on the metric type
+        if metric_type == bool:
+            try:
+                return validate_strict_bool(v)
+            except ValueError as e:
+                raise ValueError(f"Invalid boolean value for metric {metric_id}: {str(e)}")
+        else:  # Enum type
+            try:
+                # For enums, we need to use their _validate method
+                return metric_type._validate(v)
+            except ValueError as e:
+                raise ValueError(
+                    f"Invalid {metric_type.__name__} value for metric {metric_id}: {str(e)}"
+                )
+
+    @model_serializer
+    def serialize_model(self) -> Dict[str, Any]:
+        """Custom serialization to ensure consistent string output for enum values."""
+        score = self.score
+        if isinstance(score, (BloomLevel, DifficultyLevel, ExerciseRelevance)):
+            return {"metric_id": self.metric_id, "score": score.value}
+        return {"metric_id": self.metric_id, "score": score}
 
 
 # Type alias for the metrics structure
@@ -149,35 +169,28 @@ class ExerciseAnnotation(BaseModel):
                 logger.debug(f"Skipping metric {metric_id} as it's not in only_eval_metrics")
                 continue
 
-            # Get the expected type for this metric
-            metric_type = METRIC_TYPE_MAPPING.get(normalized_metric_id)
-            if not metric_type:
-                logger.warning(f"Unknown metric type for {normalized_metric_id}, skipping")
-                continue
-
             # Initialize the technique dict if needed
             if normalized_metric_id not in self.metrics:
                 self.metrics[normalized_metric_id] = {}
 
-            # Convert the value to the appropriate type
-            if metric_type == bool:
-                logger.debug(f"Converting boolean metric {normalized_metric_id}: {value}")
-                # Use validate_strict_bool for consistent boolean conversion
-                try:
-                    bool_value = validate_strict_bool(value)
-                    technique_value = TechniqueAnnotation(score=bool_value)
-                except ValueError as e:
-                    logger.warning(f"Invalid boolean value for {normalized_metric_id}: {e}")
+            try:
+                # Get the metric type from METRIC_TYPE_MAPPING
+                metric_type = METRIC_TYPE_MAPPING.get(normalized_metric_id)
+                if metric_type is None:
+                    logger.warning(f"Unknown metric type for {normalized_metric_id}, skipping")
                     continue
-            else:  # Enum types
-                logger.debug(f"Converting enum metric {normalized_metric_id}: {value}")
-                technique_value = TechniqueAnnotation(score=metric_type(value))
 
-            # Add the expert's annotation
-            self.metrics[normalized_metric_id][expert_id] = technique_value
-            logger.debug(
-                f"Added {normalized_metric_id} annotation: {technique_value.model_dump_json()}"
-            )
+                # Create technique annotation with normalized metric_id for proper validation
+                technique_value = TechniqueAnnotation(metric_id=normalized_metric_id, score=value)
+
+                # Add the expert's annotation
+                self.metrics[normalized_metric_id][expert_id] = technique_value
+                logger.debug(
+                    f"Added {normalized_metric_id} annotation: {technique_value.model_dump_json()}"
+                )
+            except (ValueError, TypeError) as e:
+                logger.warning(f"Error converting value for {normalized_metric_id}: {e}")
+                continue
 
 
 class Annotations(BaseAnnotations):
@@ -300,7 +313,9 @@ class Annotations(BaseAnnotations):
                     score = metric_type(value)
 
                 # Create technique annotation
-                annotation.metrics[metric_id][expert_id] = TechniqueAnnotation(score=score)
+                annotation.metrics[metric_id][expert_id] = TechniqueAnnotation(
+                    metric_id=metric_id, score=score
+                )
 
             logger.debug(
                 f"Updated annotation for {exercise_id}: {annotation.model_dump_json(indent=2)}"

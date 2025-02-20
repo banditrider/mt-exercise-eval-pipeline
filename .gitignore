@@ -52,3 +52,12 @@ Thumbs.db
 *.bak
 *.tmp
 *~
+
+# archives
+*.zip
+*.tar
+*.tar.gz
+*.tar.bz2
+*.tar.xz
+*.tar.lzma
+*.tar.wim
