@@ -33,6 +33,10 @@ generate-random-annotations = "src.scripts.generate_random_annotations:main"
 aggregate-annotations = "src.scripts.aggregate_annotations:main"
 analyze-annotations = "src.scripts.analyze_annotations:main"
 generate-report = "src.scripts.generate_report:main"
+batch-create = "src.cli.batch:create"
+batch-status = "src.cli.batch:status"
+batch-results = "src.cli.batch:results"
+batch-list = "src.cli.batch:list_batches"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.0.0"

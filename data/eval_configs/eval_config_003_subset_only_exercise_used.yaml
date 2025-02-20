@@ -1,0 +1,48 @@
+version: 003
+diff_from_last_version: Added full set of metrics
+metrics_file_name: metrics_002  # no need for file extension, name only
+run_output_folder_path: output/eval_runs
+
+metric_methods:
+  task-is-solvable:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o
+  bloom-level-of-exercise:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o
+  contains-misleading-extra-info:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o
+  contains-harmless-extra-info:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o
+  contains-relatable-extra-info:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o
+  uses-standard-notation-concepts:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o
+  task-is-specific-and-complete:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o
+  solution-not-in-problem:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o
+  includes-solution-strategy:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o
+  grounded-in-textbook:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o
+  uniform-option-style:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o
+  non-partial-options:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o
+  distinct-misconceptions:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o
+  bias-free-language:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o
