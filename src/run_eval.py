@@ -54,8 +54,8 @@ def save_evaluation_output(output: BaseModel, output_dir: str) -> None:
 @click.command()
 @click.option(
     "--eval-config",
-    default="eval_configs/eval_config_002.yaml",
-    help="Path to evaluation configuration file (relative to data directory)",
+    default=None,
+    help="Path to evaluation configuration file (relative to data directory). If not provided, uses the value from config.yaml.",
 )
 @click.option(
     "--max-exercises",
@@ -69,7 +69,7 @@ def save_evaluation_output(output: BaseModel, output_dir: str) -> None:
     help="Specific metrics to evaluate (overrides config)",
 )
 @async_command
-async def main(eval_config: str, max_exercises: int, metrics: tuple[str, ...]) -> None:
+async def main(eval_config: str | None, max_exercises: int, metrics: tuple[str, ...]) -> None:
     """Run exercise evaluation with the specified configuration.
 
     Args:
@@ -79,7 +79,11 @@ async def main(eval_config: str, max_exercises: int, metrics: tuple[str, ...]) -
     """
     try:
         logger.info("Starting evaluation run...")
-        logger.info(f"Using evaluation config: {eval_config}")
+
+        # Use eval_config from command line or config.yaml
+        eval_config_path = eval_config or config.evaluation.run.eval_config_file
+        logger.info(f"Using evaluation config: {eval_config_path}")
+
         if max_exercises:
             logger.info(f"Limiting to {max_exercises} exercises")
         if metrics:
@@ -87,7 +91,7 @@ async def main(eval_config: str, max_exercises: int, metrics: tuple[str, ...]) -
 
         # Run evaluation
         output = await run_evaluation(
-            eval_config_path=eval_config,
+            eval_config_path=eval_config_path,
             max_exercises=max_exercises,
             only_eval_metrics=list(metrics) if metrics else None,
         )

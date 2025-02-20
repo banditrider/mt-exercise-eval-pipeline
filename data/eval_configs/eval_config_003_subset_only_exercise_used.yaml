@@ -4,6 +4,9 @@ metrics_file_name: metrics_002  # no need for file extension, name only
 run_output_folder_path: output/eval_runs
 
 metric_methods:
+  task-is-clear:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o
   task-is-solvable:
     eval_techniques:
       - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o
@@ -44,5 +47,11 @@ metric_methods:
     eval_techniques:
       - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o
   bias-free-language:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o
+  single-correct-option:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o
+  exercise-difficulty-level:
     eval_techniques:
       - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o

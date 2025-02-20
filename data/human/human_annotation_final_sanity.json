@@ -1,4 +1,5 @@
 {
+  "annotations": {
   "42ea2d40-0341-4b21-8efa-517ae31dd047": {
     "metrics": {
       "task-is-clear": true,
@@ -686,7 +687,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -719,7 +720,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -983,7 +984,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -1148,7 +1149,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -1643,7 +1644,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "Not possible",
     "isCompleted": true,
@@ -1841,7 +1842,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -2006,7 +2007,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -2864,7 +2865,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -2930,7 +2931,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -3128,7 +3129,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -3227,7 +3228,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "Kurze",
     "isCompleted": true,
@@ -3656,7 +3657,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -3854,7 +3855,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -3986,7 +3987,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -4151,7 +4152,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -4250,7 +4251,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -4283,7 +4284,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -4514,7 +4515,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -4844,7 +4845,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "MC inside Num",
     "isCompleted": true,
@@ -5141,7 +5142,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -5339,7 +5340,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -5570,7 +5571,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -6032,7 +6033,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -6197,7 +6198,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -6395,7 +6396,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -6461,7 +6462,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -6527,7 +6528,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -7090,7 +7091,7 @@
       "bias-free-language": true,
       "llm-solution-generated": true
     },
-    "quickNotes": "Moment vollständig im Magnetfeld. Keine Schritte",
+      "quickNotes": "Moment vollst\u00e4ndig im Magnetfeld. Keine Schritte",
     "isCompleted": true,
     "last_updated": "2025-02-14T07:31:56.032Z"
   },
@@ -7187,7 +7188,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -7255,7 +7256,7 @@
       "bias-free-language": true,
       "llm-solution-generated": true
     },
-    "quickNotes": "Die Erdbeschleunigung muss erhöht werden",
+      "quickNotes": "Die Erdbeschleunigung muss erh\u00f6ht werden",
     "isCompleted": true,
     "last_updated": "2025-02-14T12:57:18.245Z"
   },
@@ -7550,7 +7551,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -7616,7 +7617,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -7781,7 +7782,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -8210,7 +8211,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -8408,7 +8409,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -8672,7 +8673,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -8837,7 +8838,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -8903,7 +8904,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -8969,7 +8970,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -9233,7 +9234,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -9563,7 +9564,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "Three numerical",
     "isCompleted": true,
@@ -9664,7 +9665,7 @@
       "bias-free-language": true,
       "llm-solution-generated": true
     },
-    "quickNotes": "Reibungsfläche",
+      "quickNotes": "Reibungsfl\u00e4che",
     "isCompleted": true,
     "last_updated": "2025-02-14T20:10:02.931Z"
   },
@@ -10025,7 +10026,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -10091,7 +10092,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -10487,7 +10488,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -10520,7 +10521,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -10619,7 +10620,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -10718,7 +10719,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -10916,7 +10917,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -10982,7 +10983,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "Nur Aufgabenstellung",
     "isCompleted": true,
@@ -11246,7 +11247,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -11444,7 +11445,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -11576,7 +11577,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -11609,7 +11610,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -12170,7 +12171,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -12236,7 +12237,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -12302,7 +12303,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -12467,7 +12468,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -12566,7 +12567,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -12830,7 +12831,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -12929,7 +12930,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -13325,7 +13326,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -13457,7 +13458,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -13820,7 +13821,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "Helps answer question",
     "isCompleted": true,
@@ -13952,7 +13953,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "MC inside Num with solution, polarity?",
     "isCompleted": true,
@@ -14183,7 +14184,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -14711,7 +14712,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -14777,7 +14778,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -14942,7 +14943,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -15008,7 +15009,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -15206,7 +15207,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "Explains, does not test",
     "isCompleted": true,
@@ -15338,7 +15339,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -15503,7 +15504,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -15734,7 +15735,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -16163,7 +16164,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "Says it's engaging. Time wrong.",
     "isCompleted": true,
@@ -16922,7 +16923,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "Direction? Sign?",
     "isCompleted": true,
@@ -17021,7 +17022,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "Vector notation",
     "isCompleted": true,
@@ -17087,7 +17088,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -17155,7 +17156,7 @@
       "bias-free-language": true,
       "llm-solution-generated": true
     },
-    "quickNotes": "Die magnetische Flussänderung erfolgt nur während der Bewegung des Schleifenbereichs im Magnetfeld.",
+      "quickNotes": "Die magnetische Fluss\u00e4nderung erfolgt nur w\u00e4hrend der Bewegung des Schleifenbereichs im Magnetfeld.",
     "isCompleted": true,
     "last_updated": "2025-02-17T15:46:12.646Z"
   },
@@ -17219,7 +17220,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "Polarity? Contradictory?",
     "isCompleted": true,
@@ -17549,7 +17550,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -17714,7 +17715,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": null
+        "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,
@@ -17917,5 +17918,6 @@
     "quickNotes": "",
     "isCompleted": true,
     "last_updated": "2025-02-17T17:38:44.081Z"
+    }
   }
 }

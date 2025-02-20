@@ -252,12 +252,45 @@ async def run_evaluation(
     with open(metrics_config_file, "r") as f:
         metrics_config = json.load(f)
 
+    # Get all available metrics from config
+    available_metrics = {metric["metric_id"] for metric in metrics_config["metrics"]}
+
+    # Log metric filtering information
+    if metrics_to_evaluate:
+        # Find metrics that were excluded
+        excluded_metrics = available_metrics - set(metrics_to_evaluate)
+        if excluded_metrics:
+            logger.info(f"Excluded {len(excluded_metrics)} metrics based on only_eval_metrics:")
+            for metric in sorted(excluded_metrics):
+                logger.info(f"  - {metric}")
+
+        # Find metrics that were requested but not available
+        missing_metrics = set(metrics_to_evaluate) - available_metrics
+        if missing_metrics:
+            logger.warning(
+                f"Found {len(missing_metrics)} requested metrics that are not available in the metrics configuration:"
+            )
+            for metric in sorted(missing_metrics):
+                logger.warning(f"  - {metric}")
+
+        # Log metrics that will be included
+        included_metrics = available_metrics & set(metrics_to_evaluate)
+        if included_metrics:
+            logger.info(f"Will evaluate {len(included_metrics)} metrics:")
+            for metric in sorted(included_metrics):
+                logger.info(f"  - {metric}")
+    else:
+        logger.info("No metric filtering applied, will evaluate all available metrics:")
+        for metric in sorted(available_metrics):
+            logger.info(f"  - {metric}")
+
     # Validate metrics if specified
     if metrics_to_evaluate:
-        valid_metrics = {metric["metric_id"] for metric in metrics_config["metrics"]}
-        invalid_metrics = [metric for metric in metrics_to_evaluate if metric not in valid_metrics]
+        invalid_metrics = [
+            metric for metric in metrics_to_evaluate if metric not in available_metrics
+        ]
         if invalid_metrics:
-            error_msg = f"Invalid metrics specified: {invalid_metrics}. Valid metrics are: {sorted(list(valid_metrics))}"
+            error_msg = f"Invalid metrics specified: {invalid_metrics}. Valid metrics are: {sorted(list(available_metrics))}"
             logger.error(error_msg)
             raise ValueError(error_msg)
 

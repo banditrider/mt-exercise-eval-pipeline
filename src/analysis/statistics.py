@@ -11,6 +11,9 @@ from src.schemas.metrics_schema import (
     DifficultyLevel,
     ExerciseRelevance,
 )
+from src.utils.logger import get_logger
+
+logger = get_logger(__name__)
 
 
 class BooleanStats(TypedDict):
@@ -70,30 +73,39 @@ class StatisticsAnalysis(AnalysisStep[StatisticsResult]):
             "true_percentage": (true_count / total) * 100 if total > 0 else 0.0,
         }
 
-    def _compute_enum_stats(self, values: List[str], enum_type: type) -> EnumStats:
+    def _compute_enum_stats(self, values: List[str], metric_type: Any) -> MetricStats:
         """Compute statistics for enum values.
 
         Args:
             values: List of enum values
-            enum_type: The enum type (BloomLevel, DifficultyLevel, or ExerciseRelevance)
+            metric_type: The enum type
 
         Returns:
-            Dictionary containing:
-            - total: Total number of values
-            - counts: Dictionary mapping enum values to their counts
-            - percentages: Dictionary mapping enum values to their percentages
+            Dictionary containing total count and counts/percentages for each value
         """
-        if not values:
-            return {"total": 0, "counts": {}, "percentages": {}}
-
-        counts: Dict[str, int] = defaultdict(int)
-        for value in values:
-            counts[value] += 1
-
         total = len(values)
-        percentages = {value: (count / total) * 100 for value, count in counts.items()}
+        counts: Dict[str, int] = defaultdict(int)
 
-        return {"total": total, "counts": dict(counts), "percentages": percentages}
+        # Skip boolean values and log a warning
+        for value in values:
+            if isinstance(value, bool):
+                logger.warning(f"Found boolean value in enum metric: {value}")
+                counts["not_set"] += 1
+            elif value == "BloomLevel.NOT_SET":
+                counts["not_set"] += 1
+            else:
+                counts[str(value)] += 1
+
+        # Compute percentages
+        percentages = {
+            value: (count / total * 100) if total > 0 else 0.0 for value, count in counts.items()
+        }
+
+        return {
+            "total": total,
+            "counts": counts,
+            "percentages": percentages,
+        }
 
     def analyze(self, annotations: Annotations) -> StatisticsResult:
         """Analyze annotation statistics for each metric.
@@ -129,7 +141,17 @@ class StatisticsAnalysis(AnalysisStep[StatisticsResult]):
                 }
             elif metric_type in (BloomLevel, DifficultyLevel, ExerciseRelevance):
                 enum_metrics[metric_id] = {
-                    technique_id: self._compute_enum_stats([v.value for v in values], metric_type)
+                    technique_id: self._compute_enum_stats(
+                        [
+                            (
+                                "not_set"
+                                if isinstance(v, bool) or str(v) == "BloomLevel.NOT_SET"
+                                else v.value if hasattr(v, "value") else str(v)
+                            )
+                            for v in values
+                        ],
+                        metric_type,
+                    )
                     for technique_id, values in technique_values.items()
                 }
 

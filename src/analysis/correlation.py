@@ -16,6 +16,9 @@ from src.schemas.metrics_schema import (
     DifficultyLevel,
     ExerciseRelevance,
 )
+from src.utils.logger import get_logger
+
+logger = get_logger(__name__)
 
 
 class BooleanCorrelation(TypedDict):
@@ -24,6 +27,7 @@ class BooleanCorrelation(TypedDict):
     agreement: float
     phi: float
     kappa: float
+    metadata: Dict[str, str]
 
 
 class OrdinalCorrelation(TypedDict):
@@ -35,6 +39,7 @@ class OrdinalCorrelation(TypedDict):
     weighted_kappa: float
     pearson_r: float
     r_squared: float
+    metadata: Dict[str, str]
 
 
 class CorrelationResult(TypedDict):
@@ -65,9 +70,17 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
             - agreement: Percentage agreement
             - phi: Phi coefficient (correlation for binary variables)
             - kappa: Cohen's kappa
+            - metadata: Information about edge cases and warnings
         """
+        metadata: Dict[str, str] = {}
+
         if not expert_values or not other_values:
-            return {"agreement": 0.0, "phi": 0.0, "kappa": 0.0}
+            return {
+                "agreement": 0.0,
+                "phi": 0.0,
+                "kappa": 0.0,
+                "metadata": {"warning": "No values available for correlation"},
+            }
 
         # Convert to numpy arrays for easier computation
         expert_arr = np.array(expert_values, dtype=bool)
@@ -76,20 +89,33 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
         # Calculate agreement
         agreement = np.mean(expert_arr == other_arr) * 100
 
+        # Check for single label case
+        unique_expert = len(np.unique(expert_arr))
+        unique_other = len(np.unique(other_arr))
+        if unique_expert == 1 or unique_other == 1:
+            metadata["warning"] = "Single label found in correlation computation"
+            logger.info(
+                f"Single label case detected: expert unique={unique_expert}, other unique={unique_other}"
+            )
+
         # Calculate phi coefficient
         confusion_matrix = stats.contingency.crosstab(expert_arr, other_arr)[1]
         try:
             phi = stats.contingency.association(confusion_matrix, method="pearson")
-        except ValueError:
+        except ValueError as e:
             phi = 0.0
+            metadata["phi_error"] = str(e)
+            logger.info(f"Could not compute phi coefficient: {e}")
 
         # Calculate Cohen's kappa
         try:
             kappa = cohen_kappa_score(expert_arr, other_arr)
-        except ValueError:
+        except ValueError as e:
             kappa = 0.0
+            metadata["kappa_error"] = str(e)
+            logger.info(f"Could not compute kappa: {e}")
 
-        return {"agreement": agreement, "phi": phi, "kappa": kappa}
+        return {"agreement": agreement, "phi": phi, "kappa": kappa, "metadata": metadata}
 
     def _compute_ordinal_correlation(
         self, expert_values: List[str], other_values: List[str], enum_type: type
@@ -102,14 +128,10 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
             enum_type: The enum type (BloomLevel, DifficultyLevel, or ExerciseRelevance)
 
         Returns:
-            Dictionary containing:
-            - agreement: Exact agreement percentage
-            - spearman: Spearman rank correlation
-            - kendall: Kendall's tau correlation
-            - weighted_kappa: Cohen's weighted kappa
-            - pearson_r: Pearson correlation coefficient
-            - r_squared: Coefficient of determination (r²)
+            Dictionary containing correlation metrics and metadata about edge cases
         """
+        metadata: Dict[str, str] = {}
+
         if not expert_values or not other_values:
             return {
                 "agreement": 0.0,
@@ -118,6 +140,7 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
                 "weighted_kappa": 0.0,
                 "pearson_r": 0.0,
                 "r_squared": 0.0,
+                "metadata": {"warning": "No values available for correlation"},
             }
 
         # Convert enum values to numeric
@@ -142,9 +165,19 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
                 "weighted_kappa": 0.0,
                 "pearson_r": 0.0,
                 "r_squared": 0.0,
+                "metadata": {"warning": "No valid pairs after removing NaN values"},
             }
 
         expert_valid, other_valid = zip(*valid_pairs)
+
+        # Check for single value case
+        unique_expert = len(set(expert_valid))
+        unique_other = len(set(other_valid))
+        if unique_expert == 1 or unique_other == 1:
+            metadata["warning"] = "Single value found in correlation computation"
+            logger.info(
+                f"Single value case detected: expert unique={unique_expert}, other unique={unique_other}"
+            )
 
         # Calculate exact agreement
         agreement = np.mean(np.array(expert_values) == np.array(other_values)) * 100
@@ -152,14 +185,18 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
         # Calculate Spearman correlation
         try:
             spearman = stats.spearmanr(expert_valid, other_valid)[0]
-        except ValueError:
+        except ValueError as e:
             spearman = 0.0
+            metadata["spearman_error"] = str(e)
+            logger.info(f"Could not compute Spearman correlation: {e}")
 
         # Calculate Kendall's tau
         try:
             kendall = stats.kendalltau(expert_valid, other_valid)[0]
-        except ValueError:
+        except ValueError as e:
             kendall = 0.0
+            metadata["kendall_error"] = str(e)
+            logger.info(f"Could not compute Kendall's tau: {e}")
 
         # Calculate weighted kappa
         try:
@@ -169,16 +206,20 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
                 categories - 1
             )
             weighted_kappa = cohen_kappa_score(expert_valid, other_valid, weights=weights)
-        except ValueError:
+        except (ValueError, ZeroDivisionError) as e:
             weighted_kappa = 0.0
+            metadata["weighted_kappa_error"] = str(e)
+            logger.info(f"Could not compute weighted kappa: {e}")
 
         # Calculate Pearson's r and r²
         try:
             pearson_r = stats.pearsonr(expert_valid, other_valid)[0]
             r_squared = pearson_r**2
-        except ValueError:
+        except ValueError as e:
             pearson_r = 0.0
             r_squared = 0.0
+            metadata["pearson_error"] = str(e)
+            logger.info(f"Could not compute Pearson correlation: {e}")
 
         return {
             "agreement": agreement,
@@ -187,6 +228,7 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
             "weighted_kappa": weighted_kappa,
             "pearson_r": pearson_r,
             "r_squared": r_squared,
+            "metadata": metadata,
         }
 
     def analyze(self, annotations: Annotations) -> CorrelationResult:
@@ -241,9 +283,17 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
                     if not pairs:
                         continue
                     expert_values, other_values = zip(*pairs)
+                    # Skip if any value is a boolean (shouldn't happen, but just in case)
+                    if any(isinstance(v, bool) for v in expert_values) or any(
+                        isinstance(v, bool) for v in other_values
+                    ):
+                        logger.warning(
+                            f"Skipping ordinal correlation for {metric_id} as it contains boolean values"
+                        )
+                        continue
                     ordinal_metrics[metric_id][technique_id] = self._compute_ordinal_correlation(
-                        [v.value for v in expert_values],
-                        [v.value for v in other_values],
+                        [v.value if hasattr(v, "value") else str(v) for v in expert_values],
+                        [v.value if hasattr(v, "value") else str(v) for v in other_values],
                         metric_type,
                     )
 

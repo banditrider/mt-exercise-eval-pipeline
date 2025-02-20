@@ -162,19 +162,11 @@ class AnnotationAggregator:
         """
         # If no specific metrics are configured, include all
         if not self.only_eval_metrics:
-            logger.debug(
-                f"No metrics filter configured, including all metrics (including {metric_id})"
-            )
             return True
 
         # Normalize the metric ID for comparison
         normalized_metric = normalize_metric_id(metric_id)
-        should_include = normalized_metric in self.only_eval_metrics
-        logger.debug(
-            f"Checking metric {metric_id} (normalized: {normalized_metric}): "
-            f"{'including' if should_include else 'excluding'}"
-        )
-        return should_include
+        return normalized_metric in self.only_eval_metrics
 
     def load_human_annotations(self) -> Optional[HumanAnnotations]:
         """Load human annotations from file.
@@ -193,6 +185,48 @@ class AnnotationAggregator:
             logger.error(f"Error loading human annotations: {e}")
             self.metrics.errors.append(f"Failed to load human annotations: {str(e)}")
             return None
+
+    def _log_metric_filtering_info(self, available_metrics: Set[str]) -> None:
+        """Log information about metric filtering.
+
+        Args:
+            available_metrics: Set of metrics available in the data
+        """
+        # Normalize all available metrics
+        normalized_available = {normalize_metric_id(m) for m in available_metrics}
+
+        if not self.only_eval_metrics:
+            logger.info("No metric filtering applied, using all available metrics:")
+            for metric in sorted(available_metrics):
+                logger.info(f"  - {metric}")
+            return
+
+        # Find metrics that were excluded (using original names for display)
+        excluded_metrics = {
+            m for m in available_metrics if normalize_metric_id(m) not in self.only_eval_metrics
+        }
+        if excluded_metrics:
+            logger.info(f"Excluded {len(excluded_metrics)} metrics based on only_eval_metrics:")
+            for metric in sorted(excluded_metrics):
+                logger.info(f"  - {metric}")
+
+        # Find metrics that were requested but not available
+        missing_metrics = {m for m in self.only_eval_metrics if m not in normalized_available}
+        if missing_metrics:
+            logger.warning(
+                f"Found {len(missing_metrics)} requested metrics that are not available in the data:"
+            )
+            for metric in sorted(missing_metrics):
+                logger.warning(f"  - {metric}")
+
+        # Log metrics that will be included
+        included_metrics = {
+            m for m in available_metrics if normalize_metric_id(m) in self.only_eval_metrics
+        }
+        if included_metrics:
+            logger.info(f"Will include {len(included_metrics)} metrics:")
+            for metric in sorted(included_metrics):
+                logger.info(f"  - {metric}")
 
     def process_result_file(self, result_file: Path, run_folder: str) -> None:
         """Process a single result file.
@@ -356,6 +390,18 @@ class AnnotationAggregator:
                     str(get_human_annotations_path(self.human_annotations_file))
                 )
                 self.metrics.total_exercises = len(human_annotations.annotations)
+
+            # Log metric filtering information before processing
+            logger.info("Checking metric filtering configuration...")
+            all_available_metrics: Set[str] = set()
+            for run_folder in self.run_folders:
+                run_path = get_results_dir() / run_folder
+                if run_path.exists():
+                    # Add metrics from each run folder
+                    all_available_metrics.update(
+                        metric_dir.name for metric_dir in run_path.iterdir() if metric_dir.is_dir()
+                    )
+            self._log_metric_filtering_info(all_available_metrics)
 
             # Process each run folder
             for run_folder in self.run_folders:

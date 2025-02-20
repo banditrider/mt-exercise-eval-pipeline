@@ -5,22 +5,24 @@ project:
 
 evaluation:
   run:
-    dataset: dataset.json # NOT IMPLEMENTED YET
-    max_exercises_to_evaluate: -1 # -1: evaluate all in dataset
-    only_eval_metrics: [] # [task-is-clear] if specified, only evaluate these metrics
-    max_simultaneous_evaluations: 3
-  run_llm_batches:
+    dataset: dataset.json # NOT IMPLEMENTED!
+    max_exercises_to_evaluate: 1 # -1: evaluate all in dataset
+    only_eval_metrics: [single-correct-option, exercise-difficulty-level] # [task-is-clear] if specified, only evaluate these metrics
+    max_simultaneous_evaluations: 10
+    eval_config_file: "eval_configs/eval_config_003_subset_only_exercise_used.yaml"  # Default evaluation config file (relative to data directory)
+  run_llm_batches: # NOT IMPLEMENTED!
     dataset: dataset.json
     max_exercises_to_evaluate: 3 # -1: evaluate all in dataset
     only_eval_metrics: [task-is-clear, bias-free-language, bloom-level-of-exercise, contains-harmless-extra-info, contains-misleading-extra-info, contains-relatable-extra-info, distinct-misconceptions, grounded-in-textbook, includes-solution-strategy, non-partial-options, solution-not-in-problem, task-is-solvable, task-is-specific-and-complete, uniform-option-style, uses-standard-notation-concepts] # [task-is-clear] if specified, only evaluate these metrics, [] to evaluate all metrics
   aggregation:
     run_folders:  # List of run folders to aggregate from output/results/
-      - 2025-02-19_01-01-12
-      - 2025-02-19_23-58-54
+      - 2025-02-19_01-01-12 # clarity
+      - 2025-02-19_23-58-54 # other exercise only metrics
+      - 2025-02-20_15-47-32 # adds missing exercise only metrics
     human_annotations_file: "human_annotation_final_sanity.json"  # Name of human annotations file in data/human/
     only_eval_metrics: [task-is-clear, bias-free-language, bloom-level-of-exercise, contains-harmless-extra-info, contains-misleading-extra-info, contains-relatable-extra-info, distinct-misconceptions, grounded-in-textbook, includes-solution-strategy, non-partial-options, solution-not-in-problem, task-is-solvable, task-is-specific-and-complete, uniform-option-style, uses-standard-notation-concepts]  # List of metrics to include in aggregation. Set to [] to include all metrics. Accepts both dash and underscore format (e.g., "task-is-clear" or "task_is_clear").
   analysis:
-    aggregated_annotations_file: "2025-02-19_21-30-33_aggregated_annotations.json"  # Name of aggregated annotations file in output/aggregated_annotations/
+    aggregated_annotations_file: "2025-02-20_16-31-19_aggregated_annotations.json"  # Name of aggregated annotations file in output/aggregated_annotations/
     steps:
       correlation:
         expert_technique_id: "expert/kortemeyer" # Expert technique ID to use for correlation analysis, all other techniques will be correlated with this one
