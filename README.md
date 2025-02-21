@@ -1,6 +1,6 @@
 # Exercise Evaluation Pipeline
 
-LLM-based evaluation framework for programming exercises.
+LLM-based evaluation framework for physics exercises generated with LLM chatbots.
 
 ## Table of Contents
 
