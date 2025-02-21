@@ -38,7 +38,9 @@ def normalize_metric_id(metric_id: str) -> str:
 class TechniqueAnnotation(BaseModel):
     """Model for technique-specific annotations."""
 
-    metric_id: str = Field(..., description="The ID of the metric this annotation is for")
+    metric_id: str = Field(
+        ..., description="The ID of the metric this annotation is for", exclude=True
+    )
     score: MetricValueType = Field(..., description="The score assigned by this technique")
 
     @field_validator("score", mode="before")
@@ -88,8 +90,8 @@ class TechniqueAnnotation(BaseModel):
         """Custom serialization to ensure consistent string output for enum values."""
         score = self.score
         if isinstance(score, (BloomLevel, DifficultyLevel, ExerciseRelevance)):
-            return {"metric_id": self.metric_id, "score": score.value}
-        return {"metric_id": self.metric_id, "score": score}
+            return {"score": score.value}
+        return {"score": score}
 
 
 # Type alias for the metrics structure

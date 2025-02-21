@@ -51,6 +51,7 @@ repos:
             "--disable-error-code=attr-defined",  # Disable attribute errors
             "--disable-error-code=assignment",  # Disable incompatible types in assignment
             "--disable-error-code=import-not-found",  # Disable missing import errors
+            "--disable-error-code=import-untyped",  # Disable untyped import errors
             "--no-strict-optional",
             "--allow-untyped-defs",
             "--allow-untyped-calls"

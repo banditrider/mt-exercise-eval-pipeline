@@ -86,15 +86,21 @@ class StatisticsAnalysis(AnalysisStep[StatisticsResult]):
         total = len(values)
         counts: Dict[str, int] = defaultdict(int)
 
-        # Skip boolean values and log a warning
+        # Count values, handling both enum instances and string values
         for value in values:
             if isinstance(value, bool):
                 logger.warning(f"Found boolean value in enum metric: {value}")
                 counts["not_set"] += 1
-            elif value == "BloomLevel.NOT_SET":
-                counts["not_set"] += 1
+            elif isinstance(value, (BloomLevel, DifficultyLevel, ExerciseRelevance)):
+                counts[value.value] += 1
+            elif isinstance(value, str):
+                if value == "BloomLevel.NOT_SET":
+                    counts["not_set"] += 1
+                else:
+                    counts[value] += 1
             else:
-                counts[str(value)] += 1
+                logger.warning(f"Unexpected value type in enum metric: {type(value)}")
+                counts["not_set"] += 1
 
         # Compute percentages
         percentages = {
@@ -123,7 +129,9 @@ class StatisticsAnalysis(AnalysisStep[StatisticsResult]):
         for exercise in annotations.annotations.values():
             for metric_id, techniques in exercise.metrics.items():
                 for technique_id, annotation in techniques.items():
-                    metric_values[metric_id][technique_id].append(annotation.score)
+                    # Get the raw score value for analysis
+                    score = annotation.score
+                    metric_values[metric_id][technique_id].append(score)
 
         # Compute statistics for each metric
         boolean_metrics: Dict[str, Dict[str, BooleanStats]] = {}
@@ -141,17 +149,7 @@ class StatisticsAnalysis(AnalysisStep[StatisticsResult]):
                 }
             elif metric_type in (BloomLevel, DifficultyLevel, ExerciseRelevance):
                 enum_metrics[metric_id] = {
-                    technique_id: self._compute_enum_stats(
-                        [
-                            (
-                                "not_set"
-                                if isinstance(v, bool) or str(v) == "BloomLevel.NOT_SET"
-                                else v.value if hasattr(v, "value") else str(v)
-                            )
-                            for v in values
-                        ],
-                        metric_type,
-                    )
+                    technique_id: self._compute_enum_stats(values, metric_type)
                     for technique_id, values in technique_values.items()
                 }
 

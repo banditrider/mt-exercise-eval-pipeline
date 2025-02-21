@@ -280,21 +280,17 @@ class AnnotationAggregator:
                 if metric_id not in exercise_annotation.metrics:
                     exercise_annotation.metrics[metric_id] = {}
 
-                # Get the expected type for this metric
-                metric_type = METRIC_TYPE_MAPPING.get(metric_id)
-                if metric_type == bool:
-                    # Ensure boolean values are properly converted
-                    try:
-                        score = validate_strict_bool(eval.score)
-                    except ValueError as e:
-                        logger.warning(f"Invalid boolean value for {metric_id}: {e}")
-                        continue
-                else:
-                    score = eval.score
-
-                # Create a new TechniqueAnnotation with just the score
-                technique_annotation = TechniqueAnnotation(score=score)
-                exercise_annotation.metrics[metric_id][extended_technique_id] = technique_annotation
+                try:
+                    # Create a new TechniqueAnnotation with proper validation
+                    technique_annotation = TechniqueAnnotation(
+                        metric_id=metric_id, score=eval.score
+                    )
+                    exercise_annotation.metrics[metric_id][
+                        extended_technique_id
+                    ] = technique_annotation
+                except ValueError as e:
+                    logger.warning(f"Invalid value for metric {metric_id}: {e}")
+                    continue
 
         except Exception as e:
             error_msg = f"Error processing {result_file}: {str(e)}"
@@ -444,7 +440,14 @@ class AnnotationAggregator:
 
                 if metric_id not in exercise_annotation.metrics:
                     exercise_annotation.metrics[metric_id] = {}
-                exercise_annotation.metrics[metric_id]["human"] = value
+
+                try:
+                    # Create technique annotation with proper validation
+                    technique_annotation = TechniqueAnnotation(metric_id=metric_id, score=value)
+                    exercise_annotation.metrics[metric_id]["human"] = technique_annotation
+                except ValueError as e:
+                    logger.warning(f"Error converting value for {metric_id}: {e}")
+                    continue
 
             # Update metadata
             exercise_annotation.quickNotes = annotation.quickNotes
@@ -487,7 +490,23 @@ class AnnotationAggregator:
                         )
                         continue
 
-                    filtered_metrics[normalized_metric_id] = techniques
+                    # Process each technique annotation
+                    filtered_techniques = {}
+                    for technique_id, technique_data in techniques.items():
+                        try:
+                            # Create technique annotation with proper validation
+                            technique_annotation = TechniqueAnnotation(
+                                metric_id=normalized_metric_id, score=technique_data.get("score")
+                            )
+                            filtered_techniques[technique_id] = technique_annotation
+                        except ValueError as e:
+                            logger.warning(
+                                f"Error converting value for {normalized_metric_id}, technique {technique_id}: {e}"
+                            )
+                            continue
+
+                    if filtered_techniques:  # Only add if we have valid techniques
+                        filtered_metrics[normalized_metric_id] = filtered_techniques
 
                 exercise_annotation.metrics = filtered_metrics
                 self.aggregated.annotations[exercise_id] = exercise_annotation

@@ -33,12 +33,23 @@ class BooleanCorrelation(TypedDict):
 class OrdinalCorrelation(TypedDict):
     """Results of ordinal correlation analysis."""
 
-    agreement: float
-    spearman: float
-    kendall: float
-    weighted_kappa: float
-    pearson_r: float
-    r_squared: float
+    # Basic agreement metrics
+    agreement: float  # Exact match percentage
+    weighted_kappa: float  # Cohen's Kappa with quadratic weights
+
+    # Correlation coefficients
+    spearman: float  # Spearman's rank correlation
+    kendall: float  # Kendall's tau
+    pearson: float  # Pearson's correlation
+
+    # Error metrics
+    mae: float  # Mean Absolute Error
+    rmse: float  # Root Mean Square Error
+
+    # Confidence intervals (95%)
+    spearman_ci: tuple[float, float]  # Confidence interval for Spearman's correlation
+
+    # Additional information
     metadata: Dict[str, str]
 
 
@@ -118,118 +129,165 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
         return {"agreement": agreement, "phi": phi, "kappa": kappa, "metadata": metadata}
 
     def _compute_ordinal_correlation(
-        self, expert_values: List[str], other_values: List[str], enum_type: type
+        self, expert_values: List[Any], other_values: List[Any], metric_type: Any
     ) -> OrdinalCorrelation:
-        """Compute correlation metrics for ordinal (enum) values.
+        """Compute correlation for ordinal values.
 
         Args:
-            expert_values: List of expert's enum values
-            other_values: List of non-expert's enum values
-            enum_type: The enum type (BloomLevel, DifficultyLevel, or ExerciseRelevance)
+            expert_values: List of expert values
+            other_values: List of other values
+            metric_type: The enum type
 
         Returns:
-            Dictionary containing correlation metrics and metadata about edge cases
+            Dictionary containing correlation metrics
         """
-        metadata: Dict[str, str] = {}
 
-        if not expert_values or not other_values:
-            return {
-                "agreement": 0.0,
-                "spearman": 0.0,
-                "kendall": 0.0,
-                "weighted_kappa": 0.0,
-                "pearson_r": 0.0,
-                "r_squared": 0.0,
-                "metadata": {"warning": "No values available for correlation"},
-            }
+        # Convert enum instances to their numeric values for correlation
+        def to_numeric(values: List[Any], metric_type: Any) -> List[Optional[int]]:
+            """Convert enum instances to their numeric values for correlation.
 
-        # Convert enum values to numeric
-        def to_numeric(values: List[str]) -> List[float]:
-            return [float(v) if v not in ("nA", "not_set") else np.nan for v in values]
+            Args:
+                values: List of values to convert
+                metric_type: The enum type
 
-        expert_numeric = to_numeric(expert_values)
-        other_numeric = to_numeric(other_values)
+            Returns:
+                List of numeric values, with None for invalid/special values
+            """
+            numeric_values: List[Optional[int]] = []
+            for v in values:
+                if isinstance(v, (BloomLevel, DifficultyLevel, ExerciseRelevance)):
+                    # Skip special values
+                    if v.value in {"not_set", "nA"}:
+                        numeric_values.append(None)
+                        continue
+                    numeric_values.append(int(v.value))
+                elif isinstance(v, str):
+                    # Skip special string values
+                    if v in {"not_set", "nA", "BloomLevel.NOT_SET"}:
+                        numeric_values.append(None)
+                        continue
+                    try:
+                        numeric_values.append(int(v))
+                    except ValueError:
+                        numeric_values.append(None)
+                else:
+                    numeric_values.append(None)
+            return numeric_values
 
-        # Remove pairs with NaN values
+        # Convert to numeric values
+        expert_numeric = to_numeric(expert_values, metric_type)
+        other_numeric = to_numeric(other_values, metric_type)
+
+        # Filter out None values
         valid_pairs = [
-            (e, o)
-            for e, o in zip(expert_numeric, other_numeric)
-            if not (np.isnan(e) or np.isnan(o))
+            (e, o) for e, o in zip(expert_numeric, other_numeric) if e is not None and o is not None
         ]
 
         if not valid_pairs:
             return {
                 "agreement": 0.0,
+                "weighted_kappa": 0.0,
                 "spearman": 0.0,
                 "kendall": 0.0,
-                "weighted_kappa": 0.0,
-                "pearson_r": 0.0,
-                "r_squared": 0.0,
-                "metadata": {"warning": "No valid pairs after removing NaN values"},
+                "pearson": 0.0,
+                "mae": float("inf"),
+                "rmse": float("inf"),
+                "spearman_ci": (0.0, 0.0),
+                "metadata": {
+                    "total_pairs": str(len(expert_values)),
+                    "valid_pairs": "0",
+                    "warning": "No valid numeric pairs found",
+                },
             }
 
         expert_valid, other_valid = zip(*valid_pairs)
+        expert_array = np.array(expert_valid)
+        other_array = np.array(other_valid)
 
-        # Check for single value case
-        unique_expert = len(set(expert_valid))
-        unique_other = len(set(other_valid))
-        if unique_expert == 1 or unique_other == 1:
-            metadata["warning"] = "Single value found in correlation computation"
-            logger.info(
-                f"Single value case detected: expert unique={unique_expert}, other unique={unique_other}"
+        try:
+            # Basic agreement
+            agreement = np.mean(expert_array == other_array) * 100
+
+            # Check for single value case
+            unique_expert = len(set(expert_valid))
+            unique_other = len(set(other_valid))
+            is_single_value = (
+                unique_expert == 1 and unique_other == 1 and expert_valid[0] == other_valid[0]
             )
 
-        # Calculate exact agreement
-        agreement = np.mean(np.array(expert_values) == np.array(other_values)) * 100
+            # Compute weighted kappa with quadratic weights
+            try:
+                weighted_kappa = cohen_kappa_score(expert_valid, other_valid, weights="quadratic")
+            except Exception as e:
+                logger.debug(f"Could not compute weighted kappa: {e}")
+                weighted_kappa = 1.0 if is_single_value else 0.0
 
-        # Calculate Spearman correlation
-        try:
-            spearman = stats.spearmanr(expert_valid, other_valid)[0]
-        except ValueError as e:
-            spearman = 0.0
-            metadata["spearman_error"] = str(e)
-            logger.info(f"Could not compute Spearman correlation: {e}")
+            # Correlation coefficients
+            if is_single_value:
+                # Perfect agreement case
+                spearman, spearman_p = 1.0, 1.0
+                kendall, kendall_p = 1.0, 1.0
+                pearson, pearson_p = 1.0, 1.0
+                spearman_ci = (1.0, 1.0)
+                mae = 0.0
+                rmse = 0.0
+            else:
+                # Normal case with variation
+                spearman, spearman_p = stats.spearmanr(expert_valid, other_valid)
+                kendall, kendall_p = stats.kendalltau(expert_valid, other_valid)
+                pearson, pearson_p = stats.pearsonr(expert_valid, other_valid)
 
-        # Calculate Kendall's tau
-        try:
-            kendall = stats.kendalltau(expert_valid, other_valid)[0]
-        except ValueError as e:
-            kendall = 0.0
-            metadata["kendall_error"] = str(e)
-            logger.info(f"Could not compute Kendall's tau: {e}")
+                # Error metrics
+                mae = np.mean(np.abs(expert_array - other_array))
+                rmse = np.sqrt(np.mean((expert_array - other_array) ** 2))
 
-        # Calculate weighted kappa
-        try:
-            # Create weights matrix for ordinal categories
-            categories = len(set(expert_valid))
-            weights = 1 - np.abs(np.subtract.outer(range(categories), range(categories))) / (
-                categories - 1
-            )
-            weighted_kappa = cohen_kappa_score(expert_valid, other_valid, weights=weights)
-        except (ValueError, ZeroDivisionError) as e:
-            weighted_kappa = 0.0
-            metadata["weighted_kappa_error"] = str(e)
-            logger.info(f"Could not compute weighted kappa: {e}")
+                # Compute confidence interval for Spearman correlation using Fisher's Z transform
+                n = len(valid_pairs)
+                z = np.arctanh(spearman)
+                se = 1 / np.sqrt(n - 3)
+                z_ci = stats.norm.interval(0.95, loc=z, scale=se)
+                spearman_ci = tuple(np.tanh(z_ci))  # type: ignore
 
-        # Calculate Pearson's r and r²
-        try:
-            pearson_r = stats.pearsonr(expert_valid, other_valid)[0]
-            r_squared = pearson_r**2
-        except ValueError as e:
-            pearson_r = 0.0
-            r_squared = 0.0
-            metadata["pearson_error"] = str(e)
-            logger.info(f"Could not compute Pearson correlation: {e}")
+            metadata = {
+                "total_pairs": str(len(expert_values)),
+                "valid_pairs": str(len(valid_pairs)),
+                "spearman_p": f"{spearman_p:.4f}",
+                "kendall_p": f"{kendall_p:.4f}",
+                "pearson_p": f"{pearson_p:.4f}",
+            }
 
-        return {
-            "agreement": agreement,
-            "spearman": spearman,
-            "kendall": kendall,
-            "weighted_kappa": weighted_kappa,
-            "pearson_r": pearson_r,
-            "r_squared": r_squared,
-            "metadata": metadata,
-        }
+            if is_single_value:
+                metadata["note"] = f"Perfect agreement on single value: {expert_valid[0]}"
+
+            return {
+                "agreement": float(agreement),
+                "weighted_kappa": float(weighted_kappa),
+                "spearman": float(spearman),
+                "kendall": float(kendall),
+                "pearson": float(pearson),
+                "mae": float(mae),
+                "rmse": float(rmse),
+                "spearman_ci": spearman_ci,
+                "metadata": metadata,
+            }
+
+        except Exception as e:
+            logger.warning(f"Error computing correlations: {e}")
+            return {
+                "agreement": 0.0,
+                "weighted_kappa": 0.0,
+                "spearman": 0.0,
+                "kendall": 0.0,
+                "pearson": 0.0,
+                "mae": float("inf"),
+                "rmse": float("inf"),
+                "spearman_ci": (0.0, 0.0),
+                "metadata": {
+                    "total_pairs": str(len(expert_values)),
+                    "valid_pairs": str(len(valid_pairs)),
+                    "warning": f"Error computing correlations: {str(e)}",
+                },
+            }
 
     def analyze(self, annotations: Annotations) -> CorrelationResult:
         """Analyze correlations between expert and non-expert annotations.
@@ -283,17 +341,9 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
                     if not pairs:
                         continue
                     expert_values, other_values = zip(*pairs)
-                    # Skip if any value is a boolean (shouldn't happen, but just in case)
-                    if any(isinstance(v, bool) for v in expert_values) or any(
-                        isinstance(v, bool) for v in other_values
-                    ):
-                        logger.warning(
-                            f"Skipping ordinal correlation for {metric_id} as it contains boolean values"
-                        )
-                        continue
                     ordinal_metrics[metric_id][technique_id] = self._compute_ordinal_correlation(
-                        [v.value if hasattr(v, "value") else str(v) for v in expert_values],
-                        [v.value if hasattr(v, "value") else str(v) for v in other_values],
+                        list(expert_values),
+                        list(other_values),
                         metric_type,
                     )
 

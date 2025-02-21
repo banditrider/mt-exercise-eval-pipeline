@@ -49,3 +49,9 @@ metric_methods:
   bias-free-language:
     eval_techniques:
       - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini
+  single-correct-option:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini
+  exercise-difficulty-level:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini

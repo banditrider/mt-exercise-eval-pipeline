@@ -5,11 +5,18 @@ import re
 from pathlib import Path
 from typing import Dict, Optional
 
+from src.analysis.advanced_statistics import AdvancedStatisticsAnalysis
 from src.analysis.base import AnalysisRunner
+from src.analysis.classification import ClassificationAnalysis
 from src.analysis.correlation import CorrelationAnalysis
 from src.analysis.statistics import StatisticsAnalysis
 from src.config import config
-from src.schemas.automated_annotations_schema import Annotations
+from src.schemas.automated_annotations_schema import (
+    Annotations,
+    ExerciseAnnotation,
+    TechniqueAnnotation,
+    normalize_metric_id,
+)
 from src.utils.logger import get_logger
 from src.utils.paths import get_output_dir
 
@@ -44,7 +51,46 @@ def load_annotations(file_path: Path) -> Optional[Annotations]:
         logger.info(f"Loading annotations from {file_path}")
         with open(file_path, "r") as f:
             data = json.load(f)
-        return Annotations.model_validate(data)
+
+        # Create annotations instance with proper validation
+        annotations = Annotations()
+
+        # Process each exercise annotation
+        for exercise_id, exercise_data in data.get("annotations", {}).items():
+            # Create exercise annotation
+            exercise_annotation = ExerciseAnnotation(
+                exercise_answer_type=exercise_data.get("exercise_answer_type"),
+                quickNotes=exercise_data.get("quickNotes", ""),
+                isCompleted=exercise_data.get("isCompleted", False),
+                last_updated=exercise_data.get("last_updated"),
+            )
+
+            # Process metrics
+            for metric_id, techniques in exercise_data.get("metrics", {}).items():
+                # Normalize metric ID
+                normalized_metric_id = normalize_metric_id(metric_id)
+                exercise_annotation.metrics[normalized_metric_id] = {}
+
+                # Process each technique
+                for technique_id, technique_data in techniques.items():
+                    try:
+                        # Create technique annotation with proper validation
+                        technique_annotation = TechniqueAnnotation(
+                            metric_id=normalized_metric_id, score=technique_data.get("score")
+                        )
+                        exercise_annotation.metrics[normalized_metric_id][
+                            technique_id
+                        ] = technique_annotation
+                    except ValueError as e:
+                        logger.warning(
+                            f"Error converting value for {normalized_metric_id}, technique {technique_id}: {e}"
+                        )
+                        continue
+
+            annotations.annotations[exercise_id] = exercise_annotation
+
+        return annotations
+
     except Exception as e:
         logger.error(f"Error loading annotations: {e}")
         return None
@@ -106,6 +152,8 @@ def run_analysis() -> Optional[Path]:
         # Register analysis steps
         runner.register_step("statistics", StatisticsAnalysis())
         runner.register_step("correlation", CorrelationAnalysis())
+        runner.register_step("classification", ClassificationAnalysis())
+        runner.register_step("advanced_statistics", AdvancedStatisticsAnalysis())
 
         # Run analysis
         results = runner.run_analysis(annotations)
