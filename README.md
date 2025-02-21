@@ -2,6 +2,34 @@
 
 LLM-based evaluation framework for programming exercises.
 
+## Table of Contents
+
+1. [Quick Start (TLDR)](#tldr)
+2. [Installation](#installation)
+3. [Using the Pipeline](#using-the-pipeline)
+   - [Run Evaluation](#1-run-evaluation)
+   - [Aggregate Results](#2-aggregate-results)
+   - [Run Analysis](#3-run-analysis)
+   - [Generate Reports](#4-generate-reports)
+4. [Project Structure](#project-structure)
+5. [Configuration](#configuration)
+   - [YAML Configuration](#yaml-configuration-configconfigyaml)
+   - [Environment Variables](#environment-variables-env)
+   - [Using Configuration in Code](#using-configuration-in-code)
+6. [Extending the Code](#extending-the-code)
+   - [Adding Analysis Steps](#adding-new-analysis-steps)
+   - [Adding Evaluation Methods](#adding-new-evaluation-methods)
+   - [Adding Reporting Steps](#adding-new-reporting-steps)
+7. [Development](#development)
+   - [Poetry Commands](#common-poetry-commands)
+   - [Environment Management](#environment-management)
+   - [IDE Configuration](#ide-configuration)
+   - [Logging](#logging)
+   - [Code Quality Tools](#code-quality-tools)
+   - [Pre-commit Hooks](#pre-commit-hooks)
+   - [Best Practices](#best-practices)
+   - [Testing](#testing)
+
 ## TLDR
 
 ```bash
@@ -118,6 +146,54 @@ setup.cfg  # Tool configurations
    ```bash
    poetry shell
    ```
+
+## Using the Pipeline
+
+The evaluation pipeline consists of several steps that can be run independently:
+
+### 1. Run Evaluation
+
+Run the evaluation pipeline to process exercises:
+
+```bash
+# Run with default configuration
+python src/run_eval.py
+
+# Run with specific config and limits
+python src/run_eval.py --eval-config data/eval_configs/your_config.yaml --max-exercises 10 --metrics task-is-clear bias-free-language
+```
+
+Configuration is managed in `config/config.yaml` and evaluation-specific configs in `data/eval_configs/`.
+
+Note: Currently only supports live API calls. Batch API support is planned but not yet implemented.
+
+### 2. Aggregate Results
+
+After running evaluations, aggregate the results:
+
+```bash
+python -m src.utils.annotation_aggregator
+```
+
+This combines results from multiple evaluation runs and expert annotations into a single file.
+
+### 3. Run Analysis
+
+Analyze the aggregated results:
+
+```bash
+python -m src.analysis.analyze_annotations
+```
+
+This runs various statistical analyses including:
+- Basic statistics (frequencies, distributions)
+- Correlations between expert and non-expert annotations
+- Classification metrics
+- Advanced statistical measures
+
+### 4. Generate Reports
+
+*Coming Soon*: The reporting system is currently under development.
 
 ## Project Structure
 
@@ -583,30 +659,32 @@ The project uses several tools to maintain code quality:
 
 #### Pre-commit Hooks
 
-The project uses pre-commit hooks to ensure code quality before commits. To set up:
+The project uses pre-commit hooks to ensure code quality. Hooks are configured in `.pre-commit-config.yaml` and include:
+- black (code formatting)
+- isort (import sorting)
+- flake8 (linting)
+- mypy (type checking)
 
-1. Install pre-commit in the development environment:
-   ```bash
-   poetry add pre-commit --group dev
-   ```
+Setup:
+```bash
+# Install hooks
+poetry run pre-commit install
 
-2. Install the git hooks:
-   ```bash
-   poetry run pre-commit install
-   ```
+# Run manually on all files
+poetry run pre-commit run --all-files
 
-3. (Optional) Run against all files:
-   ```bash
-   poetry run pre-commit run --all-files
-   ```
+# Run specific hook
+poetry run pre-commit run black --all-files
+```
 
-The pre-commit hooks will now run automatically on `git commit`, checking:
-- Code formatting (black)
-- Import sorting (isort)
-- Linting (flake8)
-- Type checking (mypy)
-- YAML/TOML validation
-- Common file issues (trailing whitespace, large files, etc.)
+Update hooks:
+```bash
+# Update to the latest versions
+poetry run pre-commit autoupdate
+
+# Clean cache (if you're having issues)
+poetry run pre-commit clean
+```
 
 ### Best Practices
 
@@ -965,3 +1043,87 @@ models:
    except Exception as e:
        logger.error(f"Failed to parse structured output: {e}")
    ```
+
+## Extending the Code
+
+### Adding New Analysis Steps
+
+1. Create a new class in `src/analysis/` inheriting from `AnalysisStep`:
+```python
+from src.analysis.base import AnalysisStep
+from typing import TypeVar, Dict
+
+T = TypeVar('T')  # Your result type
+
+class YourAnalysis(AnalysisStep[T]):
+    def analyze(self, annotations: Annotations) -> T:
+        # Your analysis logic here
+        pass
+```
+
+2. Register your step in `src/analysis/analyze_annotations.py`:
+```python
+runner.register_step("your_analysis", YourAnalysis())
+```
+
+### Adding New Evaluation Methods
+
+1. Create a new class inheriting from `EvaluationMethod`:
+```python
+from src.evaluation_methods import EvaluationMethod
+
+class YourMethod(EvaluationMethod):
+    async def evaluate(self, technique_meta: MethodMetadata) -> List[Tuple[Union[float, bool], Dict[str, Any]]]:
+        # Your evaluation logic here
+        pass
+
+    def validate_technique_id(self, technique_id: str) -> None:
+        # Validation logic
+        pass
+
+    def get_config_from_technique_id(self, technique_id: str) -> Dict[str, Any]:
+        # Configuration logic
+        pass
+```
+
+2. Register your method in `src/evaluation_methods/registry.py`:
+```python
+from src.evaluation_methods.your_method import YourMethod
+
+_METHOD_REGISTRY["your-method"] = YourMethod
+```
+
+### Adding New Reporting Steps
+
+The reporting system is under development. Documentation will be added once the implementation is complete.
+
+## Development Tools
+
+### Pre-commit Hooks
+
+The project uses pre-commit hooks to ensure code quality. Hooks are configured in `.pre-commit-config.yaml` and include:
+- black (code formatting)
+- isort (import sorting)
+- flake8 (linting)
+- mypy (type checking)
+
+Setup:
+```bash
+# Install hooks
+poetry run pre-commit install
+
+# Run manually on all files
+poetry run pre-commit run --all-files
+
+# Run specific hook
+poetry run pre-commit run black --all-files
+```
+
+Update hooks:
+```bash
+# Update to the latest versions
+poetry run pre-commit autoupdate
+
+# Clean cache (if you're having issues)
+poetry run pre-commit clean
+```
