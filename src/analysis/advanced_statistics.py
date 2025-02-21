@@ -164,7 +164,7 @@ def ensure_json_serializable(obj: Any) -> Any:
 
 
 class StatTestResult(TypedDict):
-    """Results of a statistical test."""
+    """Results of statistical tests."""
 
     statistic: float
     p_value: float
@@ -175,12 +175,11 @@ class StatTestResult(TypedDict):
     interpretation: str
 
 
-class VisualizationMetrics(TypedDict):
-    """Metrics for visualization."""
+class DensityEstimation(TypedDict):
+    """Density estimation results."""
 
-    quartiles: Dict[str, float]
-    percentiles: Dict[str, float]
-    density_estimation: Dict[str, List[float]]
+    x: List[float]
+    y: List[float]
 
 
 class AdvancedStats(TypedDict):
@@ -207,7 +206,7 @@ class AdvancedStats(TypedDict):
     # Visualization-friendly summaries
     quartiles: Dict[str, float]
     percentiles: Dict[str, float]
-    density_estimation: Dict[str, List[float]]  # For KDE plots
+    density_estimation: DensityEstimation
 
     metadata: Dict[str, str]
 
@@ -303,7 +302,9 @@ class AdvancedStatisticsAnalysis(AnalysisStep[AdvancedStatsResult]):
         ci = np.percentile(bootstrap_metrics, [alpha * 100, (1 - alpha) * 100])
         return (float(ci[0]), float(ci[1]))
 
-    def _compute_visualization_metrics(self, values: np.ndarray) -> VisualizationMetrics:
+    def _compute_visualization_metrics(
+        self, values: np.ndarray
+    ) -> Dict[str, Union[Dict[str, float], DensityEstimation]]:
         """Compute metrics useful for visualization.
 
         Args:
