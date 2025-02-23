@@ -6,7 +6,14 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
 from uuid import UUID
 
-from src.schemas.evaluation_schema import MethodError, MethodEvaluation, MethodMetadata
+from src.schemas.dataset_schema import Dataset
+from src.schemas.evaluation_schema import (
+    BaseTechniqueConfig,
+    MethodError,
+    MethodEvaluation,
+    MethodMetadata,
+    TechniqueId,
+)
 from src.utils.logger import get_logger
 from src.utils.paths import get_dataset_path, get_metric_file_path
 
@@ -21,17 +28,19 @@ class EvaluationMethod(ABC):
     (e.g., LLM as a judge, automated testing, etc.).
     """
 
-    def parse_technique_id(self, technique_id: str) -> Tuple[str, ...]:
+    def parse_technique_id(self, technique_id: str) -> TechniqueId:
         """Parse a technique ID into its components.
 
         Args:
             technique_id: The full technique identifier string.
 
         Returns:
-            A tuple of components, split by '/'. First component is always the method name.
-            Example: "llm-as-a-judge/subtype/v001/model" -> ("llm-as-a-judge", "subtype", "v001", "model")
+            TechniqueId instance containing the parsed components.
+
+        Raises:
+            ValueError: If the technique ID format is invalid.
         """
-        return tuple(technique_id.split("/"))
+        return TechniqueId.parse(technique_id)
 
     def load_exercise_data(self, exercise_id: str) -> Dict[str, Any]:
         """Load exercise data from the dataset.
@@ -45,37 +54,29 @@ class EvaluationMethod(ABC):
         Raises:
             ValueError: If the exercise is not found or the dataset file is invalid.
         """
-        dataset_path = get_dataset_path()
         try:
             # Validate exercise_id is a valid UUID
             exercise_uuid = UUID(exercise_id)
 
-            with open(dataset_path, "r") as f:
-                dataset = json.load(f)
+            # Load dataset and find matching exercise
+            dataset = Dataset.load()
+            entry = dataset.get_exercise_by_id(exercise_uuid)
 
-            # Dataset is an array, find the matching exercise
-            for entry in dataset:
-                if entry.get("exercise_uuid") == str(exercise_uuid):
-                    # Return combined exercise and solution data
-                    return {
-                        "exercise": entry["exercise"],
-                        "solution": entry["solution"],
-                        "pre_exercise_history": entry.get("pre_exercise_history", []),
-                        "post_exercise_history": entry.get("post_exercise_history", []),
-                    }
+            if entry is None:
+                raise ValueError(f"Exercise {exercise_id} not found in dataset")
 
-            raise ValueError(f"Exercise {exercise_id} not found in dataset")
+            # Return combined exercise and solution data
+            return {
+                "exercise": entry.exercise.dict(),
+                "solution": entry.solution.dict() if entry.solution else None,
+                "pre_exercise_history": [h.dict() for h in entry.pre_exercise_history],
+                "post_exercise_history": [h.dict() for h in entry.post_exercise_history],
+            }
 
         except ValueError as e:
             if "invalid UUID" in str(e):
                 raise ValueError(f"Invalid exercise_id format. Expected UUID, got: {exercise_id}")
             raise
-        except FileNotFoundError:
-            raise ValueError(f"Dataset file not found at {dataset_path}")
-        except json.JSONDecodeError:
-            raise ValueError(f"Invalid JSON in dataset file: {dataset_path}")
-        except KeyError as e:
-            raise ValueError(f"Invalid dataset entry structure: missing required field {e}")
 
     def load_metric_config(self, metric_id: str, metrics_file_name: str) -> Dict[str, Any]:
         """Load metric configuration from the metric versions.
@@ -126,7 +127,7 @@ class EvaluationMethod(ABC):
         Raises:
             ValueError: If the technique ID doesn't follow the required format for this method.
         """
-        pass
+        self.parse_technique_id(technique_id).validate()
 
     @abstractmethod
     def get_config_from_technique_id(self, technique_id: str) -> Dict[str, Any]:

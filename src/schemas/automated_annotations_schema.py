@@ -221,22 +221,11 @@ class Annotations(BaseAnnotations):
         annotations = cls()
 
         # Load dataset for answer types
-        answer_types = {}
         try:
-            from src.utils.paths import get_dataset_path
+            from src.schemas.dataset_schema import Dataset
 
-            dataset_path = get_dataset_path()
-            logger.debug(f"Loading dataset from {dataset_path}")
-            with open(dataset_path, "r") as f:
-                dataset = json.load(f)
-
-            for entry in dataset:
-                exercise_id = entry.get("exercise_uuid")
-                if exercise_id and "exercise" in entry:
-                    answer_type = entry["exercise"].get("answer_type")
-                    if answer_type:
-                        answer_types[exercise_id] = answer_type
-
+            dataset = Dataset.load()
+            answer_types = dataset.get_exercise_answer_types()
             logger.debug(f"Loaded {len(answer_types)} exercise answer types from dataset")
         except Exception as e:
             logger.error(f"Error loading dataset for answer types: {e}")

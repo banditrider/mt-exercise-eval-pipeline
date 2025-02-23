@@ -1,4 +1,4 @@
-version: 003
+version: 003 # can be a string or an integer
 diff_from_last_version: Added full set of metrics
 metrics_file_name: metrics_002  # no need for file extension, name only
 run_output_folder_path: output/eval_runs

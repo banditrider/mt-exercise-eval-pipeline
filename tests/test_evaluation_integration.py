@@ -6,6 +6,7 @@ from typing import Any, Dict, List
 
 import pytest
 
+from src.schemas.dataset_schema import Dataset
 from src.utils.evaluation import run_evaluation
 from src.utils.paths import get_data_dir
 
@@ -16,10 +17,11 @@ def test_dataset() -> List[Dict[str, Any]]:
     dataset_path = get_data_dir() / "dataset_subset.json"
     with open(dataset_path, "r") as f:
         data = json.load(f)
+        dataset = Dataset(entries=[Dataset.parse_obj(item) for item in data])
 
     # Filter for our two specific exercises
     target_ids = {"42ea2d40-0341-4b21-8efa-517ae31dd047", "dd22c8f5-ff8f-46f3-b107-3d405b326006"}
-    return [item for item in data if item["exercise_uuid"] in target_ids]
+    return [entry.dict() for entry in dataset.entries if str(entry.exercise_id) in target_ids]
 
 
 @pytest.mark.asyncio

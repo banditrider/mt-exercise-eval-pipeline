@@ -6,13 +6,113 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 from pydantic import BaseModel, Field  # type: ignore
 
 from src.evaluation_methods import EvaluationMethod
-from src.schemas.evaluation_schema import MethodEvaluation, MethodMetadata
+from src.schemas.evaluation_schema import (
+    BaseTechniqueConfig,
+    MethodEvaluation,
+    MethodMetadata,
+    TechniqueId,
+)
 from src.utils.exercise_formatting import exercise_to_string
 from src.utils.logger import get_logger
 from src.utils.prompts import Prompt, format_prompt, load_prompt
 from src.utils.run_models import run_prompt
 
 logger = get_logger(__name__)
+
+
+class LLMTechniqueId(TechniqueId):
+    """Technique ID model for LLM-as-a-judge method.
+
+    Format: llm-as-a-judge/prompt_type/prompt_version/model
+    Example: llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini
+    """
+
+    prompt_type: str = Field(
+        ..., description="Type of prompt to use (corresponds to prompt subdirectory)"
+    )
+    prompt_version: str = Field(..., description="Version of the prompt to use")
+    model: str = Field(..., description="LLM to use for evaluation")
+
+    @classmethod
+    def parse(cls, technique_id: str) -> "LLMTechniqueId":
+        """Parse an LLM technique ID string.
+
+        Args:
+            technique_id: The full technique identifier string
+
+        Returns:
+            LLMTechniqueId instance with parsed components
+
+        Raises:
+            ValueError: If the technique ID format is invalid
+        """
+        parts = technique_id.split("/")
+        if len(parts) != 4:
+            raise ValueError(
+                "LLM-as-a-judge technique_id must follow format: "
+                "llm-as-a-judge/prompt_type/version/model"
+                f" (got: {technique_id})"
+            )
+
+        return cls(
+            method_name=parts[0],
+            raw_id=technique_id,
+            prompt_type=parts[1],
+            prompt_version=parts[2],
+            model=parts[3],
+        )
+
+    def validate(self) -> None:
+        """Validate that this technique ID follows the LLM-as-a-judge format.
+
+        Raises:
+            ValueError: If the technique ID format is invalid
+        """
+        super().validate()
+
+        if self.method_name != "llm-as-a-judge":
+            raise ValueError(f"Invalid method name: {self.method_name}, expected: llm-as-a-judge")
+
+        if not self.prompt_version.startswith("v"):
+            raise ValueError(f"Version must start with 'v' (got: {self.prompt_version})")
+
+        try:
+            int(self.prompt_version[1:])  # Validate version number
+        except ValueError:
+            raise ValueError(
+                f"Version must be in format 'vNNN' where N is a number (got: {self.prompt_version})"
+            )
+
+
+class LLMTechniqueConfig(BaseTechniqueConfig):
+    """Configuration for LLM-as-a-judge techniques."""
+
+    prompt_id: str = Field(..., description="ID of the prompt template to use")
+    model: str = Field(..., description="Model to use for evaluation")
+
+    @classmethod
+    def from_technique_id(cls, technique_id: str) -> "LLMTechniqueConfig":
+        """Create a config from a technique ID.
+
+        Args:
+            technique_id: The technique identifier string
+
+        Returns:
+            LLMTechniqueConfig instance
+
+        Raises:
+            ValueError: If the technique ID is invalid
+        """
+        parsed = LLMTechniqueId.parse(technique_id)
+        parsed.validate()
+
+        # Convert dashes to underscores in prompt type for path
+        prompt_type_path = parsed.prompt_type.replace("-", "_")
+
+        # Construct prompt ID from type and version
+        prompt_id = f"llm_as_a_judge/{prompt_type_path}/{parsed.prompt_version}.prompt"
+
+        return cls(technique_id=technique_id, prompt_id=prompt_id, model=parsed.model)
 
 
 class LLMEvaluationResult(BaseModel):
@@ -44,37 +144,16 @@ class LLMAsJudgeMethod(EvaluationMethod):
         Raises:
             ValueError: If the technique ID doesn't follow the required format.
         """
-        parts = self.parse_technique_id(technique_id)
-        if len(parts) != 4:
-            raise ValueError(
-                "LLM-as-a-judge technique_id must follow format: "
-                "llm-as-a-judge/subtype/version/model"
-                f" (got: {technique_id})"
-            )
-
-        method, subtype, version, model = parts
-
-        if method != "llm-as-a-judge":
-            raise ValueError(f"Invalid method name: {method}, expected: llm-as-a-judge")
-
-        if not version.startswith("v"):
-            raise ValueError(f"Version must start with 'v' (got: {version})")
-
-        try:
-            int(version[1:])  # Validate version number
-        except ValueError:
-            raise ValueError(
-                f"Version must be in format 'vNNN' where N is a number (got: {version})"
-            )
+        LLMTechniqueId.parse(technique_id).validate()
 
     def get_config_from_technique_id(self, technique_id: str) -> Dict[str, Any]:
         """Derive configuration from the technique ID.
 
         For LLM-as-a-judge, the technique ID format is:
-        llm-as-a-judge/subtype/version/model
+        llm-as-a-judge/prompt_type/prompt_version/model
 
         This will generate a config with:
-        - prompt_id: "{subtype}/{version}.prompt"
+        - prompt_id: "{prompt_type}/{prompt_version}.prompt"
         - model: the specified model
 
         Args:
@@ -87,21 +166,19 @@ class LLMAsJudgeMethod(EvaluationMethod):
             ValueError: If the technique ID is invalid.
         """
         # Validate format first
-        self.validate_technique_id(technique_id)
+        parsed = LLMTechniqueId.parse(technique_id)
+        parsed.validate()
 
-        # Parse components
-        _, subtype, version, model = self.parse_technique_id(technique_id)
+        # Convert dashes to underscores in prompt type for path
+        prompt_type_path = parsed.prompt_type.replace("-", "_")
 
-        # Convert dashes to underscores in subtype for prompt path
-        subtype_path = subtype.replace("-", "_")
-
-        # Construct prompt ID from subtype and version
-        prompt_id = f"llm_as_a_judge/{subtype_path}/{version}.prompt"
+        # Construct prompt ID from type and version
+        prompt_id = f"llm_as_a_judge/{prompt_type_path}/{parsed.prompt_version}.prompt"
 
         return {
             "config": {
                 "prompt_id": prompt_id,
-                "model": model,
+                "model": parsed.model,
             }
         }
 

@@ -2,32 +2,47 @@
 description: Rules for updating and handling Python files
 globs: **/*.py
 ---
+# Most importantly
+
+- **Understand existing functionality that is related to the requested changes in the workspace before starting to code. Make sure not to cause any unintended side-effects and break existing functionality.**
+- Always look for the schema/type/data definitions in `src/schemas` that are related in the edits and make sure to use these incl. their methods. Also, create new methods on the schema if a datatype does not have any method for the desired interactions! When creating a new schema makes sense because it doesn't exist yet, suggest to do so.
+
 ## General Instructions
 
 - **Dependency & Module Management:**
-  - Use Poetry for dependencies, scripts, and adding new modules (`poetry install`).
+  - Use Poetry for dependencies, scripts, and running and adding new modules (`poetry install`).
 
 - **Logging & Configuration:**
   - Use the custom logger at [logger.py](mdc:src/utils/logger.py).
-  - Use the configuration from [config.py](mdc:src/config.py) with data in [config.yaml](mdc:config/config.yaml); add new configurations if necessary.
+  - Use the app configuration from [config.py](mdc:src/config.py) with data in [config.yaml](mdc:config/config.yaml); add new configurations if necessary.
+  - Always use the name of the config for its variable naming (eg configs from eval_config should always be called eval_config and not config; only the config from [config.yaml](mdc:config/config.yaml) can be called config as a variable.).
 
 - **Development Practices:**
   - Always use and update the directory and file paths in [paths.py](mdc:src/utils/paths.py) to construct paths.
   - Research the latest software versions online before making statements (knowledge may be outdated).
-  - Understand existing functionality in the workspace before starting to code.
   - When possible, integrate existing Python modules rather than writing new code unless impractical.
   - Advise on and implement Python best practices.
   - If you rename or move files or functions, check the workspace for any references and imports that need to be updated.
   - Use Pydantic v2 syntax and methods.
-  - All definitions with descriptions and correct ids are in [metrics_002.json](mdc:data/metric_versions/metrics_002.json)
   - Make sure your changes are compatible with the schemas in src/schemas and the configs in data/
 
 - **Running Evaluations:**
  - All metrics/techniques should be run in batches and async, including model calls.
 
-- **Schema definitions:** Always look up the following schemas when working with the dataset or metrics.
-  - The dataset schema is defined at @dataset_schema.json.
-  - The metrics schema is defined at @metrics_002_schema.json.
+- **Schema definitions:** Always look up the following schemas/datatype definitions when working with the dataset or metrics.
+  - The dataset schema is defined at [dataset_schema.py](mdc:src/schemas/dataset_schema.py). **Only use methods from this dataset schema to interact with the dataset.** Create new methods for interactions there if you cannot use existing ones.
+    - Our working dataset we use for evaluation, annotation, analysis, reporting etc. is in [dataset.json](mdc:data/dataset.json).
+    - A smaller subset we can directly read for example data is in [dataset_subset.json](mdc:data/dataset_subset.json).
+  - The metrics schema is defined at [metrics_schema.py](mdc:src/schemas/metrics_schema.py), and the current metrics definitions can be found at [metrics_002.json](mdc:data/metric_versions/metrics_002.json).
+  - Dataset annotations:
+    - Our current working data is in [human_annotation_final_sanity.json](mdc:data/human/human_annotation_final_sanity.json) (and a corresponding schema in [human_annotations_schema.py](mdc:src/schemas/human_annotations_schema.py). This is only to understand the human annotations structure, do not use or update this).
+    - The annotations schema we use for almost everything is in [automated_annotations_schema.py](mdc:src/schemas/automated_annotations_schema.py).
 
 - **Debugging and fixing code**:
   - Always fix only one issue at a time. If you face multiple issues, fix them one after another, verifiying your fix is working after you have completed each fix.
+
+- **Creating new modules**:
+  - New modules should generally contain the following:
+    __init__.py
+    - module python files
+    - schema files (for schemas directly defined by the module; for other modules, import the schemas into our code)

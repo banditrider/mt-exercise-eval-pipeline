@@ -6,3 +6,11 @@ globs: **/*
 # Script & test running and dependency management
 
 Always use Poetry to run scripts, tests, etc. and always use poetry to install/manage modules. Poetry config in [pyproject.toml](mdc:pyproject.toml).
+
+# Code Management
+
+- **Creating new Python modules**:
+  - New modules should generally contain the following:
+    __init__.py
+    - module python files
+    - schema files (for schemas directly defined by the module; for other modules, import the schemas into our code)

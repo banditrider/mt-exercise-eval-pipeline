@@ -130,19 +130,11 @@ class AnnotationAggregator:
         Returns:
             Dictionary mapping exercise IDs to their answer types
         """
-        answer_types = {}
         try:
-            dataset_path = get_dataset_path()
-            logger.info(f"Loading dataset from {dataset_path}")
-            with open(dataset_path, "r") as f:
-                dataset = json.load(f)
+            from src.schemas.dataset_schema import Dataset
 
-            for entry in dataset:
-                exercise_id = entry.get("exercise_uuid")
-                if exercise_id and "exercise" in entry:
-                    answer_type = entry["exercise"].get("answer_type")
-                    if answer_type:
-                        answer_types[exercise_id] = answer_type
+            dataset = Dataset.load()
+            answer_types = dataset.get_exercise_answer_types()
 
             logger.info(f"Loaded {len(answer_types)} exercise answer types from dataset")
             return answer_types

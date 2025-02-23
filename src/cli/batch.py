@@ -10,7 +10,8 @@ import yaml
 
 from src.batch.batch_manager import BatchManager
 from src.batch.logger import batch_logger
-from src.utils.exercise_formatting import load_dataset
+from src.schemas.dataset_schema import Dataset
+from src.schemas.eval_config_schema import EvaluationConfig
 
 
 @click.group()
@@ -34,42 +35,35 @@ async def create(
     """Create batch jobs from an evaluation config file."""
     try:
         # Load evaluation config
-        with open(eval_config, "r") as f:
-            config = yaml.safe_load(f)
+        eval_config_name = Path(eval_config).stem
+        eval_config = EvaluationConfig.load(eval_config_name)
 
         # Get metrics file name from config
-        metrics_file_name = config.get("metrics_file_name")
-        if not metrics_file_name:
-            raise click.ClickException("metrics_file_name not found in evaluation config")
+        metrics_file_name = eval_config.metrics_file_name
 
         # Load dataset
-        dataset = load_dataset()
+        dataset = Dataset.load()
+        dataset_entries = [entry.dict() for entry in dataset.entries]
         if max_exercises and max_exercises > 0:
-            dataset = dataset[:max_exercises]
+            dataset_entries = dataset_entries[:max_exercises]
 
         # Initialize batch manager
         manager = BatchManager()
 
+        # Filter metrics if specified
+        if only_metrics:
+            eval_config = eval_config.filter_metrics(only_metrics)
+
+        # Get all llm-as-a-judge techniques by metric
+        llm_techniques = eval_config.get_techniques_by_prefix("llm-as-a-judge/")
+
         # Process each metric
-        for metric_id, metric_config in config["metric_methods"].items():
-            # Skip if not in only_metrics (if specified)
-            if only_metrics and metric_id not in only_metrics:
-                continue
-
-            # Get llm-as-a-judge techniques
-            techniques = [
-                t for t in metric_config["eval_techniques"] if t.startswith("llm-as-a-judge/")
-            ]
-
-            if not techniques:
-                batch_logger.info(f"No llm-as-a-judge techniques for metric {metric_id}, skipping")
-                continue
-
+        for metric_id, techniques in llm_techniques.items():
             # Create batch
             try:
                 metadata = await manager.create_batch(
                     metric_id=metric_id,
-                    exercises=dataset,
+                    exercises=dataset_entries,
                     techniques=techniques,
                     metrics_file_name=metrics_file_name,
                 )

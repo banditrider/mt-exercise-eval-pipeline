@@ -81,7 +81,9 @@ def generate_random_annotations(dataset: List[Dict[str, Any]]) -> HumanAnnotatio
     """
     annotations = {}
     for entry in dataset:
-        exercise_id = entry.get("exercise_uuid") or entry.get("uuid")
+        exercise_id = entry.get("exercise_id") or entry.get(
+            "exercise_uuid"
+        )  # Will be mapped by alias
         if not exercise_id:
             logger.warning(f"No exercise ID found in entry: {entry}")
             continue
@@ -110,14 +112,14 @@ def main(output_file: str) -> None:
     """
     try:
         # Load dataset
-        dataset_path = get_dataset_path()
-        logger.info(f"Loading dataset from {dataset_path}")
-        with open(dataset_path, "r") as f:
-            dataset = json.load(f)
+        from src.schemas.dataset_schema import Dataset
+
+        logger.info("Loading dataset")
+        dataset = Dataset.load()
 
         # Generate random annotations
         logger.info("Generating random annotations")
-        annotations = generate_random_annotations(dataset)
+        annotations = generate_random_annotations([entry.dict() for entry in dataset.entries])
 
         # Create output directory if it doesn't exist
         human_dir = get_human_annotations_dir()

@@ -16,12 +16,15 @@ from tqdm.asyncio import tqdm  # type: ignore
 from src.config import config
 from src.evaluation_methods import MethodError, MethodEvaluation
 from src.evaluation_methods.registry import get_method
+from src.schemas.dataset_schema import Dataset
+from src.schemas.eval_config_schema import EvaluationConfig, MethodEvaluationConfig
 from src.schemas.evaluation_schema import (
     EvaluationOutput,
     EvaluationRun,
     ExerciseEvaluation,
     MethodMetadata,
     MetricResult,
+    TechniqueId,
 )
 from src.utils.exercise_formatting import exercise_to_string
 from src.utils.logger import get_logger
@@ -56,9 +59,8 @@ def load_dataset(dataset_path: Optional[str] = None) -> List[Dict[str, Any]]:
     Returns:
         List of datapoints from the dataset
     """
-    path = resolve_data_path(dataset_path) if dataset_path else get_dataset_path()
-    with open(path, "r") as f:
-        return json.load(f)
+    dataset = Dataset.load()
+    return [entry.dict() for entry in dataset.entries]
 
 
 def prepare_technique_data(
@@ -85,7 +87,7 @@ def prepare_technique_data(
 
 async def evaluate_datapoint(
     exercise_id: str,
-    metric_methods: Dict[str, List[Dict[str, Any]]],
+    method_evaluation_configs: Dict[str, MethodEvaluationConfig],
     metrics_file_name: str,
     task_manager: TaskManager,
 ) -> Tuple[List[MetricResult], List[MethodError]]:
@@ -93,24 +95,26 @@ async def evaluate_datapoint(
 
     Args:
         exercise_id: ID of the exercise to evaluate
-        metric_methods: Dictionary mapping metric IDs to their evaluation methods
-        metrics_file_name: Name of the metrics file (e.g., 'metrics_002')
-        task_manager: TaskManager instance for parallel execution
+        method_evaluation_configs: Dictionary mapping metric IDs to their evaluation method configurations
+        metrics_file_name: Name of the metrics file being used
+        task_manager: Task manager instance to use for evaluation
 
     Returns:
-        Tuple of (metric_results, errors)
+        Tuple containing:
+        - List of successful metric results
+        - List of evaluation errors
     """
-    metric_results: List[MetricResult] = []
+    results: List[MetricResult] = []
     errors: List[MethodError] = []
 
-    for metric_id, metric_config_entry in metric_methods.items():
+    for metric_id, method_config in method_evaluation_configs.items():
         logger.debug(f"Evaluating metric {metric_id}")
 
         method_evaluations: List[MethodEvaluation] = []
         current_tasks = []  # Track tasks for current metric
 
         # Create tasks for each technique
-        eval_techniques: List[str] = metric_config_entry.get("eval_techniques", [])
+        eval_techniques: List[str] = method_config.eval_techniques
         for technique_id in eval_techniques:
             # Create task
             task_id = f"{exercise_id}_{metric_id}_{technique_id}"
@@ -139,13 +143,16 @@ async def evaluate_datapoint(
                     score = task.result.evaluations[0].score
                     evaluation_details = task.result.evaluations[0].evaluation_details
 
+                # Parse technique ID to get method name
+                technique_id = TechniqueId.parse(task.technique_meta.technique_id)
+
                 method_evaluations.append(
                     MethodEvaluation(
                         exercise_id=task.technique_meta.exercise_id,
                         metric_id=task.technique_meta.metric_id,
                         technique_id=task.technique_meta.technique_id,
                         metrics_file_name=task.technique_meta.metrics_file_name,
-                        method=task.technique_meta.technique_id.split("/")[0],
+                        method=technique_id.method_name,  # Use parsed method name
                         score=score,
                         evaluation_details=evaluation_details,
                     )
@@ -153,18 +160,15 @@ async def evaluate_datapoint(
             elif task.status == TaskStatus.FAILED and task.error:
                 errors.append(task.error)
 
-        # Add metric result if we have evaluations
         if method_evaluations:
-            metric_results.append(
+            results.append(
                 MetricResult(
                     metric_id=metric_id,
                     evaluations=method_evaluations,
                 )
             )
 
-    logger.debug(f"Completed evaluation of exercise {exercise_id}")
-    logger.debug(f"Results: {len(metric_results)} metrics evaluated, {len(errors)} errors")
-    return metric_results, errors
+    return results, errors
 
 
 def format_duration(seconds: float) -> str:
@@ -220,10 +224,8 @@ async def run_evaluation(
     await output_writer.initialize()
 
     # Load evaluation configuration
-    eval_config_file = resolve_data_path(eval_config_path)
-    logger.debug(f"Loading evaluation config from: {eval_config_file}")
-    with open(eval_config_file, "r") as f:
-        eval_config = yaml.safe_load(f)
+    eval_config_name = Path(eval_config_path).stem
+    eval_config = EvaluationConfig.load(eval_config_name)
 
     # Determine max_exercises from command line or config
     max_exercises_to_evaluate = max_exercises
@@ -241,12 +243,12 @@ async def run_evaluation(
         "max_exercises": max_exercises_to_evaluate,
         "only_eval_metrics": metrics_to_evaluate,
         "timestamp": output_writer.timestamp,
-        "original_config": eval_config,
+        "original_config": eval_config.model_dump(),
     }
     await output_writer.write_run_config(run_config)
 
     # Load metrics configuration
-    metrics_file_name = eval_config["metrics_file_name"]
+    metrics_file_name = eval_config.metrics_file_name
     metrics_config_file = get_metric_file_path(metrics_file_name)
     logger.debug(f"Loading metrics config from: {metrics_config_file}")
     with open(metrics_config_file, "r") as f:
@@ -307,10 +309,9 @@ async def run_evaluation(
         logger.debug(f"Limited dataset to {len(dataset)} datapoints")
 
     # Filter metrics if specified
-    metric_methods = eval_config["metric_methods"]
     if metrics_to_evaluate:
-        metric_methods = {k: v for k, v in metric_methods.items() if k in metrics_to_evaluate}
-        logger.debug(f"Filtered to metrics: {list(metric_methods.keys())}")
+        eval_config = eval_config.filter_metrics(metrics_to_evaluate)
+        logger.debug(f"Filtered to metrics: {list(eval_config.method_evaluation_configs.keys())}")
 
     # Initialize results
     evaluations: List[ExerciseEvaluation] = []
@@ -321,9 +322,9 @@ async def run_evaluation(
 
     # Calculate total number of tasks
     total_tasks = 0
-    for _ in dataset:  # Changed from 'datapoint' to '_' as it's unused
-        for _, metric_config_entry in metric_methods.items():  # Changed from 'metric_id' to '_'
-            total_tasks += len(metric_config_entry.get("eval_techniques", []))
+    for _ in dataset:
+        for _, method_config in eval_config.method_evaluation_configs.items():
+            total_tasks += len(method_config.eval_techniques)
 
     try:
         # Create progress bar for total tasks
@@ -343,12 +344,7 @@ async def run_evaluation(
         logger.info(f"Starting evaluation of {len(dataset)} exercises...")
         for datapoint in dataset:
             # Extract the exercise ID from the datapoint
-            exercise_id = (
-                datapoint.get("exercise_uuid")
-                or datapoint.get("id")
-                or datapoint.get("exercise", {}).get("uuid")
-                or datapoint.get("uuid")
-            )
+            exercise_id = datapoint.get("exercise_id")
             if not exercise_id:
                 logger.error("No exercise ID found in datapoint")
                 all_errors.append(
@@ -368,11 +364,14 @@ async def run_evaluation(
                 )
                 continue
 
+            # Convert exercise_id to string if it's a UUID
+            exercise_id = str(exercise_id)
+
             logger.debug(f"Evaluating exercise {exercise_id}")
 
             metric_results, errors = await evaluate_datapoint(
                 exercise_id=exercise_id,
-                metric_methods=metric_methods,
+                method_evaluation_configs=eval_config.method_evaluation_configs,
                 metrics_file_name=metrics_file_name,
                 task_manager=task_manager,
             )
@@ -448,7 +447,7 @@ async def run_evaluation(
 
     # Create run metadata
     run_id = f"run_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
-    output_path = Path(eval_config["run_output_folder_path"]) / f"{run_id}.json"
+    output_path = eval_config.output_path / f"{run_id}.json"
     end_time = datetime.now()
     duration_seconds = (end_time - start_time).total_seconds()
     duration_formatted = format_duration(duration_seconds)
@@ -460,7 +459,7 @@ async def run_evaluation(
         duration_formatted=duration_formatted,
         num_exercises_in_dataset=len(dataset),
         num_exercises_evaluated=len(evaluations),
-        num_metrics_evaluated=len(metric_methods),
+        num_metrics_evaluated=len(eval_config.metrics),
         num_errors=len(all_errors),
         errors=all_errors,
     )
@@ -486,7 +485,7 @@ async def run_evaluation(
         evaluation_run=evaluation_run,
         evaluation_config_reference=eval_config_path,
         technique_config_reference="",  # No longer using external technique config
-        metrics_file_name=eval_config["metrics_file_name"],
+        metrics_file_name=eval_config.metrics_file_name,
         dataset_reference=str(get_dataset_path()),  # Use default dataset path
         run_output_folder_path=str(output_writer.run_dir),  # Use the new output directory
         evaluations=evaluations,

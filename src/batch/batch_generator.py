@@ -58,9 +58,12 @@ async def generate_batch_requests(
     try:
         with open(output_path, "w", encoding="utf-8") as f:
             for exercise in exercises:
-                exercise_id = exercise.get("id") or exercise.get("exercise_uuid")
+                # Get exercise ID
+                exercise_id = exercise.get("exercise_id") or exercise.get(
+                    "exercise_uuid"
+                )  # Will be mapped by alias
                 if not exercise_id:
-                    batch_logger.error(f"No exercise ID found in exercise data: {exercise}")
+                    batch_logger.warning(f"No exercise ID found in exercise: {exercise}")
                     continue
 
                 for technique_id in techniques:
