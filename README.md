@@ -401,22 +401,33 @@ api:
 
 The project includes a comprehensive evaluation system for assessing programming exercises:
 
-### Evaluation Configurations (`data/eval_configs/`)
+### Evaluation Configuration
 
-Evaluation configurations define how exercises should be evaluated:
+Evaluation is configured through YAML files in `data/eval_configs/`. Each config file specifies:
+- The metrics to evaluate
+- The evaluation techniques to use for each metric
+- Output paths and other settings
+
+Example evaluation config (`data/eval_configs/eval_config_003_only_exercise_used.yaml`):
 ```yaml
-version: "001"  # Version of the evaluation config
-dataset_reference: "data/dataset.json"  # Reference to the dataset
-metrics_reference: "data/metric_versions/metrics_002.json"  # Reference to metrics
-run_output_folder_path: "output/eval_runs"  # Where to store results
-technique_config_reference: "data/technique_configs/technique_config_001.yaml"
+version: 003
+metrics_file_name: metrics_002
+run_output_folder_path: output/eval_runs
 
 metric_methods:
   task-is-clear:
     eval_techniques:
-      - llm-as-a-judge/exercise-only-categorical
-  # ... other metrics and their evaluation techniques
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini
+  task-is-solvable:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini
 ```
+
+Each technique ID follows the format: `method/prompt-type/version/model`, for example:
+- `llm-as-a-judge`: The evaluation method
+- `exercise-only-categorical`: Type of prompt to use
+- `v001`: Version of the prompt
+- `gpt-4o-mini`: Model to use for evaluation
 
 ### Versioned Metrics (`data/metric_versions/`)
 
