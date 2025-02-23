@@ -11,6 +11,7 @@ import aiofiles  # type: ignore[import-untyped]
 import yaml
 from pydantic import BaseModel  # type: ignore
 
+from src.config import config
 from src.schemas.evaluation_schema import (
     FailedTaskEntry,
     MethodEvaluation,
@@ -19,6 +20,7 @@ from src.schemas.evaluation_schema import (
     TaskError,
     TaskResult,
 )
+from src.schemas.metric_config_schema import MetricsConfig
 from src.schemas.task_status import TaskStatus
 from src.utils.logger import get_logger
 from src.utils.paths import (
@@ -140,6 +142,9 @@ class OutputWriter:
                 return obj.model_dump()
             if isinstance(obj, Enum):  # Handle Enum values
                 return obj.value
+            # Handle DotDict objects by converting them to regular dictionaries
+            if obj.__class__.__name__ == "DotDict":
+                return dict(obj)
             raise TypeError(f"Object of type {type(obj)} is not JSON serializable")
 
         return json.dumps(data, default=datetime_handler, indent=2)
@@ -223,32 +228,35 @@ class OutputWriter:
         filepath = self.run_dir / "successful_tasks.jsonl"
         await self.append_jsonl(filepath, entry.model_dump())
 
-    async def write_run_config(self, config: Dict[str, Any]) -> None:
+    async def write_run_config(self, config_dict: Dict[str, Any]) -> None:
         """Write the run configuration to a file.
 
         Args:
-            config: Configuration dictionary to write
+            config_dict: Configuration dictionary to write
         """
+        if not self.run_dir:
+            raise RuntimeError("Output writer not initialized")
+
         config_file = self.run_dir / "config.json"
         await ensure_directory(self.run_dir)
 
-        # Load metrics file data
-        metrics_file_name = config["original_config"]["metrics_file_name"]
-        metrics_file_path = get_metric_file_path(metrics_file_name)
-        with open(metrics_file_path, "r") as f:
-            metrics_data = json.load(f)
+        try:
+            # Load and dump metrics config using the new schema
+            metrics_file_name = config_dict["original_config"]["metrics_file_name"]
+            config_dict["original_metrics"] = MetricsConfig.load_and_dump_config(metrics_file_name)
 
-        # Load application config
-        with open("config/config.yaml", "r") as f:
-            app_config = yaml.safe_load(f)
+            # Add app config
+            config_dict["application_config"] = (
+                dict(config) if hasattr(config, "__dict__") else config
+            )
 
-        # Add metrics and app config to the config dictionary
-        config["original_metrics"] = metrics_data
-        config["application_config"] = app_config
+            async with aiofiles.open(config_file, "w") as f:
+                await f.write(self._serialize_data(config_dict))
+            logger.debug(f"Wrote run configuration to {config_file}")
 
-        async with aiofiles.open(config_file, "w") as f:
-            await f.write(self._serialize_data(config))
-        logger.debug(f"Wrote run configuration to {config_file}")
+        except Exception as e:
+            logger.error(f"Error writing run config: {e}")
+            raise
 
     async def write_evaluation_result(
         self,

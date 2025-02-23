@@ -30,7 +30,7 @@ pandas-stubs = "^2.2.3.241126"
 [tool.poetry.scripts]
 test-models = "tests.test_model_running:test_model_basic_chat"
 test-structured = "tests.test_model_running:test_structured_chat_models"
-evluate = "src.run_eval:main"
+evaluate = "src.run_eval:main"
 generate-random-annotations = "src.scripts.generate_random_annotations:main"
 aggregate = "src.scripts.aggregate_annotations:main"
 analyze = "src.scripts.analyze_annotations:main"

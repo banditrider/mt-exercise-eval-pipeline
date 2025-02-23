@@ -14,6 +14,7 @@ from src.schemas.evaluation_schema import (
     MethodMetadata,
     TechniqueId,
 )
+from src.schemas.metric_config_schema import MetricDefinition, MetricsConfig
 from src.utils.logger import get_logger
 from src.utils.paths import get_dataset_path, get_metric_file_path
 
@@ -91,31 +92,7 @@ class EvaluationMethod(ABC):
         Raises:
             ValueError: If the metric is not found or the metric file is invalid.
         """
-        try:
-            metric_path = get_metric_file_path(metrics_file_name)
-
-            with open(metric_path, "r") as f:
-                metric_file = json.load(f)
-
-            # Validate metric file structure
-            if "version" not in metric_file or "metrics" not in metric_file:
-                raise ValueError(f"Invalid metric file structure in {metrics_file_name}")
-
-            # Find the metric in the metrics array by metric_id
-            for metric in metric_file["metrics"]:
-                if metric.get("metric_id") == metric_id:
-                    # Add version from the file to the metric config
-                    metric["file_version"] = metric_file["version"]
-                    return metric
-
-            raise ValueError(f"Metric {metric_id} not found in {metrics_file_name}")
-
-        except FileNotFoundError:
-            raise ValueError(f"Metric file not found: {metric_path}")
-        except json.JSONDecodeError:
-            raise ValueError(f"Invalid JSON in metric file: {metric_path}")
-        except KeyError as e:
-            raise ValueError(f"Invalid metric structure: missing required field {e}")
+        return MetricsConfig.get_metric_config(metric_id, metrics_file_name)
 
     @abstractmethod
     def validate_technique_id(self, technique_id: str) -> None:
