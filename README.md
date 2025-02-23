@@ -165,7 +165,9 @@ python src/run_eval.py --eval-config data/eval_configs/your_config.yaml --max-ex
 
 Configuration is managed in `config/config.yaml` and evaluation-specific configs in `data/eval_configs/`.
 
-Note: Currently only supports live API calls. Batch API support is planned but not yet implemented.
+## API Support
+
+The evaluation pipeline supports live API calls for model evaluations.
 
 ### 2. Aggregate Results
 
