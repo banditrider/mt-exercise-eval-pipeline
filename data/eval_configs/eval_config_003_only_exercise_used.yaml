@@ -55,3 +55,19 @@ metric_methods:
   exercise-difficulty-level:
     eval_techniques:
       - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini
+  realistic-data-used:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o
+  asks-for-exactly-one-solution:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o
+  measurement-unit-is-clearly-stated:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o
+  asks-for-numerical-answer-only:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o

@@ -6,10 +6,10 @@ project:
 evaluation:
   run:
     dataset: dataset.json # NOT IMPLEMENTED!
-    max_exercises_to_evaluate: -1 # -1: evaluate all in dataset
-    only_eval_metrics: [] # [task-is-clear] if specified, only evaluate these metrics
-    max_simultaneous_evaluations: 10
-    eval_config_file: "eval_configs/eval_config_003_only_exercise_used.yaml"  # Default evaluation config file (relative to data directory)
+    max_exercises_to_evaluate: 3 # -1: evaluate all in dataset
+    only_eval_metrics: [realistic-data-used, asks-for-exactly-one-solution, measurement-unit-is-clearly-stated, asks-for-numerical-answer-only] # [task-is-clear] if specified, only evaluate these metrics
+    max_simultaneous_evaluations: 20
+    eval_config_file: "eval_config_003_only_exercise_used.yaml"  # Default evaluation config file (relative to data directory)
   run_llm_batches: # BATCHES NOT IMPLEMENTED!
     dataset: dataset.json
     max_exercises_to_evaluate: 3 # -1: evaluate all in dataset

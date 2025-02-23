@@ -61,7 +61,7 @@
       },
       "rating_clarifications_and_guidelines": "Correctness means the final answer provided matches standard physics principles. For radio button exercises, exactly one option must be marked as correct unless multiple correct options are unambiguously true. For numerical problems, the final numerical answer must be correct and in the requested unit. Logical progression and a clearly identified 'Final answer:' are required.",
       "examples": "- Example: \"Final answer: 9.8 m/s²\" with correct value and unit ➝ Expected Evaluation: 1\n- Example: A radio button where an incorrect option is marked true ➝ Expected Evaluation: 0\n- Example: A radio button where multiple options are marked true, and all are unambiguously correct ➝ Expected Evaluation: 1",
-      "dataset_properties_used": ["solution"]
+      "dataset_properties_used": ["exercise", "solution"]
     },
     {
       "metric_id": "task-is-solvable",
@@ -355,7 +355,7 @@
       },
       "rating_clarifications_and_guidelines": "This metric is true if the provided information leads to a unique solution. If the problem inherently has multiple valid answers (e.g., a quadratic equation with two solutions) or is ambiguous, mark as false.",
       "examples": "- Example: A problem with sufficient info to yield one unique numerical answer ➝ Expected Evaluation: 1\n- Example: A quadratic equation with two valid solutions ➝ Expected Evaluation: 0",
-      "dataset_properties_used": ["exercise", "solution"]
+      "dataset_properties_used": ["exercise"]
     },
     {
       "metric_id": "asks-for-numerical-answer-only",
@@ -375,7 +375,7 @@
       },
       "rating_clarifications_and_guidelines": "The answer must be expressible solely as a numerical value (with units if applicable). It should not be a word, name, or non-numerical description.",
       "examples": "- Example: \"Compute the numerical value of acceleration\" with answer \"9.8 m/s²\" ➝ Expected Evaluation: 1\n- Example: \"Name the constant of gravitation\" ➝ Expected Evaluation: 0",
-      "dataset_properties_used": ["exercise", "solution"]
+      "dataset_properties_used": ["exercise"]
     },
     {
       "metric_id": "measurement-unit-is-clearly-stated",
@@ -395,7 +395,7 @@
       },
       "rating_clarifications_and_guidelines": "The problem must explicitly state the unit (e.g., 'in meters') or provide an unambiguous context (e.g., 'm' for meters) in a standard and clear manner.",
       "examples": "- Example: \"Calculate the distance in meters\" ➝ Expected Evaluation: 1\n- Example: A problem that implies distance but does not mention the unit ➝ Expected Evaluation: 0",
-      "dataset_properties_used": ["exercise", "solution"]
+      "dataset_properties_used": ["exercise"]
     },
     {
       "metric_id": "solution-not-in-problem",
@@ -455,7 +455,7 @@
       },
       "rating_clarifications_and_guidelines": "For numerical problems, values must be within realistic ranges (e.g., typical masses, distances). Values that are absurd (e.g., a fly weighing 200 kg) should be marked as false. Qualitative problems lacking numbers should also be marked as false.",
       "examples": "- Example: \"A car's mass is 1500 kg\" ➝ Expected Evaluation: 1\n- Example: \"A fly weighs 200 kg\" ➝ Expected Evaluation: 0",
-      "dataset_properties_used": ["solution"]
+      "dataset_properties_used": ["exercise"]
     },
     {
       "metric_id": "grounded-in-textbook",

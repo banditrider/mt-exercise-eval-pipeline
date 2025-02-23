@@ -1,0 +1,13 @@
+---
+description: Rules for updating and adding evaluation run configs
+globs: src/**eval**.py
+---
+- Your edits must be compatible with the evaluation config file format, eg such as [eval_config_003_only_exercise_used.yaml](mdc:data/eval_configs/eval_config_003_only_exercise_used.yaml). And the app wide config in [config.yaml](mdc:config/config.yaml), especially the evaluation.run property. We only have yaml configs. Don't fuck up any features that make use of these configs.
+- The metrics and techniques to be evaluated are defined in the eval_config file, and filtered by the evaluation.run in [config.yaml](mdc:config/config.yaml).
+- Be extra carfeul with your edits not to break anything or cause side-effects to existing functionality.
+- Evaluation runs are run with `poetry run run-eval`.
+- The technique_id and task_id parameters are super important and their implementation should only be changed on explicit user request and with first asking whether the change is ok.
+- Example data for the evaluation runs are in [dataset_subset.json](mdc:data/dataset_subset.json). The dataset schema is in [dataset_schema.py](mdc:src/schemas/dataset_schema.py). Your edits must be compatible with this.
+- The metrics evaluated are defined in [metrics_002.json](mdc:data/metric_versions/metrics_002.json), adhering to the schema [metrics_schema.py](mdc:src/schemas/metrics_schema.py).
+- Don't change any evaluation logic unless strictly necessary.
+- Don't change property names etc compared to existing code unless strictly necessary.
