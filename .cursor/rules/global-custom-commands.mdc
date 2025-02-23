@@ -30,3 +30,6 @@ When a custom command below is triggered, print "Using custom commmand [command 
   - Perform deep research in the workspace and reason about how to best and correctly implement the feature(s) requested.
   - Make sure that this reasoning would not break any existing functionality and uses existing functionality in the workspace as much as possible.
   - Only reason and ask teh user for confimration before implementation.
+
+- **update project rules**
+ - Read [updating-code-important-rules.mdc](mdc:.cursor/rules/updating-code-important-rules.mdc), re-analyze this project to see if anything has changed and update [updating-code-important-rules.mdc](mdc:.cursor/rules/updating-code-important-rules.mdc) if necessary, keeping in line with the existing concise format. Verify and double check that your changes accurately reflect the current state of this codebase.

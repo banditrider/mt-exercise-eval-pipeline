@@ -4,92 +4,193 @@ globs: **/*
 ---
 Below is a consolidated development checklist and guideline meant to help you work with the evaluation, aggregation, and analysis logic safely without breaking existing functionality. This guide explains the code layout, dependencies, required usage of schemas, and best practices that you must follow.
 
----
+# Development Guidelines for Evaluation, Aggregation, and Analysis Pipelines
 
-# Development Checklist & Guidelines
+## 1. Codebase Overview & Structure
 
-## 1. Familiarize Yourself with the Codebase Structure
-- **Main Areas:**
-  - **Evaluation Methods:**
-    Located in `src/evaluation_methods/`.
-    – Use the base interface in `src/evaluation_methods/__init__.py`.
-    – The specific LLM-as-a-judge method is under `src/evaluation_methods/llm_as_a_judge/` (check both `method.py` and `schemas.py`).
-  - **Schemas & Configurations:**
-    – Schemas for datasets, metrics, evaluation, annotations are in `src/schemas/` (e.g., `dataset_schema.py`, `metric_config_schema.py`, `evaluation_schema.py`, etc.).
-    – Evaluation configuration files are defined under `src/schemas/eval_config_schema.py`.
-  - **Core Pipelines:**
-    – Evaluation logic: `src/utils/evaluation.py` (functions like `run_evaluation`, `evaluate_datapoint`).
-    – Aggregation logic: `src/utils/annotation_aggregator.py`.
-    – Analysis logic: `src/analysis/analyze_annotations.py`.
+### Evaluation Methods
+- Located in `src/evaluation_methods/`
+- Base interface in `src/evaluation_methods/__init__.py`
+- The LLM-as-a-Judge method:
+  - Package location: `src/evaluation_methods/llm_as_a_judge/`
+  - Required files:
+    - Proper `__init__.py`
+    - Main implementation in `method.py`
+    - Related schemas in `schemas.py`
+  - Technique ID format: `llm-as-a-judge/prompt_type/prompt_version/model`
+  - Use `LLMTechniqueConfig.from_technique_id` for generating prompt IDs
+
+### Schemas & Configurations
+
+#### Evaluation Schemas
+- Use `src/schemas/evaluation_schema.py` for structured data:
+  - `MethodMetadata`
+  - `MethodEvaluation`
+  - `EvaluationOutput`
+
+#### Annotation Schemas
+- Automated annotations (`src/schemas/automated_annotations_schema.py`):
+  - `TechniqueAnnotation`
+  - `ExerciseAnnotation`
+  - `Annotations`
+- Human annotations:
+  - Reference `src/schemas/human_annotations_schema.py` (read-only)
+
+#### Metric Schemas
+- Configuration (`src/schemas/metric_config_schema.py`):
+  - Use `MetricDefinition`
+  - Always load metrics through `MetricsConfig.load_metric()`
+- Types (`src/schemas/metrics_schema.py`):
+  - Use `METRIC_TYPE_MAPPING`
+  - Enums: `BloomLevel`, `DifficultyLevel`
+
+#### Analysis Schemas
+- Base analysis:
+  - `src/analysis/base.py` using `AnalysisStep[T]`
+- Correlations (`src/analysis/correlation.py`):
+  - `BooleanCorrelation`
+  - `OrdinalCorrelation`
+  - `CorrelationResult`
+- Statistics and classification must align with corresponding TypedDict schemas
+
+### Core Pipelines
+
+#### Evaluation Pipeline
+1. Load evaluation configuration (`EvaluationConfig`)
+2. Load metrics (`MetricsConfig`)
+3. Process exercises asynchronously in batches
+4. Output results using the `EvaluationOutput` schema
+
+#### Aggregation Pipeline
+1. Load raw evaluation results
+2. Normalize metric IDs
+3. Combine annotations
+4. Validate against the `Annotations` schema
+
+#### Analysis Pipeline
+1. Load aggregated annotations
+2. Run registered analysis steps
+3. Store outputs (e.g., using `CorrelationResult` or statistics results)
 
 ## 2. Schema & Data Model Usage
-- **Always Rely on Existing Schemas:**
-  - Use existing schema methods (such as `model_dump()`, `model_validate()`) for all data interactions.
-  - **When in doubt, use the methods provided in:**
-    - `src/schemas/metric_config_schema.py` to load and dump metric configs.
-    - `src/schemas/dataset_schema.py` to interact with exercises.
-    - `src/schemas/automated_annotations_schema.py` for annotations.
-- **Only Extend or Update Schemas When Absolutely Needed:**
-  - If new data or a new mode of interaction is necessary, **first try to update the existing schema**.
-  - Create a new schema only if there is no logical place in the current data models.
-  - Always ensure that backward compatibility is maintained.
+- **Always** use existing schemas from `src/schemas/`
+  - Use methods like `model_dump()` and `model_validate()`
+- Extend or update schemas only when necessary
+  - Ensure backward compatibility
+- Use Pydantic models and field validators for:
+  - Data normalization
+  - Validation
 
 ## 3. Evaluation, Aggregation & Analysis Specifics
-- **Evaluation Logic:**
-  - Review `src/utils/evaluation.py` to understand how exercises are loaded and evaluated.
-  - Ensure that changes do not alter the flow (e.g., validating exercise IDs, handling UUIDs, and processing results from API calls).
-- **Aggregation Logic:**
-  - In `src/utils/annotation_aggregator.py`, understand how annotations are collected, processed, and saved.
-  - Check that any modifications preserve the aggregation summary and error logging.
-- **Analysis Logic:**
-  - See `src/analysis/analyze_annotations.py` for the analysis pipeline.
-  - Verify that analysis steps (statistics, correlation, classification, advanced statistics) are kept intact and that new changes do not impact the analysis results.
 
-## 4. LLM-as-a-Judge Method Specific Guidelines
-- **Folder & Module Organization:**
-  - The LLM-as-a-judge method has its own package. Any changes or new files should follow the folder structure:
-    - `src/evaluation_methods/llm_as_a_judge/` must include a proper `__init__.py`, the main method in `method.py`, and all schema definitions in `schemas.py`.
-- **Technique ID and Config Parsing:**
-  - Follow the prescribed technique ID format (`llm-as-a-judge/prompt_type/prompt_version/model`).
-  - Use the parsing and validation logic in `LLMTechniqueId` within `schemas.py` and ensure that prompt IDs are generated through `LLMTechniqueConfig.from_technique_id`.
-- **Interaction with Prompts and Models:**
-  - Changes to prompt loading, formatting, or model run logic (in `_load_and_format_prompt` and `_run_model` in `method.py`) must not alter the contract expected by the evaluation interface.
+### Evaluation Logic
+- Reference `src/utils/evaluation.py` for:
+  - Exercise loading
+  - UUID handling
+  - API result processing
 
-## 5. Logging, Configuration, and Paths
-- **Logger:**
-  - Always use the global logger from `src/utils/logger.py` (via `get_logger(__name__)` in each module) so that log messages are consistent.
-- **Paths:**
-  - Rely on helper functions defined in `src/utils/paths.py` (e.g., `get_dataset_path()`, `get_metric_file_path()`, `get_output_dir()`) to avoid hardcoding paths.
-- **Configuration:**
-  - Use configuration data from `src/config/config.yaml` and access it via the global `config` (but note the separation between application and evaluation config).
-  - When writing out run configs or evaluation results, use the appropriate output writer (see `src/utils/output_writer.py`).
+### Aggregation Logic
+- Review `src/utils/annotation_aggregator.py` for:
+  - Annotation collection
+  - Normalization
+  - Summarization
+  - Logging
 
-## 6. Testing and Integration
-- **Run Tests Regularly:**
-  - Ensure all unit and integration tests (e.g., in `tests/test_evaluation_integration.py` and `tests/test_pipeline_integration.py`) pass after changes.
-  - Check that evaluation pipelines, aggregation, and analysis flows work end-to-end before merging.
-- **Pre-Commit Hooks:**
-  - Verify that code formatters (Black, isort), flake8, and mypy checks pass. Use the pre-commit hooks configured in `.pre-commit-config.yaml`.
+### Analysis Logic
+- Examine `src/analysis/analyze_annotations.py` for:
+  - Analysis pipeline steps
+  - Statistics
+  - Correlation
+  - Classification
+  - Schema-conformant outputs
 
-## 7. Best Practices for Making Changes
-- **Avoid Random Changes:**
-  - Do not rename or add arbitrary attribute names. Stick with those defined in the existing schemas.
-  - Always test new code paths against existing functionality and regression tests.
-  - If you introduce new functionality, document it appropriately in both code documentation and the README.
-- **Review Module Dependencies:**
-  - Check all import paths when moving files, and update imports accordingly (for example, update the registry in `src/evaluation_methods/registry.py` when moving or renaming evaluation methods).
-- **Documentation:**
-  - Update inline comments and docstrings when you change method contracts or when new schema fields are added.
-  - If the public API is affected, update the developer-facing documentation (such as the README).
+## 4. Logging, Configuration & Paths
 
-## 8. Commit & Code Review Checklist
-- Verbalize your changes or create a commit message describing:
-  - Which schema(s) were used or updated.
-  - Why a new schema was created (if applicable).
-  - How evaluation, aggregation, or analysis code flows are preserved.
-- Verify that there are no unintended side effects (for example: unintended changes in output format, logging details, or config file names).
-- Double check all new or modified code with unit tests and integration tests.
+### Logging
+- Use global logger from `src/utils/logger.py`
+  - Access via `get_logger(__name__)`
+
+### Paths
+- Use helper functions from `src/utils/paths.py`:
+  - `get_dataset_path()`
+  - `get_metric_file_path()`
+  - `get_output_dir()`
+
+### Configuration
+- Access data from `src/config/config.yaml`
+  - Note separation between application and evaluation config
+- Use appropriate output writer from `src/utils/output_writer.py`
+
+## 5. Testing, Integration & Quality Assurance
+
+### Regular Testing
+- Run unit tests and integration tests:
+  - `tests/test_evaluation_integration.py`
+  - `tests/test_pipeline_integration.py`
+
+### Pre-Commit Hooks
+- Ensure passing checks (`.pre-commit-config.yaml`):
+  - Black
+  - isort
+  - flake8
+  - mypy
+
+### Commit Checklist
+- Document:
+  - Which schemas were used/updated
+  - Reasons for new schemas (if any)
+  - Verification of code flow consistency
+  - Absence of unintended side effects
+
+## 6. Best Practices & Critical Rules
+
+### Schema Usage & Data Validation
+- **NEVER** add new attributes without schema updates
+- Validate all inputs/outputs using existing schema methods
+
+### Metric Handling
+- Normalize metric IDs via `normalize_metric_id()`
+- Use `MetricsConfig` and `METRIC_TYPE_MAPPING` for value checking
+
+### Evaluation Methods
+- Extend `EvaluationMethod` base class
+- Implement required methods:
+  - `validate_technique_id()`
+  - `get_config_from_technique_id()`
+  - `evaluate()`
+- Use async/await and batch processing
+
+### Module & Naming Conventions
+- Maintain consistent attribute naming
+- When moving/renaming files:
+  - Update import paths
+  - Update registries (e.g., `src/evaluation_methods/registry.py`)
+
+### Error Handling & Documentation
+- Use structured error handling
+  - Try/except with detailed logging
+- Update documentation for API changes:
+  - Inline comments
+  - Docstrings
+  - README
+
+## 7. Common Pitfalls to Avoid
+- ❌ Adding fields without schema updates
+- ❌ Modifying field types
+- ❌ Hardcoding:
+  - Metric IDs
+  - Types
+  - File paths
+- ❌ Bypassing schema validation
+- ❌ Using custom result formats
+- ❌ Using synchronous model calls instead of async/await
 
 ---
 
-Following this checklist will help you safely modify the codebase without introducing breaking changes or unintended side effects. It ensures all modifications are schema-driven, maintain consistency with existing functionality, and are thoroughly tested before integration.
+Following these guidelines ensures that modifications remain:
+- Schema-driven
+- Functionally consistent
+- Fully validated through tests and pre-commit hooks
+- Ready for safe integration
+
+Remember: When in doubt, always reference and use existing schemas, update schemas through dedicated methods, and verify that any changes do not break existing functionality. Stick to the established conventions to avoid unintended side effects.
