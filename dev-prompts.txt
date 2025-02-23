@@ -1,0 +1,7 @@
+[Creatint dev checklist]
+Okay, now you have a very important task: analyze the evaluation, aggregation logic and create a development checklist/guideline for an LLM as a developer with clear instructions of how the codebase is used, what schemas the functionality depends on and everything else that helps avoid any changes that change existing functionality, have unintended side-effects etc. We've had LLMs randomly how the code works, remove important functionalities or do annoying things that break the ocde such as using random attribute names etc. All this should be avoided through these instructions.
+Add a guideline that for everything sensible an existing schema should be used, and only if necessary updated or a new one is created.
+
+Include stuff like in the references, but also complete your own research for functionality in @evaluation.py @analyze_annotations.py @annotation_aggregator.py  @__init__.py @llm_as_a_judge
+
+Be as concise as you can while making sure the isntructions are well formatted and include everything needed. Format as markdown.

@@ -1,0 +1,178 @@
+---
+description: INACTIVE More detailed code update rules
+globs:
+---
+Below is a consolidated development checklist and guideline meant to help you work with the evaluation, aggregation, and analysis logic safely without breaking existing functionality. This guide explains the code layout, dependencies, required usage of schemas, and best practices that you must follow.
+
+---
+
+# Exercise Evaluation Pipeline Development Guidelines
+
+## Core Schema Dependencies
+
+### 1. Evaluation Schemas
+- **Base Schema**: `src/schemas/evaluation_schema.py`
+  - `MethodMetadata`: Core metadata for evaluation methods
+  - `MethodEvaluation`: Results of method evaluations
+  - `EvaluationOutput`: Complete evaluation output structure
+  - Always use these for structured evaluation data
+
+### 2. Annotation Schemas
+- **Automated Annotations**: `src/schemas/automated_annotations_schema.py`
+  - Use `TechniqueAnnotation` for individual technique results
+  - Use `ExerciseAnnotation` for per-exercise annotations
+  - Use `Annotations` for collections of exercise annotations
+- **Human Annotations**: `src/schemas/human_annotations_schema.py`
+  - Reference only - DO NOT modify or use directly
+
+### 3. Metric Schemas
+- **Configuration**: `src/schemas/metric_config_schema.py`
+  - Use `MetricDefinition` for metric definitions
+  - Always load metrics via `MetricsConfig.load_metric()`
+- **Types**: `src/schemas/metrics_schema.py`
+  - Use `METRIC_TYPE_MAPPING` for metric type validation
+  - Use enums (`BloomLevel`, `DifficultyLevel`, etc.) for structured values
+
+## Critical Rules
+
+1. **Schema Usage**
+   - ALWAYS use existing schemas from `src/schemas/`
+   - NEVER create new attributes without updating schemas
+   - Create new schema methods for new interactions
+   - Only create new schemas if functionality doesn't exist
+
+2. **Data Validation**
+   - ALWAYS use Pydantic models for data validation
+   - Use field validators for data normalization
+   - Validate all inputs/outputs against schemas
+   - Handle validation errors gracefully
+
+3. **Metric Handling**
+   - ALWAYS normalize metric IDs (use `normalize_metric_id()`)
+   - Use `MetricsConfig` for loading metric definitions
+   - Respect metric types from `METRIC_TYPE_MAPPING`
+   - Validate metric values against their defined types
+
+4. **Evaluation Methods**
+   - Extend `EvaluationMethod` base class
+   - Implement required interface methods:
+     - `validate_technique_id()`
+     - `get_config_from_technique_id()`
+     - `evaluate()`
+   - Use async/await for model calls
+   - Batch process evaluations when possible
+
+## Pipeline Components
+
+### 1. Evaluation Pipeline
+```python
+# Core flow:
+1. Load evaluation config (EvaluationConfig)
+2. Load metrics config (MetricsConfig)
+3. Process exercises in batches
+4. Store results using EvaluationOutput schema
+```
+
+### 2. Aggregation Pipeline
+```python
+# Key steps:
+1. Load raw evaluation results
+2. Normalize metric IDs
+3. Combine expert and automated annotations
+4. Validate against Annotations schema
+```
+
+### 3. Analysis Pipeline
+```python
+# Analysis flow:
+1. Load aggregated annotations
+2. Run registered analysis steps
+3. Store results in structured format
+```
+
+## Common Pitfalls to Avoid
+
+1. **Data Structure Changes**
+   - ❌ Adding new fields without schema updates
+   - ❌ Modifying existing field types
+   - ❌ Bypassing schema validation
+   - ✅ Update schemas first, then implement changes
+
+2. **Metric Handling**
+   - ❌ Using raw metric IDs without normalization
+   - ❌ Hardcoding metric types or values
+   - ❌ Bypassing metric config loading
+   - ✅ Use schema methods and validators
+
+3. **Evaluation Methods**
+   - ❌ Synchronous model calls
+   - ❌ Processing one exercise at a time
+   - ❌ Custom result formats
+   - ✅ Use async/await and batch processing
+
+4. **Configuration**
+   - ❌ Hardcoding paths or settings
+   - ❌ Direct YAML/JSON loading
+   - ❌ Custom config parsing
+   - ✅ Use config schemas and loaders
+
+## Best Practices
+
+1. **Code Organization**
+   ```python
+   # New evaluation methods:
+   src/evaluation_methods/your_method/
+   ├── __init__.py      # Exports
+   ├── method.py        # Implementation
+   └── schemas.py       # Method-specific schemas
+   ```
+
+2. **Error Handling**
+   ```python
+   # Always use structured error handling
+   try:
+       result = await method.evaluate(metadata)
+   except EvaluationError as e:
+       error = MethodError(
+           exercise_id=metadata.exercise_id,
+           method_id=metadata.technique_id,
+           error_message=str(e)
+       )
+   ```
+
+3. **Async Processing**
+   ```python
+   # Use async/await and batching
+   async def evaluate_batch(exercises: List[str]) -> List[Result]:
+       tasks = [self.evaluate(ex) for ex in exercises]
+       return await asyncio.gather(*tasks)
+   ```
+
+4. **Schema Updates**
+   ```python
+   # Adding new functionality:
+   1. Update/create schema
+   2. Add validation
+   3. Update existing methods
+   4. Implement new functionality
+   ```
+
+## Testing Requirements
+
+1. **Schema Tests**
+   - Validation of all schema fields
+   - Edge cases for data types
+   - Serialization/deserialization
+
+2. **Method Tests**
+   - Technique ID validation
+   - Config generation
+   - Evaluation logic
+   - Error handling
+
+3. **Integration Tests**
+   - Full pipeline execution
+   - Data consistency
+   - Error recovery
+
+Remember: When in doubt, check existing schemas and create new methods on them rather than bypassing or creating new structures.
