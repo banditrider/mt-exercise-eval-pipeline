@@ -203,11 +203,15 @@ The project follows a modern Python package structure:
 ```
 exercise-eval/
 ├── src/                    # Source directory
-│   └── exercise_eval/      # Main package
-│       ├── __init__.py
-│       ├── config.py       # Configuration management
-│       └── utils/
-│           └── ...
+│   ├── evaluation_methods/ # Evaluation method implementations
+│   │   ├── __init__.py    # Base evaluation method interface
+│   │   ├── registry.py    # Method registration system
+│   │   └── llm_as_a_judge/# LLM-as-a-judge method package
+│   │       ├── __init__.py
+│   │       ├── method.py  # Main implementation
+│   │       └── schemas.py # Method-specific schemas
+│   └── utils/             # Utility functions
+│       └── ...
 ├── config/                 # Configuration files
 │   └── config.yaml        # Main configuration
 ├── data/                   # Data directory
@@ -248,7 +252,6 @@ output:
 
 logging:
   level: "INFO"
-  file: "logs/app.log"
 ```
 
 ### Environment Variables (`.env`)
@@ -396,6 +399,22 @@ Use environment variables in `config.yaml` with `${VAR_NAME}` syntax:
 api:
   key: ${OPENAI_API_KEY}  # Will be replaced with value from .env
 ```
+
+### Evaluation Method Configuration
+
+Each evaluation method can be configured through the evaluation config files in `data/eval_configs/`. The technique ID format is method-specific. For example, the LLM-as-a-judge method uses:
+
+```yaml
+metrics:
+  task-is-clear:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o
+```
+
+The technique ID format is:
+- `method_name/prompt_type/prompt_version/model`
+- Example: `llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini`
 
 ## Evaluation System
 
@@ -1081,29 +1100,30 @@ runner.register_step("your_analysis", YourAnalysis())
 
 ### Adding New Evaluation Methods
 
-1. Create a new class inheriting from `EvaluationMethod`:
+To add a new evaluation method:
+
+1. Create a new directory under `src/evaluation_methods/` for your method
+2. Implement the required components:
+   - `schemas.py`: Define method-specific schemas (e.g., technique IDs, configurations)
+   - `method.py`: Implement the evaluation logic by subclassing `EvaluationMethod`
+   - `__init__.py`: Export the necessary classes
+3. Register your method in `src/evaluation_methods/registry.py`
+
+Example structure for a new method:
 ```python
-from src.evaluation_methods import EvaluationMethod
-
-class YourMethod(EvaluationMethod):
-    async def evaluate(self, technique_meta: MethodMetadata) -> List[Tuple[Union[float, bool], Dict[str, Any]]]:
-        # Your evaluation logic here
-        pass
-
+# method.py
+class MyEvaluationMethod(EvaluationMethod):
     def validate_technique_id(self, technique_id: str) -> None:
-        # Validation logic
+        # Implement validation logic
         pass
 
     def get_config_from_technique_id(self, technique_id: str) -> Dict[str, Any]:
-        # Configuration logic
+        # Implement config generation
         pass
-```
 
-2. Register your method in `src/evaluation_methods/registry.py`:
-```python
-from src.evaluation_methods.your_method import YourMethod
-
-_METHOD_REGISTRY["your-method"] = YourMethod
+    async def evaluate(self, technique_meta: MethodMetadata) -> List[Tuple[Union[float, bool], Dict[str, Any]]]:
+        # Implement evaluation logic
+        pass
 ```
 
 ### Adding New Reporting Steps

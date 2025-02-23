@@ -33,7 +33,7 @@ globs: **/*.py
   - The dataset schema is defined at [dataset_schema.py](mdc:src/schemas/dataset_schema.py). **Only use methods from this dataset schema to interact with the dataset.** Create new methods for interactions there if you cannot use existing ones.
     - Our working dataset we use for evaluation, annotation, analysis, reporting etc. is in [dataset.json](mdc:data/dataset.json).
     - A smaller subset we can directly read for example data is in [dataset_subset.json](mdc:data/dataset_subset.json).
-  - The metrics schema is defined at [metrics_schema.py](mdc:src/schemas/metrics_schema.py), and the current metrics definitions can be found at [metrics_002.json](mdc:data/metric_versions/metrics_002.json).
+  - The metrics schema with datatypes is defined at [metrics_schema.py](mdc:src/schemas/metrics_schema.py). The actual metrics are defined in [metrics_002.json](mdc:data/metric_versions/metrics_002.json); you can interact with the metric definitions/configs via the metric config schema [metric_config_schema.py](mdc:src/schemas/metric_config_schema.py).
   - Dataset annotations:
     - Our current working data is in [human_annotation_final_sanity.json](mdc:data/human/human_annotation_final_sanity.json) (and a corresponding schema in [human_annotations_schema.py](mdc:src/schemas/human_annotations_schema.py). This is only to understand the human annotations structure, do not use or update this).
     - The annotations schema we use for almost everything is in [automated_annotations_schema.py](mdc:src/schemas/automated_annotations_schema.py).
