@@ -1,11 +1,22 @@
 repos:
+-   repo: local
+    hooks:
+    -   id: post-merge-sync
+        name: Sync dependencies and pre-commit hooks
+        entry: bash -c 'poetry install && pre-commit install && pre-commit install --hook-type post-merge'
+        language: system
+        stages: [post-merge]  # Run after git pull/merge
+        always_run: true
+
 -   repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v4.5.0
+    rev: v5.0.0
     hooks:
     -   id: trailing-whitespace
         exclude: ^(data/|output/|logs/)
+        stages: [pre-commit]  # Run during commit and automatically stage changes
     -   id: end-of-file-fixer
         exclude: ^(data/|output/|logs/)
+        stages: [pre-commit]  # Run during commit and automatically stage changes
     -   id: check-yaml
         exclude: ^(output/|logs/)
         args: ['--unsafe']  # Allow custom tags
@@ -26,7 +37,7 @@ repos:
         stages: [pre-commit]  # Run during commit and automatically stage changes
 
 -   repo: https://github.com/pycqa/isort
-    rev: 5.13.2
+    rev: 6.0.0
     hooks:
     -   id: isort
         name: isort (python)

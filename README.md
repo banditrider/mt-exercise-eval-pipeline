@@ -117,6 +117,7 @@ setup.cfg  # Tool configurations
    # Install dependencies and pre-commit hooks
    poetry install
    poetry run pre-commit install
+   poetry run pre-commit install --hook-type post-merge  # Install post-merge hooks
    ```
 
 5. Set up your environment variables:
@@ -692,30 +693,34 @@ The project uses several tools to maintain code quality:
 #### Pre-commit Hooks
 
 The project uses pre-commit hooks to ensure code quality. Hooks are configured in `.pre-commit-config.yaml` and include:
-- black (code formatting)
-- isort (import sorting)
-- flake8 (linting)
-- mypy (type checking)
 
-Setup:
+- **Code Formatting**
+  - `black`: Formats Python code
+  - `isort`: Sorts imports
+  - Both hooks automatically stage their changes
+
+- **Code Quality**
+  - `flake8`: Lints Python code
+  - `mypy`: Type checking
+  - `trailing-whitespace`: Removes trailing whitespace (auto-stages changes)
+  - `end-of-file-fixer`: Ensures files end with newline (auto-stages changes)
+  - Various file checks (YAML, JSON, TOML, large files)
+
+- **Automation**
+  - Post-merge hook that automatically:
+    - Updates poetry dependencies (`poetry install`)
+    - Updates pre-commit hook installations
+    - Runs after every `git pull` or `git merge`
+
+The hooks are installed during project setup. If you need to manually install or update them:
 ```bash
-# Install hooks
-poetry run pre-commit install
+# Install/update all hooks
+pre-commit install  # Standard pre-commit hooks
+pre-commit install --hook-type post-merge  # Post-merge automation
 
-# Run manually on all files
-poetry run pre-commit run --all-files
-
-# Run specific hook
-poetry run pre-commit run black --all-files
-```
-
-Update hooks:
-```bash
-# Update to the latest versions
-poetry run pre-commit autoupdate
-
-# Clean cache (if you're having issues)
-poetry run pre-commit clean
+# Run hooks manually
+pre-commit run --all-files  # Run all hooks
+pre-commit run <hook-id>  # Run specific hook
 ```
 
 ### Best Practices
@@ -1135,28 +1140,69 @@ The reporting system is under development. Documentation will be added once the 
 ### Pre-commit Hooks
 
 The project uses pre-commit hooks to ensure code quality. Hooks are configured in `.pre-commit-config.yaml` and include:
-- black (code formatting)
-- isort (import sorting)
-- flake8 (linting)
-- mypy (type checking)
 
-Setup:
+- **Code Formatting**
+  - `black`: Formats Python code
+  - `isort`: Sorts imports
+  - Both hooks automatically stage their changes
+
+- **Code Quality**
+  - `flake8`: Lints Python code
+  - `mypy`: Type checking
+  - `trailing-whitespace`: Removes trailing whitespace (auto-stages changes)
+  - `end-of-file-fixer`: Ensures files end with newline (auto-stages changes)
+  - Various file checks (YAML, JSON, TOML, large files)
+
+- **Automation**
+  - Post-merge hook that automatically:
+    - Updates poetry dependencies (`poetry install`)
+    - Updates pre-commit hook installations
+    - Runs after every `git pull` or `git merge`
+
+The hooks are installed during project setup. If you need to manually install or update them:
 ```bash
-# Install hooks
-poetry run pre-commit install
+# Install/update all hooks
+pre-commit install  # Standard pre-commit hooks
+pre-commit install --hook-type post-merge  # Post-merge automation
 
-# Run manually on all files
-poetry run pre-commit run --all-files
-
-# Run specific hook
-poetry run pre-commit run black --all-files
+# Run hooks manually
+pre-commit run --all-files  # Run all hooks
+pre-commit run <hook-id>  # Run specific hook
 ```
 
-Update hooks:
-```bash
-# Update to the latest versions
-poetry run pre-commit autoupdate
+### Best Practices
 
-# Clean cache (if you're having issues)
-poetry run pre-commit clean
-```
+1. **Code Style**:
+   - Follow PEP 8 guidelines (enforced by flake8)
+   - Use Black for consistent formatting
+   - Sort imports with isort
+   - Maximum line length is 100 characters
+
+2. **Type Hints**:
+   - Use type hints for all function arguments and return values
+   - Run mypy to verify type correctness
+   - Use `typing` module for complex types
+
+3. **Documentation**:
+   - Add docstrings to all modules, classes, and functions
+   - Follow Google docstring format
+   - Keep the README up to date
+   - Document configuration changes
+
+4. **Testing**:
+   - Write unit tests for new functionality
+   - Maintain test coverage above 80%
+   - Use pytest fixtures for test setup
+   - Mark integration tests with `@pytest.mark.integration`
+
+5. **Version Control**:
+   - Write clear commit messages
+   - Use feature branches for development
+   - Run pre-commit hooks before committing
+   - Don't commit sensitive information
+
+6. **Dependencies**:
+   - Manage dependencies with Poetry
+   - Pin dependency versions
+   - Keep dependencies up to date
+   - Use development dependencies appropriately
