@@ -16,7 +16,7 @@ from tqdm.asyncio import tqdm  # type: ignore
 from src.config import config
 from src.evaluation_methods import MethodError, MethodEvaluation
 from src.evaluation_methods.registry import get_method
-from src.schemas.dataset_schema import Dataset
+from src.schemas.dataset_schema import Dataset, NumericalExercise, RadiobuttonExercise
 from src.schemas.eval_config_schema import EvaluationConfig, MethodEvaluationConfig
 from src.schemas.evaluation_schema import (
     EvaluationOutput,
@@ -26,7 +26,6 @@ from src.schemas.evaluation_schema import (
     MetricResult,
     TechniqueId,
 )
-from src.utils.exercise_formatting import exercise_to_string
 from src.utils.logger import get_logger
 from src.utils.output_writer import OutputWriter
 from src.utils.paths import get_data_dir, get_dataset_path, get_metric_file_path
@@ -64,24 +63,26 @@ def load_dataset(dataset_path: Optional[str] = None) -> List[Dict[str, Any]]:
 
 
 def prepare_technique_data(
-    exercise: Dict[str, Any],
+    exercise: Union[NumericalExercise, RadiobuttonExercise],
     metric_config: Dict[str, Any],
 ) -> Dict[str, Any]:
     """Prepare technique data for evaluation.
 
     Args:
-        exercise: Exercise content to evaluate (from datapoint['exercise'])
+        exercise: Exercise object to evaluate
         metric_config: Configuration for the metric
 
     Returns:
         Dictionary containing technique data
     """
     return {
-        "exercise": exercise_to_string(exercise),  # Convert exercise to string format
-        "metric_short_title": metric_config["short_title"],
-        "metric_rating_guidelines": metric_config["rating"],
-        "metric_examples": metric_config["examples"],
-        "metric_rating_clarifications": metric_config["rating_clarifications_and_guidelines"],
+        "exercise_string": exercise.to_string(),  # Convert exercise to string format
+        "metric_short_title": metric_config.get("short_title", ""),
+        "metric_rating_guidelines": metric_config.get("rating", ""),
+        "metric_examples": metric_config.get("examples", ""),
+        "metric_rating_clarifications": metric_config.get(
+            "rating_clarifications_and_guidelines", ""
+        ),
     }
 
 
@@ -106,6 +107,25 @@ async def evaluate_datapoint(
     """
     results: List[MetricResult] = []
     errors: List[MethodError] = []
+
+    # Load dataset and get exercise
+    dataset = Dataset.load()
+    exercise_entry = dataset.get_exercise_by_id(exercise_id)
+    if not exercise_entry:
+        error = MethodError(
+            exercise_id=exercise_id,
+            method_id="data_validation",
+            error_message=f"Exercise {exercise_id} not found in dataset",
+            error_type="DataValidationError",
+            method_meta=MethodMetadata(
+                exercise_id=exercise_id,
+                metric_id="data_validation",
+                technique_id="data_validation",
+                metrics_file_name=metrics_file_name,
+            ),
+        )
+        errors.append(error)
+        return results, errors
 
     for metric_id, method_config in method_evaluation_configs.items():
         logger.debug(f"Evaluating metric {metric_id}")

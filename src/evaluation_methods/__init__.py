@@ -68,7 +68,7 @@ class EvaluationMethod(ABC):
 
             # Return combined exercise and solution data
             return {
-                "exercise": entry.exercise.dict(),
+                "exercise": entry.exercise,
                 "solution": entry.solution.dict() if entry.solution else None,
                 "pre_exercise_history": [h.dict() for h in entry.pre_exercise_history],
                 "post_exercise_history": [h.dict() for h in entry.post_exercise_history],

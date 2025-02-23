@@ -177,6 +177,7 @@ Below is a consolidated development checklist and guideline meant to help you wo
 ## 7. Common Pitfalls to Avoid
 - ❌ Adding fields without schema updates
 - ❌ Modifying field types
+- ❌ Validating Pydantic fields or changing their serialization/deserialization behavior outside of the respective schema.
 - ❌ Hardcoding:
   - Metric IDs
   - Types

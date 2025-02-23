@@ -90,6 +90,14 @@ class NumericalExercise(ExerciseBase):
         None, description="Details about the numerical answer."
     )
 
+    def to_string(self) -> str:
+        """Convert the numerical exercise to its string representation.
+
+        Returns:
+            Formatted string representation of the exercise
+        """
+        return self.problem
+
 
 class ExerciseOption(UUIDSerializerMixin):
     """
@@ -117,6 +125,18 @@ class RadiobuttonExercise(ExerciseBase):
     options: List[ExerciseOption] = Field(
         ..., description="List of answer options for the exercise."
     )
+
+    def to_string(self) -> str:
+        """Convert the radio button exercise to its string representation.
+
+        Returns:
+            Formatted string representation of the exercise with numbered options
+        """
+        formatted_options = []
+        for i, option in enumerate(self.options, 1):
+            formatted_options.append(f"## Option {i}\n{option.text}")
+
+        return f"{self.problem}\n\n" + "\n\n".join(formatted_options)
 
 
 # --- Solution Models ---
@@ -324,11 +344,9 @@ class DatasetEntry(UUIDSerializerMixin):
         """Convert this exercise entry to a string representation.
 
         Returns:
-            String representation of the exercise using exercise_formatting utilities
+            String representation of the exercise
         """
-        from src.utils.exercise_formatting import exercise_to_string
-
-        return exercise_to_string(self.exercise.dict())
+        return self.exercise.to_string()
 
     def get_answer_value(self) -> Optional[Union[float, str]]:
         """Get the answer value for this exercise.

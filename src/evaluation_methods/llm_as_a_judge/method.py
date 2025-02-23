@@ -6,8 +6,8 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 from pydantic import BaseModel  # type: ignore
 
 from src.evaluation_methods import EvaluationMethod
+from src.schemas.dataset_schema import NumericalExercise, RadiobuttonExercise
 from src.schemas.evaluation_schema import MethodEvaluation, MethodMetadata
-from src.utils.exercise_formatting import exercise_to_string
 from src.utils.logger import get_logger
 from src.utils.prompts import Prompt, format_prompt, load_prompt
 from src.utils.run_models import run_prompt
@@ -91,9 +91,13 @@ class LLMAsJudgeMethod(EvaluationMethod):
             logger.error("Exercise content not found in exercise data")
             raise ValueError("Exercise content not found in exercise data")
 
+        if not isinstance(exercise, (NumericalExercise, RadiobuttonExercise)):
+            logger.error(f"Invalid exercise type: {type(exercise)}")
+            raise ValueError("Exercise must be a NumericalExercise or RadiobuttonExercise")
+
         # Extract metric fields
         return {
-            "exercise_string": exercise_to_string(exercise),
+            "exercise_string": exercise.to_string(),
             "metric_short_title": metric_config.get("short_title", ""),
             "metric_rating_guidelines": metric_config.get("rating", ""),
             "metric_examples": metric_config.get("examples", ""),
