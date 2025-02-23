@@ -40,9 +40,3 @@ globs: **/*.py
 
 - **Debugging and fixing code**:
   - Always fix only one issue at a time. If you face multiple issues, fix them one after another, verifiying your fix is working after you have completed each fix.
-
-- **Creating new modules**:
-  - New modules should generally contain the following:
-    __init__.py
-    - module python files
-    - schema files (for schemas directly defined by the module; for other modules, import the schemas into our code)

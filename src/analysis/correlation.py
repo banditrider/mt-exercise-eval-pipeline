@@ -100,33 +100,70 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
         # Calculate agreement
         agreement = np.mean(expert_arr == other_arr) * 100
 
-        # Check for single label case
-        unique_expert = len(np.unique(expert_arr))
-        unique_other = len(np.unique(other_arr))
-        if unique_expert == 1 or unique_other == 1:
-            metadata["warning"] = "Single label found in correlation computation"
-            logger.info(
-                f"Single label case detected: expert unique={unique_expert}, other unique={unique_other}"
-            )
+        # Check for single label case and data distribution
+        unique_expert = np.unique(expert_arr)
+        unique_other = np.unique(other_arr)
 
-        # Calculate phi coefficient
-        confusion_matrix = stats.contingency.crosstab(expert_arr, other_arr)[1]
+        # Log data distribution
+        expert_dist = {str(val): np.mean(expert_arr == val) * 100 for val in [True, False]}
+        other_dist = {str(val): np.mean(other_arr == val) * 100 for val in [True, False]}
+        metadata["expert_distribution"] = (
+            f"True: {expert_dist['True']:.1f}%, False: {expert_dist['False']:.1f}%"
+        )
+        metadata["other_distribution"] = (
+            f"True: {other_dist['True']:.1f}%, False: {other_dist['False']:.1f}%"
+        )
+
+        if len(unique_expert) == 1 or len(unique_other) == 1:
+            metadata["warning"] = (
+                "Single label case detected - correlation measures may be unreliable"
+            )
+            logger.info(
+                f"Single label case detected in correlation computation:\n"
+                f"Expert values: {metadata['expert_distribution']}\n"
+                f"Other values: {metadata['other_distribution']}"
+            )
+            # For single label cases, return agreement but set correlation measures to None
+            return {
+                "agreement": agreement,
+                "phi": None,
+                "kappa": None,
+                "metadata": metadata,
+            }
+
+        # Calculate phi coefficient with explicit labels
         try:
+            confusion_matrix = stats.contingency.crosstab(
+                expert_arr,
+                other_arr,
+                levels=[np.array([False, True])]
+                * 2,  # Explicitly specify both False and True labels
+            )[1]
             phi = stats.contingency.association(confusion_matrix, method="pearson")
+            metadata["confusion_matrix"] = str(confusion_matrix.tolist())
         except ValueError as e:
-            phi = 0.0
+            phi = None
             metadata["phi_error"] = str(e)
             logger.info(f"Could not compute phi coefficient: {e}")
 
-        # Calculate Cohen's kappa
+        # Calculate Cohen's kappa with explicit labels
         try:
-            kappa = cohen_kappa_score(expert_arr, other_arr)
+            kappa = cohen_kappa_score(
+                expert_arr,
+                other_arr,
+                labels=[False, True],  # Explicitly specify both False and True labels
+            )
         except ValueError as e:
-            kappa = 0.0
+            kappa = None
             metadata["kappa_error"] = str(e)
             logger.info(f"Could not compute kappa: {e}")
 
-        return {"agreement": agreement, "phi": phi, "kappa": kappa, "metadata": metadata}
+        return {
+            "agreement": agreement,
+            "phi": phi if phi is not None else 0.0,
+            "kappa": kappa if kappa is not None else 0.0,
+            "metadata": metadata,
+        }
 
     def _compute_ordinal_correlation(
         self, expert_values: List[Any], other_values: List[Any], metric_type: Any
@@ -204,70 +241,119 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
         expert_array = np.array(expert_valid)
         other_array = np.array(other_valid)
 
+        # Analyze data distribution
+        metadata = {
+            "total_pairs": str(len(expert_values)),
+            "valid_pairs": str(len(valid_pairs)),
+            "expert_unique_values": str(sorted(set(expert_valid))),
+            "other_unique_values": str(sorted(set(other_valid))),
+            "expert_distribution": str(dict(zip(*np.unique(expert_array, return_counts=True)))),
+            "other_distribution": str(dict(zip(*np.unique(other_array, return_counts=True)))),
+        }
+
+        # Check for single value case
+        unique_expert = len(set(expert_valid))
+        unique_other = len(set(other_valid))
+
+        if unique_expert == 1 or unique_other == 1:
+            logger.info(
+                f"Single value case detected in ordinal correlation:\n"
+                f"Expert values: {metadata['expert_distribution']}\n"
+                f"Other values: {metadata['other_distribution']}"
+            )
+            metadata["warning"] = (
+                "Single value case detected - correlation measures may be unreliable"
+            )
+
+            # Calculate basic agreement
+            agreement = np.mean(expert_array == other_array) * 100
+
+            # For single value cases, return agreement but set correlation measures to None
+            return {
+                "agreement": agreement,
+                "weighted_kappa": None,
+                "spearman": None,
+                "kendall": None,
+                "pearson": None,
+                "mae": (
+                    0.0
+                    if expert_array[0] == other_array[0]
+                    else abs(expert_array[0] - other_array[0])
+                ),
+                "rmse": (
+                    0.0
+                    if expert_array[0] == other_array[0]
+                    else abs(expert_array[0] - other_array[0])
+                ),
+                "spearman_ci": (None, None),
+                "metadata": metadata,
+            }
+
         try:
             # Basic agreement
             agreement = np.mean(expert_array == other_array) * 100
 
-            # Check for single value case
-            unique_expert = len(set(expert_valid))
-            unique_other = len(set(other_valid))
-            is_single_value = (
-                unique_expert == 1 and unique_other == 1 and expert_valid[0] == other_valid[0]
-            )
-
-            # Compute weighted kappa with quadratic weights
+            # Compute weighted kappa with quadratic weights and explicit labels
             try:
-                weighted_kappa = cohen_kappa_score(expert_valid, other_valid, weights="quadratic")
+                unique_labels = sorted(set(np.concatenate([expert_array, other_array])))
+                weighted_kappa = cohen_kappa_score(
+                    expert_valid, other_valid, weights="quadratic", labels=unique_labels
+                )
             except Exception as e:
                 logger.debug(f"Could not compute weighted kappa: {e}")
-                weighted_kappa = 1.0 if is_single_value else 0.0
+                weighted_kappa = None
 
-            # Correlation coefficients
-            if is_single_value:
-                # Perfect agreement case
-                spearman, spearman_p = 1.0, 1.0
-                kendall, kendall_p = 1.0, 1.0
-                pearson, pearson_p = 1.0, 1.0
-                spearman_ci = (1.0, 1.0)
-                mae = 0.0
-                rmse = 0.0
-            else:
-                # Normal case with variation
+            # Correlation coefficients with better error handling
+            try:
                 spearman, spearman_p = stats.spearmanr(expert_valid, other_valid)
+                metadata["spearman_p"] = f"{spearman_p:.4f}"
+            except Exception as e:
+                logger.debug(f"Could not compute Spearman correlation: {e}")
+                spearman, spearman_p = None, None
+
+            try:
                 kendall, kendall_p = stats.kendalltau(expert_valid, other_valid)
+                metadata["kendall_p"] = f"{kendall_p:.4f}"
+            except Exception as e:
+                logger.debug(f"Could not compute Kendall correlation: {e}")
+                kendall, kendall_p = None, None
+
+            try:
                 pearson, pearson_p = stats.pearsonr(expert_valid, other_valid)
+                metadata["pearson_p"] = f"{pearson_p:.4f}"
+            except Exception as e:
+                logger.debug(f"Could not compute Pearson correlation: {e}")
+                pearson, pearson_p = None, None
 
-                # Error metrics
-                mae = np.mean(np.abs(expert_array - other_array))
-                rmse = np.sqrt(np.mean((expert_array - other_array) ** 2))
+            # Error metrics
+            mae = np.mean(np.abs(expert_array - other_array))
+            rmse = np.sqrt(np.mean((expert_array - other_array) ** 2))
 
-                # Compute confidence interval for Spearman correlation using Fisher's Z transform
-                n = len(valid_pairs)
-                z = np.arctanh(spearman)
-                se = 1 / np.sqrt(n - 3)
-                z_ci = stats.norm.interval(0.95, loc=z, scale=se)
-                spearman_ci = tuple(np.tanh(z_ci))  # type: ignore
-
-            metadata = {
-                "total_pairs": str(len(expert_values)),
-                "valid_pairs": str(len(valid_pairs)),
-                "spearman_p": f"{spearman_p:.4f}",
-                "kendall_p": f"{kendall_p:.4f}",
-                "pearson_p": f"{pearson_p:.4f}",
-            }
-
-            if is_single_value:
-                metadata["note"] = f"Perfect agreement on single value: {expert_valid[0]}"
+            # Compute confidence interval for Spearman correlation
+            if spearman is not None:
+                try:
+                    n = len(valid_pairs)
+                    z = np.arctanh(spearman)
+                    se = 1 / np.sqrt(n - 3)
+                    z_ci = stats.norm.interval(0.95, loc=z, scale=se)
+                    spearman_ci = tuple(np.tanh(z_ci))
+                except Exception as e:
+                    logger.debug(f"Could not compute Spearman CI: {e}")
+                    spearman_ci = (None, None)
+            else:
+                spearman_ci = (None, None)
 
             return {
                 "agreement": float(agreement),
-                "weighted_kappa": float(weighted_kappa),
-                "spearman": float(spearman),
-                "kendall": float(kendall),
-                "pearson": float(pearson),
+                "weighted_kappa": float(weighted_kappa) if weighted_kappa is not None else 0.0,
+                "spearman": float(spearman) if spearman is not None else 0.0,
+                "kendall": float(kendall) if kendall is not None else 0.0,
+                "pearson": float(pearson) if pearson is not None else 0.0,
                 "mae": float(mae),
                 "rmse": float(rmse),
-                "spearman_ci": spearman_ci,
+                "spearman_ci": (
+                    spearman_ci if all(x is not None for x in spearman_ci) else (0.0, 0.0)
+                ),
                 "metadata": metadata,
             }
 
@@ -283,9 +369,8 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
                 "rmse": float("inf"),
                 "spearman_ci": (0.0, 0.0),
                 "metadata": {
-                    "total_pairs": str(len(expert_values)),
-                    "valid_pairs": str(len(valid_pairs)),
-                    "warning": f"Error computing correlations: {str(e)}",
+                    **metadata,
+                    "error": f"Error computing correlations: {str(e)}",
                 },
             }
 
