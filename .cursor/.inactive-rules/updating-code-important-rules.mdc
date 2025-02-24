@@ -1,6 +1,6 @@
 ---
 description: For any code edits in this project: important guidelines to be followed in order not to break any existing functionality and code
-globs: **/*
+globs:
 ---
 Below is a consolidated development checklist and guideline meant to help you work with the evaluation, aggregation, and analysis logic safely without breaking existing functionality. This guide explains the code layout, dependencies, required usage of schemas, and best practices that you must follow.
 

@@ -7,7 +7,7 @@ globs: **/*.py
 - **Understand existing functionality that is related to the requested changes in the workspace before starting to code. Make sure not to cause any unintended side-effects and break existing functionality.**
 - Always look for the schema/type/data definitions in `src/schemas` that are related in the edits and make sure to use these incl. their methods. Also, create new methods on the schema if a datatype does not have any method for the desired interactions! When creating a new schema makes sense because it doesn't exist yet, suggest to do so.
 
-## General Instructions
+# General Instructions
 
 - **Dependency & Module Management:**
   - Use Poetry for dependencies, scripts, and running and adding new modules (`poetry install`).
@@ -30,14 +30,40 @@ globs: **/*.py
 - **Running Evaluations:**
  - All metrics/techniques should be run in batches and async, including model calls.
 
-- **Schema definitions:** Always look up the following schemas/datatype definitions when working with the dataset or metrics.
-  - The dataset schema is defined at [dataset_schema.py](mdc:src/schemas/dataset_schema.py). **Only use methods from this dataset schema to interact with the dataset.** Create new methods for interactions there if you cannot use existing ones.
-    - Our working dataset we use for evaluation, annotation, analysis, reporting etc. is in [dataset.json](mdc:data/dataset.json).
-    - A smaller subset we can directly read for example data is in [dataset_subset.json](mdc:data/dataset_subset.json).
-  - The metrics schema with datatypes is defined at [metrics_schema.py](mdc:src/schemas/metrics_schema.py). The actual metrics are defined in [metrics_002.json](mdc:data/metric_versions/metrics_002.json); you can interact with the metric definitions/configs via the metric config schema [metric_config_schema.py](mdc:src/schemas/metric_config_schema.py).
-  - Dataset annotations:
-    - Our current working data is in [human_annotation_final_sanity.json](mdc:data/human/human_annotation_final_sanity.json) (and a corresponding schema in [human_annotations_schema.py](mdc:src/schemas/human_annotations_schema.py). This is only to understand the human annotations structure, do not use or update this).
-    - The annotations schema we use for almost everything is in [automated_annotations_schema.py](mdc:src/schemas/automated_annotations_schema.py).
-
 - **Debugging and fixing code**:
   - Always fix only one issue at a time. If you face multiple issues, fix them one after another, verifiying your fix is working after you have completed each fix.
+
+# Schema & Data Model Usage
+
+## General schema handling
+- **Always** use existing schemas from `src/schemas/`
+  - Use methods like `model_dump()` and `model_validate()`
+- Extend or update schemas only when necessary
+  - Ensure backward compatibility
+- Use Pydantic models and field validators for:
+  - Data normalization
+  - Validation
+
+## Some schema locations and details
+ Always look up the following schemas/datatype definitions when working with the dataset or metrics.
+  - The dataset schema is defined at @dataset_schema.py. **Only use methods from this dataset schema to interact with the dataset.** Create new methods for interactions there if you cannot use existing ones.
+    - Our working dataset we use for evaluation, annotation, analysis, reporting etc. is in @dataset.json.
+    - A smaller subset we can directly read for example data is in @dataset_subset.json.
+  - The metrics schema with datatypes is defined at @metrics_schema.py. The actual metrics are defined in @metrics_002.json; you can interact with the metric definitions/configs via the metric config schema @metric_config_schema.py.
+  - Dataset annotations:
+    - Our current working data is in @human_annotation_final_sanity.json (and a corresponding schema in @human_annotations_schema.py. This is only to understand the human annotations structure, do not use or update this).
+    - The annotations schema we use for almost everything is in @automated_annotations_schema.py.
+
+# Common pitfalls
+- ❌ Avoid Adding fields without schema updates
+- ❌ Avoid Modifying field types
+- ❌ Avoid Validating Pydantic fields or changing their serialization/deserialization behavior outside of the respective schema.
+- ❌ Avoid Hardcoding:
+  - Metric IDs
+  - Types
+  - File paths
+- ❌ Avoid Bypassing schema validation and avoid performing schema validation outside of models.
+- ❌ Avoid Using custom result formats
+- ❌ Avoid Using synchronous model calls instead of async/await
+- ❌ Avoid Removing comments or docstrings.
+- ❌ Avoid Changing function signatures without explicit need to do so.
