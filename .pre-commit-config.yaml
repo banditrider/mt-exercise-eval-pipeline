@@ -3,7 +3,7 @@ repos:
     hooks:
     -   id: post-merge-sync
         name: Sync dependencies and pre-commit hooks
-        entry: bash -c 'poetry install && pre-commit install && pre-commit install --hook-type post-merge'
+        entry: bash -c 'poetry install && poetry run pre-commit install && poetry run pre-commit install --hook-type post-merge'
         language: system
         stages: [post-merge]  # Run after git pull/merge
         always_run: true
