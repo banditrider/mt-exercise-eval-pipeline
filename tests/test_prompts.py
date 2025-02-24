@@ -8,7 +8,7 @@ import pytest
 import yaml
 from pydantic import BaseModel, ValidationError
 
-from src.utils.prompts import (
+from src.schemas.prompt_schema import (
     InputSchemaDefinition,
     OutputSchemaDefinition,
     Prompt,

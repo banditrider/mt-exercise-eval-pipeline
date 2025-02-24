@@ -9,8 +9,6 @@ import pytest
 
 from src.config import config
 from src.utils.logger import get_logger
-from src.utils.parser import validate_json_response
-from src.utils.prompts import load_prompt
 from src.utils.run_models import run_prompt
 
 # Configure logging for tests

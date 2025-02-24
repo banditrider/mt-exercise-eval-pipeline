@@ -9,7 +9,7 @@ import pytest
 # Configure pytest-asyncio to use "function" scope
 pytestmark = pytest.mark.asyncio
 
-from src.utils.prompts import (
+from src.schemas.prompt_schema import (
     InputSchemaDefinition,
     OutputSchemaDefinition,
     Prompt,
