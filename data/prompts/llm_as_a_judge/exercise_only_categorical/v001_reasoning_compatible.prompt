@@ -12,18 +12,29 @@ output_schema:
   schema:
     type: object
     properties:
-      reasoning:
-        type: string
-        description: Detailed reasoning of how to arrive at the final appropriate rating value, referencing specific aspects of the exercise and how they relate to the metric guidelines. Weigh the pros and cons of each possible rating value and come to the conclusion that you have the most confidence in.
       rating:
         type: integer
-        description: The final rating value as specified in the metric guidelines
+        description: The score you would give the exercise (1-10).
+      reasoning:
+        type: string
+        description: Your detailed reasoning for the score.
       reason:
         type: string
-        description: Concise summary of the reason why you chose this rating value.
-    required: [reasoning, reason, rating]
+        description: A brief summary of the main reason for the score.
+    required: ["rating", "reasoning", "reason"]
 parameters:
   max_tokens: 4000
   reasoning_effort: low
 ---
-Hey, how are you?
+How would you score the following exercise on a scale of 1 to 10 for the following metric?
+
+Exercise:
+{exercise_string}
+
+Metric:
+{metric_short_title}
+
+Please provide:
+1. A numerical rating (1-10)
+2. Your reasoning for this rating
+3. A brief summary of the main reason

@@ -1,7 +1,9 @@
 """Model running functionality."""
 
+import json
 from typing import Any, Dict, Optional, Tuple, Type, Union
 
+from openai import BadRequestError  # or wherever BadRequestError is defined in your dependencies
 from pydantic import BaseModel  # type: ignore
 from tenacity import (  # type: ignore
     AsyncRetrying,
@@ -13,10 +15,9 @@ from tenacity import (  # type: ignore
     wait_random,
 )
 
-from src.schemas.prompt_schema import Prompt, format_prompt, load_prompt
-from src.utils.logger import get_logger
+from src.utils.logger import get_logger, shorten
 from src.utils.models import get_azure_model, get_model_config
-from src.utils.parser import validate_json_response, validate_json_response_with_schema
+from src.utils.parser import validate_json_response_with_schema
 
 logger = get_logger(__name__)
 
@@ -82,7 +83,7 @@ async def _invoke_with_retry(model: Any, prompt: str) -> Any:
 
                         raise  # This triggers retry via tenacity's retry mechanism
                     # For non-retryable errors, we raise to exit the retry loop
-                    logger.error(f"Non-retryable error occurred: {str(e)}")
+                    logger.error(f"Non-retryable error occurred: {shorten(e, 100)}")
                     raise  # This propagates the original exception out of the retry loop
     except RetryError as retry_err:
         # If we've exhausted all retries, raise RetryError with the original exception
@@ -127,6 +128,17 @@ async def generate_text(
     response = await _invoke_with_retry(model, formatted_prompt)
 
     return response.content, response
+
+
+class FlaggedPromptError(Exception):
+    """Error raised when a prompt is flagged as invalid by the model."""
+
+    def __init__(self, formatted_prompt: str, original_error: Exception):
+        super().__init__(
+            f"Prompt was flagged as invalid:\n\n"
+            f"Formatted prompt:\n{formatted_prompt}\n\n"
+            f"Original error:\n{str(original_error)}\n"
+        )
 
 
 async def generate_structured_output(
@@ -178,23 +190,44 @@ async def generate_structured_output(
             return (
                 response,
                 "Structured output obtained with Langchain's with_structured_output method. No raw response available.",
-            )  # First is already parsed, second is full response
+            )
+        except BadRequestError as e:
+            # Handle BadRequestError specifically
+            if "invalid prompt" in str(e).lower():
+                logger.error(f"Prompt violates content policy: {formatted_prompt}")
+                new_error = FlaggedPromptError(formatted_prompt=formatted_prompt, original_error=e)
+                logger.error(
+                    f"This prompt was flagged as violating content policy:\n{formatted_prompt}"
+                )
+                raise new_error
+            logger.warning(f"Bad request error during structured output: {str(e)}")
+            logger.warning("Falling back to manual parsing")
         except Exception as e:
-            # Only fall back if error is not about invalid prompt
-            error_msg = str(e).lower()
-            if "invalid prompt" in error_msg:
-                logger.error(f"Invalid prompt error: {e}")
-                raise
             logger.warning(f"Structured output failed, falling back to manual parsing: {e}")
 
     # Fallback to regular invocation and manual parsing
-    logger.debug("Using standard invocation with manual parsing")
+    schema_json = json.dumps(output_schema.model_json_schema(), indent=2)
+    schema_instruction = f"IMPORTANT: You must respond ONLY with valid JSON matching the following schema, wrapped in pure ```json\n<the json response>\n``` code blocks. Do not include any other text, explanations or formatting. The JSON must exactly match this schema structure:\n\n{schema_json}"
+    logger.debug(
+        f"Using standard invocation with manual parsing. Updating prompt to include schema instruction:\n\n{schema_instruction}"
+    )
+    formatted_prompt += schema_instruction
     response = await _invoke_with_retry(model, formatted_prompt)
 
     # Parse the response content
     try:
+        if not response.content or response.content.isspace():
+            logger.error(f"Empty or whitespace-only response received from model {model_name}")
+            raise ValueError("Model returned empty response")
+
+        logger.debug(f"Attempting to parse response content: {shorten(response.content, 500)}")
         parsed_content = validate_json_response_with_schema(response.content, output_schema)
         return parsed_content, response
     except Exception as e:
-        logger.error(f"Failed to parse response as JSON: {e}")
-        raise ValueError(f"Could not parse model response as JSON: {e}")
+        logger.error(
+            f"Failed to parse response as JSON. Response content: {shorten(response.content, 500)}"
+        )
+        logger.error(f"Parse error: {e}")
+        raise ValueError(
+            f"Could not parse model response as JSON (content: {shorten(response.content, 80)}): {e}"
+        )

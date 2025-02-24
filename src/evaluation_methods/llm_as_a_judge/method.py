@@ -121,7 +121,7 @@ class LLMAsJudgeMethod(EvaluationMethod):
         technique_data: Dict[str, Any],
         reasoning_effort_override: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Run the model with the formatted prompt.
+        """Run the evaluation.
 
         Args:
             technique_id: The technique identifier string
@@ -151,17 +151,17 @@ class LLMAsJudgeMethod(EvaluationMethod):
         if isinstance(result, BaseModel):
             logger.debug(f"Raw model response (BaseModel):\n{result.model_dump_json(indent=2)}")
             reasoning = getattr(result, "reasoning", "")
-            rating = getattr(result, "rating", None)
+            rating = getattr(result, "rating", None) or getattr(result, "score", None)
             reason = getattr(result, "reason", "")
         else:
             logger.debug(f"Raw model response:\n{result}")
             if isinstance(result, dict):
                 reasoning = result.get("reasoning", "")
-                rating = result.get("rating", 0)
+                rating = result.get("rating", None) or result.get("score", None)
                 reason = result.get("reason", "")
             else:
                 reasoning = str(result)
-                rating = 0
+                rating = None
                 reason = "Unable to parse response"
 
         evaluation_details = {

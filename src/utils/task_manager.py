@@ -1,6 +1,7 @@
 """Task manager for handling async evaluation tasks."""
 
 import asyncio
+import json
 import logging
 import sys
 import traceback
@@ -8,7 +9,7 @@ import uuid
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Set
 
-from pydantic import BaseModel  # type: ignore
+from pydantic import ValidationError  # type: ignore
 
 from src.config import config
 from src.schemas.evaluation_schema import (
@@ -91,8 +92,8 @@ class TaskManager:
             # Create evaluations for each model result
             evaluations = []
             for score, metadata in all_results:
-                evaluations.append(
-                    MethodEvaluation(
+                try:
+                    evaluation = MethodEvaluation(
                         exercise_id=task.technique_meta.exercise_id,
                         metric_id=task.technique_meta.metric_id,
                         technique_id=task.technique_meta.technique_id,
@@ -101,7 +102,33 @@ class TaskManager:
                         score=score,
                         evaluation_details=metadata,
                     )
-                )
+                except ValidationError as e:
+                    logger.error("Validation failed for MethodEvaluation with data:")
+                    logger.error(f"  exercise_id: {task.technique_meta.exercise_id}")
+                    logger.error(f"  metric_id: {task.technique_meta.metric_id}")
+                    logger.error(f"  technique_id: {task.technique_meta.technique_id}")
+                    logger.error(f"  score: {score}")
+                    try:
+                        logger.error(
+                            f"  evaluation_details (might be incomplete): {json.dumps(metadata, indent=2, skipkeys=True, default=str)}"
+                        )
+                    except Exception:
+                        # Fallback to string representation
+                        logger.error(f"  evaluation_details: {str(metadata)}")
+
+                    # Format validation errors nicely
+                    logger.error("Validation errors:")
+                    for error in e.errors():
+                        location = " -> ".join(str(loc) for loc in error["loc"])
+                        logger.error(f"  {location}:")
+                        logger.error(f"    type: {error['type']}")
+                        logger.error(f"    msg:  {error['msg']}")
+                        if "ctx" in error:
+                            logger.error(
+                                f"    ctx:  {json.dumps(error['ctx'], indent=6, skipkeys=True, default=str)}"
+                            )
+                    raise
+                evaluations.append(evaluation)
 
             # Update task result
             task.result = TaskResult(

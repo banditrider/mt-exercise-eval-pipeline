@@ -89,7 +89,7 @@ class MethodEvaluation(UUIDSerializerMixin):
     technique_id: str
     metrics_file_name: str
     method: str
-    score: Union[float, bool]
+    score: Union[float, bool, int]
     evaluation_details: Dict[str, Any]
 
 

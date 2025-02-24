@@ -227,11 +227,16 @@ def create_schema_model(
 def _convert_type(type_str: str) -> Type[Any]:
     """Convert schema type string to Python type."""
     type_mapping: Dict[str, Type[Any]] = {
+        "str": str,
         "string": str,
         "number": float,
+        "float": float,
+        "int": int,
         "integer": int,
+        "bool": bool,
         "boolean": bool,
         "object": dict,
+        "dict": dict,
     }
 
     if type_str.endswith("[]"):

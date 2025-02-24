@@ -4,6 +4,7 @@ import logging
 import logging.handlers
 import sys
 from pathlib import Path
+from textwrap import shorten as textwrap_shorten
 from typing import Any, Dict, Optional, cast
 
 from src.utils.paths import get_project_root
@@ -27,6 +28,11 @@ logging_config = {
 
 # Dictionary to store custom logging levels for different loggers
 _custom_levels: Dict[str, Dict[str, str]] = {}
+
+
+def shorten(message: Any, length: int = 50) -> str:
+    """Shorten a message to a maximum length, preserving newlines."""
+    return textwrap_shorten(str(message), length, placeholder="...")
 
 
 def _get_log_level(level_name: str) -> int:
