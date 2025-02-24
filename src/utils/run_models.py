@@ -99,6 +99,7 @@ async def run_prompt(
     model_override: Optional[str] = None,
     max_tokens_override: Optional[int] = None,
     temperature_override: Optional[float] = None,
+    reasoning_effort_override: Optional[str] = None,
     disable_streaming: bool = True,
 ) -> Union[str, BaseModel]:
     """Run a prompt with the specified inputs asynchronously.
@@ -110,6 +111,7 @@ async def run_prompt(
         model_override: Optional model name to override the one specified in the prompt
         max_tokens_override: Optional max tokens to override the one specified in the prompt
         temperature_override: Optional temperature to override the one specified in the prompt
+        reasoning_effort_override: Optional reasoning effort override
         disable_streaming: Whether to disable response streaming
 
     Returns:
@@ -141,12 +143,36 @@ async def run_prompt(
         temperature = temperature_override
         logger.debug(f"Using temperature override: {temperature}")
 
+    # Handle reasoning effort parameter
+    reasoning_effort = None
+    if prompt.config.parameters and prompt.config.parameters.reasoning_effort:
+        reasoning_effort = prompt.config.parameters.reasoning_effort
+        logger.debug(f"Using reasoning_effort from prompt config: {reasoning_effort}")
+    if reasoning_effort_override:
+        reasoning_effort = reasoning_effort_override
+        logger.debug(f"Using reasoning_effort override: {reasoning_effort}")
+
+    if reasoning_effort and not isinstance(model_config.supports_reasoning_effort_setting, list):
+        logger.warning(
+            f"Reasoning effort specified but model {model_name} does not support reasoning effort setting. Ignoring."
+        )
+        reasoning_effort = None
+    elif (
+        reasoning_effort and reasoning_effort not in model_config.supports_reasoning_effort_setting
+    ):
+        logger.warning(
+            f"Reasoning effort '{reasoning_effort}' not supported by model {model_name}. "
+            f"Supported values are {model_config.supports_reasoning_effort_setting}. Ignoring."
+        )
+        reasoning_effort = None
+
     # Initialize model
     model = get_azure_model(
         model_name=model_name,
         disable_streaming=disable_streaming,
         max_tokens=max_tokens,
         temperature=temperature,
+        reasoning_effort=reasoning_effort,
     )
 
     # Run model with structured output if supported
@@ -162,6 +188,11 @@ async def run_prompt(
             response = await _invoke_with_retry(model_with_schema, formatted_prompt)
             return response
         except Exception as e:
+            # Only fall back if error is not about invalid prompt
+            error_msg = str(e).lower()
+            if "invalid prompt" in error_msg:
+                logger.error(f"Invalid prompt error: {e}")
+                raise  # Re-raise the error if it's about invalid prompt
             logger.warning(f"Structured output failed, falling back to manual parsing: {e}")
 
     # Fallback to regular invocation and manual parsing if needed
@@ -182,6 +213,7 @@ async def generate_text(
     model_override: Optional[str] = None,
     max_tokens_override: Optional[int] = None,
     temperature_override: Optional[float] = None,
+    reasoning_effort_override: Optional[str] = None,
     disable_streaming: bool = True,
 ) -> Union[str, BaseModel]:
     """Generate text using a prompt asynchronously.
@@ -194,6 +226,7 @@ async def generate_text(
         model_override: Optional model name to override the one specified in the prompt
         max_tokens_override: Optional max tokens to override the one specified in the prompt
         temperature_override: Optional temperature to override the one specified in the prompt
+        reasoning_effort_override: Optional reasoning effort override ("low", "medium", "high")
         disable_streaming: Whether to disable response streaming
 
     Returns:
@@ -206,6 +239,7 @@ async def generate_text(
             model_override=model_override,
             max_tokens_override=max_tokens_override,
             temperature_override=temperature_override,
+            reasoning_effort_override=reasoning_effort_override,
             disable_streaming=disable_streaming,
         )
     else:
@@ -247,6 +281,11 @@ async def generate_text(
                 response = await _invoke_with_retry(model_with_schema, formatted_prompt)
                 return response
             except Exception as e:
+                # Only fall back if error is not about invalid prompt
+                error_msg = str(e).lower()
+                if "invalid prompt" in error_msg:
+                    logger.error(f"Invalid prompt error: {e}")
+                    raise  # Re-raise the error if it's about invalid prompt
                 logger.warning(f"Structured output failed, falling back to manual parsing: {e}")
 
         # Fallback to regular invocation and manual parsing if needed

@@ -1,0 +1,11 @@
+version: test_reasoning
+diff_from_last_version: Added full set of metrics
+metrics_file_name: metrics_002  # no need for file extension, name only
+run_output_folder_path: output/eval_runs
+
+metric_methods:
+  task-is-clear:  # Just the metric slug, file name comes from metrics_file_name
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001_reasoning_compatible/o3-mini/low
+      # - llm-as-a-judge/exercise-only-categorical/v001_reasoning_compatible/o3-mini/medium
+      # - llm-as-a-judge/exercise-only-categorical/v001_reasoning_compatible/o3-mini/high

@@ -219,6 +219,9 @@ class PromptParameters(BaseModel):
 
     max_tokens: Optional[int] = None
     temperature: Optional[float] = None
+    reasoning_effort: Optional[str] = (
+        None  # Supported values depend on the model as configured in config.yaml
+    )
 
 
 class PromptConfig(BaseModel):

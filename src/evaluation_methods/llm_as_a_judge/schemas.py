@@ -10,8 +10,9 @@ from src.schemas.evaluation_schema import BaseTechniqueConfig, TechniqueId
 class LLMTechniqueId(TechniqueId):
     """Technique ID model for LLM-as-a-judge method.
 
-    Format: llm-as-a-judge/prompt_type/prompt_version/model
+    Format: llm-as-a-judge/prompt_type/prompt_version/model[/reasoning_effort]
     Example: llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini
+    Example with reasoning: llm-as-a-judge/exercise-only-categorical/v001/o3-mini/high
     """
 
     prompt_type: str = Field(
@@ -19,6 +20,9 @@ class LLMTechniqueId(TechniqueId):
     )
     prompt_version: str = Field(..., description="Version of the prompt to use")
     model: str = Field(..., description="LLM to use for evaluation")
+    reasoning_effort: Optional[str] = Field(
+        None, description="Optional reasoning effort setting (low/medium/high)"
+    )
 
     @classmethod
     def parse(cls, technique_id: str) -> "LLMTechniqueId":
@@ -34,10 +38,10 @@ class LLMTechniqueId(TechniqueId):
             ValueError: If the technique ID format is invalid
         """
         parts = technique_id.split("/")
-        if len(parts) != 4:
+        if len(parts) not in [4, 5]:
             raise ValueError(
                 "LLM-as-a-judge technique_id must follow format: "
-                "llm-as-a-judge/prompt_type/version/model"
+                "llm-as-a-judge/prompt_type/version/model[/reasoning_effort]"
                 f" (got: {technique_id})"
             )
 
@@ -47,6 +51,7 @@ class LLMTechniqueId(TechniqueId):
             prompt_type=parts[1],
             prompt_version=parts[2],
             model=parts[3],
+            reasoning_effort=parts[4] if len(parts) == 5 else None,
         )
 
     def validate(self) -> None:
@@ -60,22 +65,13 @@ class LLMTechniqueId(TechniqueId):
         if self.method_name != "llm-as-a-judge":
             raise ValueError(f"Invalid method name: {self.method_name}, expected: llm-as-a-judge")
 
-        if not self.prompt_version.startswith("v"):
-            raise ValueError(f"Version must start with 'v' (got: {self.prompt_version})")
-
-        try:
-            int(self.prompt_version[1:])  # Validate version number
-        except ValueError:
-            raise ValueError(
-                f"Version must be in format 'vNNN' where N is a number (got: {self.prompt_version})"
-            )
-
 
 class LLMTechniqueConfig(BaseTechniqueConfig):
     """Configuration for LLM-as-a-judge techniques."""
 
     prompt_id: str = Field(..., description="ID of the prompt template to use")
     model: str = Field(..., description="Model to use for evaluation")
+    reasoning_effort: Optional[str] = Field(None, description="Optional reasoning effort setting")
 
     @classmethod
     def from_technique_id(cls, technique_id: str) -> "LLMTechniqueConfig":
@@ -99,7 +95,12 @@ class LLMTechniqueConfig(BaseTechniqueConfig):
         # Construct prompt ID from type and version
         prompt_id = f"llm_as_a_judge/{prompt_type_path}/{parsed.prompt_version}.prompt"
 
-        return cls(technique_id=technique_id, prompt_id=prompt_id, model=parsed.model)
+        return cls(
+            technique_id=technique_id,
+            prompt_id=prompt_id,
+            model=parsed.model,
+            reasoning_effort=parsed.reasoning_effort,
+        )
 
 
 class LLMEvaluationResult(BaseModel):

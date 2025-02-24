@@ -58,20 +58,20 @@ def get_api_config(provider: str) -> Any:
 
 def get_azure_model(
     model_name: str,
-    temperature: float = 0.7,
     disable_streaming: bool = True,
-    reasoning_effort: Optional[float] = None,
     max_tokens: Optional[int] = None,
+    temperature: Optional[float] = None,
+    reasoning_effort: Optional[str] = None,
 ) -> Union[AzureChatOpenAI, AzureOpenAIEmbeddings]:
     """
     Create an Azure OpenAI model instance for the specified model.
 
     Args:
         model_name: Name of the model from config.yaml's available_models
-        temperature: Temperature for model responses (only for models that support it)
         disable_streaming: Whether to disable response streaming (only for models that support it)
-        reasoning_effort: Reasoning effort setting (only for reasoning models that support it)
         max_tokens: Maximum number of tokens to generate (only for models that support it)
+        temperature: Temperature for model responses (only for models that support it)
+        reasoning_effort: Reasoning effort setting (only for reasoning models that support it)
 
     Returns:
         AzureChatOpenAI or AzureOpenAIEmbeddings instance configured for the specified model
@@ -143,7 +143,7 @@ def get_azure_model(
         # Add reasoning effort if supported and provided
         if model_config.model_type == "reasoning_chat" and reasoning_effort is not None:
             if model_config.supports_reasoning_effort_setting:
-                model_kwargs["reasoning_effort"] = float(reasoning_effort)
+                model_kwargs["reasoning_effort"] = reasoning_effort
             else:
                 logger.warning(
                     f"Model {model_name} does not support reasoning effort setting, ignoring value: {reasoning_effort}"
@@ -164,7 +164,7 @@ def get_azure_model(
 async def test_model(
     model_name: str,
     test_prompt: str = "Hey, this is a test message, give me a short response.",
-    reasoning_effort: Optional[float] = None,
+    reasoning_effort: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Test a single model and return the result."""
     try:
@@ -197,7 +197,7 @@ async def test_model(
 
 async def test_all_models(
     test_prompt: str = "Hey, this is a test message, give me a short response.",
-    reasoning_effort: Optional[float] = None,
+    reasoning_effort: Optional[str] = None,
     model_types: Optional[set[str]] = None,
 ) -> None:
     """

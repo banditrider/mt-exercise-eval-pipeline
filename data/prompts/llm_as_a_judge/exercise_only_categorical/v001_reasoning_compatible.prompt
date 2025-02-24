@@ -1,0 +1,29 @@
+---
+# This prompt is compatible with the reasoning_chat models, doesn't trigger "Invalid prompt: your prompt was flagged as potentially violating our usage policy. Please try again with a different prompt:"
+model: o3-mini
+input_schema:
+  exercise_string: string
+  metric_short_title: string
+  metric_rating_guidelines: string
+  metric_examples: string
+  metric_rating_clarifications: string
+output_schema:
+  format: json
+  schema:
+    type: object
+    properties:
+      reasoning:
+        type: string
+        description: Detailed reasoning of how to arrive at the final appropriate rating value, referencing specific aspects of the exercise and how they relate to the metric guidelines. Weigh the pros and cons of each possible rating value and come to the conclusion that you have the most confidence in.
+      rating:
+        type: integer
+        description: The final rating value as specified in the metric guidelines
+      reason:
+        type: string
+        description: Concise summary of the reason why you chose this rating value.
+    required: [reasoning, reason, rating]
+parameters:
+  max_tokens: 4000
+  reasoning_effort: low
+---
+Hey, how are you?

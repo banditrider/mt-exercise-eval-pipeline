@@ -26,8 +26,9 @@ class LLMAsJudgeMethod(EvaluationMethod):
     def validate_technique_id(self, technique_id: str) -> None:
         """Validate that a technique ID follows the LLM-as-a-judge format.
 
-        The format must be: llm-as-a-judge/subtype/version/model
+        The format must be: llm-as-a-judge/subtype/version/model[/reasoning_effort]
         Example: llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini
+        Example with reasoning: llm-as-a-judge/exercise-only-categorical/v001/o3-mini/high
 
         Args:
             technique_id: The full technique identifier string to validate.
@@ -41,11 +42,12 @@ class LLMAsJudgeMethod(EvaluationMethod):
         """Derive configuration from the technique ID.
 
         For LLM-as-a-judge, the technique ID format is:
-        llm-as-a-judge/prompt_type/prompt_version/model
+        llm-as-a-judge/prompt_type/prompt_version/model[/reasoning_effort]
 
         This will generate a config with:
         - prompt_id: "{prompt_type}/{prompt_version}.prompt"
         - model: the specified model
+        - reasoning_effort: optional reasoning effort setting
 
         Args:
             technique_id: The full technique identifier string.
@@ -66,12 +68,18 @@ class LLMAsJudgeMethod(EvaluationMethod):
         # Construct prompt ID from type and version
         prompt_id = f"llm_as_a_judge/{prompt_type_path}/{parsed.prompt_version}.prompt"
 
-        return {
+        config = {
             "config": {
                 "prompt_id": prompt_id,
                 "model": parsed.model,
             }
         }
+
+        # Add reasoning_effort if specified
+        if parsed.reasoning_effort:
+            config["config"]["reasoning_effort"] = parsed.reasoning_effort
+
+        return config
 
     def _prepare_technique_data(
         self, exercise_data: Dict[str, Any], metric_config: Dict[str, Any]
@@ -186,6 +194,7 @@ class LLMAsJudgeMethod(EvaluationMethod):
         prompt_id: str,
         formatted_prompt: str,
         technique_data: Dict[str, Any],
+        reasoning_effort_override: Optional[str] = None,
     ) -> List[Tuple[Any, float, datetime, str, Dict[str, Any]]]:
         """Run the model with the formatted prompt.
 
@@ -194,6 +203,7 @@ class LLMAsJudgeMethod(EvaluationMethod):
             prompt_id: ID of the prompt being used
             formatted_prompt: Formatted prompt text
             technique_data: Data needed for model inputs
+            reasoning_effort_override: Optional reasoning effort setting to override
 
         Returns:
             List of tuples, each containing (model_response, duration_seconds, start_time, model_name, evaluation_details)
@@ -212,6 +222,7 @@ class LLMAsJudgeMethod(EvaluationMethod):
                 prompt_name=prompt_id,
                 prompt_inputs=technique_data,
                 model_override=model,
+                reasoning_effort_override=reasoning_effort_override,
             )
             end_time = datetime.now()
             duration = (end_time - start_time).total_seconds()
@@ -277,6 +288,7 @@ class LLMAsJudgeMethod(EvaluationMethod):
         # Get configuration from technique ID
         config = self.get_config_from_technique_id(technique_meta.technique_id)
         prompt_id = config["config"]["prompt_id"]
+        reasoning_effort = config["config"].get("reasoning_effort")
 
         # Format prompt and run model
         formatted_prompt = await self._load_and_format_prompt(
@@ -287,6 +299,7 @@ class LLMAsJudgeMethod(EvaluationMethod):
             prompt_id=prompt_id,
             formatted_prompt=formatted_prompt,
             technique_data=technique_data,
+            reasoning_effort_override=reasoning_effort,
         )
 
         # Process results
