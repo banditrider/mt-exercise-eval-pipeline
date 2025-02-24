@@ -185,6 +185,8 @@ Below is a consolidated development checklist and guideline meant to help you wo
 - ❌ Bypassing schema validation
 - ❌ Using custom result formats
 - ❌ Using synchronous model calls instead of async/await
+- ❌ Removing comments or docstrings.
+- ❌ Changing function signatures without explicit need to do so.
 
 ---
 

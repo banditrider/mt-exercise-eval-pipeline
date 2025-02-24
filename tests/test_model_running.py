@@ -2,14 +2,13 @@
 
 import time
 from typing import List
-from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from pydantic import BaseModel, Field
 
 from src.utils.logger import get_logger
 from src.utils.models import get_available_models, get_azure_model, get_model_config
-from src.utils.run_models import generate_text, run_prompt
+from src.utils.run_models import _old_run_prompt
 
 logger = get_logger(__name__)
 
@@ -70,7 +69,7 @@ async def test_structured_chat_models() -> None:
         try:
             # Run the prompt with the model
             start_time = time.time()
-            response = await run_prompt(
+            response = await _old_run_prompt(
                 prompt_name=prompt_name,
                 prompt_inputs={
                     "exercise": example_exercise,

@@ -1,6 +1,6 @@
 """Model running functionality."""
 
-from typing import Any, Dict, Optional, Type, Union
+from typing import Any, Dict, Optional, Tuple, Type, Union
 
 from pydantic import BaseModel  # type: ignore
 from tenacity import (  # type: ignore
@@ -13,10 +13,10 @@ from tenacity import (  # type: ignore
     wait_random,
 )
 
+from src.schemas.prompt_schema import Prompt, format_prompt, load_prompt
 from src.utils.logger import get_logger
 from src.utils.models import get_azure_model, get_model_config
-from src.utils.parser import validate_json_response
-from src.utils.prompts import Prompt, format_prompt, load_prompt
+from src.utils.parser import validate_json_response, validate_json_response_with_schema
 
 logger = get_logger(__name__)
 
@@ -92,7 +92,7 @@ async def _invoke_with_retry(model: Any, prompt: str) -> Any:
         raise retry_err
 
 
-async def run_prompt(
+async def _old_run_prompt(
     prompt_name: str,
     prompt_inputs: Dict[str, Any],
     version: Optional[int] = None,
@@ -102,21 +102,7 @@ async def run_prompt(
     reasoning_effort_override: Optional[str] = None,
     disable_streaming: bool = True,
 ) -> Union[str, BaseModel]:
-    """Run a prompt with the specified inputs asynchronously.
-
-    Args:
-        prompt_name: Path to the prompt directory (e.g. 'llm_as_a_judge/evaluate_exercise')
-        prompt_inputs: Dictionary of input variables for the prompt
-        version: Optional version number. If not provided, latest version is used
-        model_override: Optional model name to override the one specified in the prompt
-        max_tokens_override: Optional max tokens to override the one specified in the prompt
-        temperature_override: Optional temperature to override the one specified in the prompt
-        reasoning_effort_override: Optional reasoning effort override
-        disable_streaming: Whether to disable response streaming
-
-    Returns:
-        Model response as either a string or a validated BaseModel for JSON output
-    """
+    """Old version of run_prompt, kept for compatibility."""
     # Load and format prompt
     prompt = load_prompt(prompt_name, version)
     formatted_prompt = format_prompt(prompt, **prompt_inputs)
@@ -207,7 +193,7 @@ async def run_prompt(
     return content
 
 
-async def generate_text(
+async def _old_generate_text(
     prompt: Union[str, Prompt],
     user_input: Optional[Dict[str, Any]] = None,
     model_override: Optional[str] = None,
@@ -216,24 +202,9 @@ async def generate_text(
     reasoning_effort_override: Optional[str] = None,
     disable_streaming: bool = True,
 ) -> Union[str, BaseModel]:
-    """Generate text using a prompt asynchronously.
-
-    This is a convenience function that supports both raw prompts and Prompt objects.
-
-    Args:
-        prompt: Either a prompt path string or a Prompt object
-        user_input: Optional dictionary of input variables for the prompt
-        model_override: Optional model name to override the one specified in the prompt
-        max_tokens_override: Optional max tokens to override the one specified in the prompt
-        temperature_override: Optional temperature to override the one specified in the prompt
-        reasoning_effort_override: Optional reasoning effort override ("low", "medium", "high")
-        disable_streaming: Whether to disable response streaming
-
-    Returns:
-        Model response as either a string or a validated BaseModel for JSON output
-    """
+    """Old version of generate_text, kept for compatibility."""
     if isinstance(prompt, str):
-        return await run_prompt(
+        return await _old_run_prompt(
             prompt_name=prompt,
             prompt_inputs=user_input or {},
             model_override=model_override,
@@ -298,3 +269,108 @@ async def generate_text(
             return validate_json_response(content, prompt)
 
         return content
+
+
+async def generate_text(
+    formatted_prompt: str,
+    model_name: str,
+    max_tokens: Optional[int] = None,
+    temperature: Optional[float] = None,
+    reasoning_effort: Optional[str] = None,
+    disable_streaming: bool = True,
+) -> Tuple[str, Any]:
+    """Generate text using a model.
+
+    Args:
+        formatted_prompt: The formatted prompt text
+        model_name: Name of the model to use
+        model_config: Configuration for the model
+        max_tokens: Maximum number of tokens to generate
+        temperature: Temperature for sampling
+        reasoning_effort: Optional reasoning effort setting
+        disable_streaming: Whether to disable response streaming
+
+    Returns:
+        Tuple of (generated text content, full model response)
+    """
+    # Initialize model with parameters
+    model = get_azure_model(
+        model_name=model_name,
+        disable_streaming=disable_streaming,
+        max_tokens=max_tokens,
+        temperature=temperature,
+        reasoning_effort=reasoning_effort,
+    )
+
+    # Run model
+    response = await _invoke_with_retry(model, formatted_prompt)
+
+    return response.content, response
+
+
+async def generate_structured_output(
+    formatted_prompt: str,
+    model_name: str,
+    output_schema: Type[BaseModel],
+    max_tokens: Optional[int] = None,
+    temperature: Optional[float] = None,
+    reasoning_effort: Optional[str] = None,
+    disable_streaming: bool = True,
+) -> Tuple[BaseModel, Any]:
+    """Generate structured output using a model.
+
+    Args:
+        formatted_prompt: The formatted prompt text
+        model_name: Name of the model to use
+        model_config: Configuration for the model
+        output_schema: Pydantic model for output validation
+        max_tokens: Maximum number of tokens to generate
+        temperature: Temperature for sampling
+        reasoning_effort: Optional reasoning effort setting
+        disable_streaming: Whether to disable response streaming
+
+    Returns:
+        Tuple of (parsed structured output, full model response)
+
+    Raises:
+        ValueError: If structured output parsing fails
+    """
+    # Initialize model with parameters
+    model = get_azure_model(
+        model_name=model_name,
+        disable_streaming=disable_streaming,
+        max_tokens=max_tokens,
+        temperature=temperature,
+        reasoning_effort=reasoning_effort,
+    )
+
+    model_config = get_model_config(model_name)
+
+    # Try structured output if supported by model
+    if (
+        hasattr(model_config, "supports_structured_output")
+        and model_config.supports_structured_output
+    ):
+        try:
+            model_with_schema = model.with_structured_output(output_schema)
+            response = await _invoke_with_retry(model_with_schema, formatted_prompt)
+            return response, response  # First is already parsed, second is full response
+        except Exception as e:
+            # Only fall back if error is not about invalid prompt
+            error_msg = str(e).lower()
+            if "invalid prompt" in error_msg:
+                logger.error(f"Invalid prompt error: {e}")
+                raise
+            logger.warning(f"Structured output failed, falling back to manual parsing: {e}")
+
+    # Fallback to regular invocation and manual parsing
+    logger.debug("Using standard invocation with manual parsing")
+    response = await _invoke_with_retry(model, formatted_prompt)
+
+    # Parse the response content
+    try:
+        parsed_content = validate_json_response_with_schema(response.content, output_schema)
+        return parsed_content, response
+    except Exception as e:
+        logger.error(f"Failed to parse response as JSON: {e}")
+        raise ValueError(f"Could not parse model response as JSON: {e}")

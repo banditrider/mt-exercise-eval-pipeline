@@ -7,11 +7,12 @@ from pydantic import BaseModel  # type: ignore
 
 from src.evaluation_methods import EvaluationMethod
 from src.schemas.dataset_schema import NumericalExercise, RadiobuttonExercise
-from src.schemas.evaluation_schema import MethodEvaluation, MethodMetadata
+from src.schemas.evaluation_schema import MethodMetadata
+from src.schemas.prompt_schema import format_prompt, load_prompt
 from src.utils.logger import get_logger
-from src.utils.prompts import Prompt, format_prompt, load_prompt
-from src.utils.run_models import run_prompt
-from .schemas import LLMTechniqueConfig, LLMTechniqueId
+from src.utils.run_models import _old_run_prompt
+
+from .schemas import LLMTechniqueId
 
 logger = get_logger(__name__)
 
@@ -218,7 +219,8 @@ class LLMAsJudgeMethod(EvaluationMethod):
         logger.debug(f"Sending request to model {model}")
         start_time = datetime.now()
         try:
-            result = await run_prompt(
+            # Use old function for now until prompts.py is updated
+            result = await _old_run_prompt(
                 prompt_name=prompt_id,
                 prompt_inputs=technique_data,
                 model_override=model,

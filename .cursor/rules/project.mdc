@@ -18,6 +18,7 @@ globs: **/*.py
   - Always use the name of the config for its variable naming (eg configs from eval_config should always be called eval_config and not config; only the config from [config.yaml](mdc:config/config.yaml) can be called config as a variable.).
 
 - **Development Practices:**
+  - Don't remove existing docstrings and comments in code edits. Don't change function signatures unless explicitly needed.
   - Always use and update the directory and file paths in [paths.py](mdc:src/utils/paths.py) to construct paths.
   - Research the latest software versions online before making statements (knowledge may be outdated).
   - When possible, integrate existing Python modules rather than writing new code unless impractical.

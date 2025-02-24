@@ -4,7 +4,7 @@ Utility functions for working with various Azure OpenAI models.
 
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Literal, Optional, Union
+from typing import Any, Dict, List, Literal, Optional, Tuple, Union
 
 import yaml
 from dotenv import load_dotenv
@@ -63,40 +63,14 @@ def get_azure_model(
     temperature: Optional[float] = None,
     reasoning_effort: Optional[str] = None,
 ) -> Union[AzureChatOpenAI, AzureOpenAIEmbeddings]:
-    """
-    Create an Azure OpenAI model instance for the specified model.
-
-    Args:
-        model_name: Name of the model from config.yaml's available_models
-        disable_streaming: Whether to disable response streaming (only for models that support it)
-        max_tokens: Maximum number of tokens to generate (only for models that support it)
-        temperature: Temperature for model responses (only for models that support it)
-        reasoning_effort: Reasoning effort setting (only for reasoning models that support it)
-
-    Returns:
-        AzureChatOpenAI or AzureOpenAIEmbeddings instance configured for the specified model
-    """
+    """Create an Azure OpenAI model instance for the specified model."""
     model_config = get_model_config(model_name)
-    api_config = get_api_config(model_config.api_provider)
-
-    logger.debug(f"Creating model {model_name} with deployment {model_config.deployment_name}")
-    logger.debug(f"API Version: {model_config.api_version}")
-    logger.debug(f"Model Type: {model_config.model_type}")
-    logger.debug(f"API Provider: {model_config.api_provider}")
-    logger.debug(f"Location: {model_config.location}")
-    logger.debug(f"Supports Streaming: {model_config.supports_streaming}")
-    logger.debug(f"Supports Temperature Setting: {model_config.supports_temperature_setting}")
-    if model_config.model_type == "reasoning_chat":
-        logger.debug(
-            f"Supports Reasoning Effort Setting: {model_config.supports_reasoning_effort_setting}"
-        )
-    logger.debug(f"Endpoint: {api_config.base_url}")
-    logger.debug(f"API Key present: {'Yes' if api_config.key else 'No'}")
 
     if model_config.api_provider != "azure_openai":
         raise ValueError(f"Unsupported API provider: {model_config.api_provider}")
 
     if model_config.model_type == "embedding":
+        api_config = get_api_config(model_config.api_provider)
         return AzureOpenAIEmbeddings(
             azure_deployment=model_config.deployment_name,
             openai_api_version=model_config.api_version,
@@ -107,56 +81,15 @@ def get_azure_model(
         logger.warning(f"Image model {model_name} is not supported for testing")
         raise ValueError(f"Image model {model_name} is not supported for testing")
     elif model_config.model_type in ("chat", "reasoning_chat"):
-        # Build model kwargs based on supported features
-        model_kwargs: Dict[str, Any] = {}
-
-        # Add max_tokens if provided and supported
-        if max_tokens is not None:
-            if model_config.supports_max_tokens:
-                if model_config.max_tokens_param_location == "directly_in_model_call":
-                    model_kwargs["max_tokens"] = max_tokens
-                elif model_config.max_tokens_param_location == "model_kwargs":
-                    model_kwargs["model_kwargs"] = {"max_completion_tokens": max_tokens}
-            else:
-                logger.warning(
-                    f"Model {model_name} does not support max tokens setting, ignoring value: {max_tokens}"
-                )
-
-        # Add temperature only if supported and provided
-        if temperature is not None:
-            if model_config.supports_temperature_setting:
-                model_kwargs["temperature"] = float(temperature)
-            else:
-                # Only warn if user specified a non-default temperature
-                logger.warning(
-                    f"Model {model_name} does not support temperature setting, ignoring value: {temperature}"
-                )
-
-        # Handle streaming settings
-        if not model_config.supports_streaming and not disable_streaming:
-            disable_streaming = True
-            logger.warning(
-                f"Model {model_name} does not support streaming, forcing disable_streaming=True"
-            )
-        model_kwargs["disable_streaming"] = disable_streaming
-
-        # Add reasoning effort if supported and provided
-        if model_config.model_type == "reasoning_chat" and reasoning_effort is not None:
-            if model_config.supports_reasoning_effort_setting:
-                model_kwargs["reasoning_effort"] = reasoning_effort
-            else:
-                logger.warning(
-                    f"Model {model_name} does not support reasoning effort setting, ignoring value: {reasoning_effort}"
-                )
-
-        return AzureChatOpenAI(
-            api_key=api_config.key,
-            azure_deployment=model_config.deployment_name,
-            azure_endpoint=api_config.base_url,
-            api_version=model_config.api_version,
-            request_timeout=int(api_config.timeout),
-            **model_kwargs,
+        model, _ = _initialize_model_with_params(
+            model_name=model_name,
+            model_config=model_config,
+            disable_streaming=disable_streaming,
+            max_tokens=max_tokens,
+            temperature=temperature,
+            reasoning_effort=reasoning_effort,
         )
+        return model
     else:
         raise ValueError(f"Unsupported model type: {model_config.model_type}")
 
@@ -422,6 +355,80 @@ Make sure to include a score between 0 and 10, detailed feedback, and lists of e
                     logger.info(
                         f"  {status_symbol} {result['approach']}: Failed - {result['error']}"
                     )
+
+
+def _initialize_model_with_params(
+    model_name: str,
+    model_config: Any,
+    disable_streaming: bool = True,
+    max_tokens: Optional[int] = None,
+    temperature: Optional[float] = None,
+    reasoning_effort: Optional[str] = None,
+) -> Tuple[AzureChatOpenAI, Dict[str, Any]]:
+    """Initialize a model with validated parameters.
+
+    Args:
+        model_name: Name of the model to use
+        model_config: Configuration for the model
+        disable_streaming: Whether to disable response streaming
+        max_tokens: Maximum number of tokens to generate
+        temperature: Temperature for sampling
+        reasoning_effort: Optional reasoning effort setting
+
+    Returns:
+        Tuple of (initialized model, parameters used)
+    """
+    model_kwargs: Dict[str, Any] = {}
+
+    # Add max_tokens if provided and supported
+    if max_tokens is not None:
+        if model_config.supports_max_tokens:
+            if model_config.max_tokens_param_location == "directly_in_model_call":
+                model_kwargs["max_tokens"] = max_tokens
+            elif model_config.max_tokens_param_location == "model_kwargs":
+                model_kwargs["model_kwargs"] = {"max_completion_tokens": max_tokens}
+        else:
+            logger.warning(
+                f"Model {model_name} does not support max tokens setting, ignoring value: {max_tokens}"
+            )
+
+    # Add temperature only if supported and provided
+    if temperature is not None:
+        if model_config.supports_temperature_setting:
+            model_kwargs["temperature"] = float(temperature)
+        else:
+            logger.warning(
+                f"Model {model_name} does not support temperature setting, ignoring value: {temperature}"
+            )
+
+    # Handle streaming settings
+    if not model_config.supports_streaming and not disable_streaming:
+        disable_streaming = True
+        logger.warning(
+            f"Model {model_name} does not support streaming, forcing disable_streaming=True"
+        )
+    model_kwargs["disable_streaming"] = disable_streaming
+
+    # Add reasoning effort if supported and provided
+    if model_config.model_type == "reasoning_chat" and reasoning_effort is not None:
+        if model_config.supports_reasoning_effort_setting:
+            model_kwargs["reasoning_effort"] = reasoning_effort
+        else:
+            logger.warning(
+                f"Model {model_name} does not support reasoning effort setting, ignoring value: {reasoning_effort}"
+            )
+
+    api_config = get_api_config(model_config.api_provider)
+    model = AzureChatOpenAI(
+        api_key=api_config.key,
+        azure_deployment=model_config.deployment_name,
+        azure_endpoint=api_config.base_url,
+        api_version=model_config.api_version,
+        request_timeout=int(api_config.timeout),
+        **model_kwargs,
+    )
+
+    return model, model_kwargs
 
 
 if __name__ == "__main__":

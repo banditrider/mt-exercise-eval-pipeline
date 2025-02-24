@@ -4,7 +4,10 @@
 # paths.py -> logger.py -> config.py -> paths.py
 # Instead, use print for critical errors if needed.
 
+import glob
+import os
 from pathlib import Path
+from typing import Optional
 
 
 def get_project_root() -> Path:
@@ -124,3 +127,46 @@ def get_human_annotations_path(filename: str = "random_human_annotations.json") 
         Path to the human annotations file
     """
     return get_human_annotations_dir() / filename
+
+
+def get_prompt_path(prompt_name: str, version: Optional[int] = None) -> Path:
+    """Get the path to a prompt file.
+
+    Args:
+        prompt_name: Path to the prompt file (e.g. 'llm_as_a_judge/exercise_only_categorical/v001.prompt')
+        version: Optional version number. If not provided, latest version is used.
+
+    Returns:
+        Path to the prompt file
+
+    Raises:
+        FileNotFoundError: If no prompt files are found
+        ValueError: If version is specified but not found
+    """
+    # If prompt_name already includes version, use it directly
+    if prompt_name.endswith(".prompt"):
+        prompt_path = get_prompts_dir() / prompt_name
+        if not prompt_path.exists():
+            raise FileNotFoundError(f"Prompt file not found: {prompt_path}")
+        return prompt_path
+
+    # Otherwise, look for versioned files
+    prompt_dir = get_prompts_dir() / prompt_name
+    if not prompt_dir.exists():
+        raise FileNotFoundError(f"Prompt directory not found: {prompt_dir}")
+
+    # Get all version files
+    version_files = glob.glob(str(prompt_dir / "v*.prompt"))
+    if not version_files:
+        raise FileNotFoundError(f"No prompt versions found in {prompt_dir}")
+
+    if version is not None:
+        # Look for specific version
+        version_file = prompt_dir / f"v{version:03d}.prompt"
+        if not version_file.exists():
+            raise ValueError(f"Version {version} not found for prompt {prompt_name}")
+        return version_file
+
+    # Get latest version
+    latest_version = max(int(os.path.splitext(os.path.basename(f))[0][1:]) for f in version_files)
+    return prompt_dir / f"v{latest_version:03d}.prompt"
