@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 from src.utils.logger import get_logger
 from src.utils.models import get_available_models, get_azure_model, get_model_config
-from src.utils.run_models import _old_run_prompt
+from src.utils.run_prompts import run_prompt
 
 logger = get_logger(__name__)
 
@@ -35,12 +35,7 @@ class ExerciseEvalOutput(BaseModel):
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_structured_chat_models() -> None:
-    """Test all chat and reasoning_chat models with structured output.
-
-    This function tests the models' ability to generate structured JSON output
-    for exercise evaluation using both manual JSON parsing and the built-in
-    with_structured_output method.
-    """
+    """Test all chat and reasoning_chat models with structured output."""
     example_exercise = """Write a function that calculates the factorial of a number recursively."""
     example_solution = """def factorial(n):
     return 1 if n <= 1 else n * factorial(n-1)"""
@@ -69,7 +64,7 @@ async def test_structured_chat_models() -> None:
         try:
             # Run the prompt with the model
             start_time = time.time()
-            response = await _old_run_prompt(
+            result, raw_response, formatted_prompt = await run_prompt(
                 prompt_name=prompt_name,
                 prompt_inputs={
                     "exercise": example_exercise,
@@ -84,12 +79,12 @@ async def test_structured_chat_models() -> None:
 
             # The response will be either a string or a BaseModel depending on
             # whether structured output was used
-            if isinstance(response, BaseModel):
-                parsed = response
+            if isinstance(result, BaseModel):
+                parsed = result
                 approach = "built-in with_structured_output"
             else:
                 # Manual parsing was used and validation already done
-                parsed = response
+                parsed = result
                 approach = "manual json parsing"
 
             results.append(
@@ -99,6 +94,10 @@ async def test_structured_chat_models() -> None:
                     "status": "Success",
                     "latency": latency,
                     "output": parsed.model_dump() if isinstance(parsed, BaseModel) else parsed,
+                    "raw_response": (
+                        raw_response.content if hasattr(raw_response, "content") else raw_response
+                    ),
+                    "formatted_prompt": formatted_prompt,
                 }
             )
             logger.info(f"✓ Success - Latency: {latency}ms")

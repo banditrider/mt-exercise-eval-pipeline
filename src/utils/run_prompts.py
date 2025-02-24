@@ -23,7 +23,7 @@ async def run_prompt(
     temperature_override: Optional[float] = None,
     reasoning_effort_override: Optional[str] = None,
     disable_streaming: bool = True,
-) -> Tuple[Union[str, BaseModel], Any]:
+) -> Tuple[Union[str, BaseModel], Any, str]:
     """Run a prompt with the specified inputs asynchronously."""
     # Load and format prompt
     prompt = load_prompt(prompt_name, version)
@@ -37,7 +37,7 @@ async def run_prompt(
 
     # Call appropriate generate function
     if output_schema:
-        return await generate_structured_output(
+        result, raw_response = await generate_structured_output(
             formatted_prompt=formatted_prompt,
             model_name=model_name,
             output_schema=output_schema,
@@ -47,7 +47,7 @@ async def run_prompt(
             disable_streaming=disable_streaming,
         )
     else:
-        return await generate_text(
+        result, raw_response = await generate_text(
             formatted_prompt=formatted_prompt,
             model_name=model_name,
             max_tokens=max_tokens_override,
@@ -55,3 +55,5 @@ async def run_prompt(
             reasoning_effort=reasoning_effort_override,
             disable_streaming=disable_streaming,
         )
+
+    return result, raw_response, formatted_prompt

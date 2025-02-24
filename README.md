@@ -987,99 +987,157 @@ output_schema:
        # ...
    ```
 
-## Structured Output Handling
+## Structured Output with LLMs
 
-The framework supports two methods for handling structured output from models, depending on the model's capabilities:
+The framework provides two ways to handle structured output from LLMs:
 
-### 1. Built-in Structured Output (Preferred)
-
-For models that support structured output via API (marked as `supports_structured_output: true` in `config/config.yaml`):
-
+1. **Using run_prompt (Recommended)**:
 ```python
+from src.utils.run_prompts import run_prompt
 from pydantic import BaseModel, Field
 
-# Define your output schema
 class ExerciseEvalOutput(BaseModel):
     score: float = Field(description="Score from 0-10")
     feedback: str = Field(description="Detailed feedback")
-    errors: List[str] = Field(description="List of errors")
-    suggestions: List[str] = Field(description="Improvement suggestions")
+    errors: List[str] = Field(description="List of errors", default_factory=list)
+    suggestions: List[str] = Field(description="Improvement suggestions", default_factory=list)
 
-# Use langchain's built-in structured output
-model = get_azure_model("gpt-4o")  # A model that supports structured output
-model_with_schema = model.with_structured_output(ExerciseEvalOutput)
-result = await model_with_schema.ainvoke("Your prompt here")
-# result is already a validated ExerciseEvalOutput instance
+# Run prompt and get structured output
+result, raw_response, formatted_prompt = await run_prompt(
+    prompt_name="llm_as_a_judge/examples",  # Prompt template to use
+    prompt_inputs={                         # Variables for the prompt template
+        "exercise": exercise_text,
+        "solution": solution_text,
+    },
+    model_override="gpt-4",                # Optional: override model from prompt config
+    temperature_override=0.3,              # Optional: override temperature
+    reasoning_effort_override="high",      # Optional: set reasoning effort for supported models
+)
+
+# result is either a BaseModel (if structured output worked) or parsed JSON
+if isinstance(result, BaseModel):
+    print(f"Score: {result.score}/10")
+    print(f"Feedback: {result.feedback}")
 ```
 
-### 2. Manual JSON Parsing (Fallback)
-
-For models that don't support structured output (marked as `supports_structured_output: false`):
-
+2. **Direct Model Access (For Testing/Development)**:
 ```python
-from src.utils.parser import validate_json_response
+from src.utils.models import get_azure_model, get_model_config
 
-# Include the expected structure in your prompt
-prompt = """
-Respond with a JSON object in this exact format:
-{
-    "score": 8.5,
-    "feedback": "Detailed feedback here",
-    "errors": ["Error 1", "Error 2"],
-    "suggestions": ["Suggestion 1", "Suggestion 2"]
-}
+# Get model configuration
+model_config = get_model_config("gpt-4")
 
-Your task description here...
-"""
+# Initialize model with parameters
+model = get_azure_model(
+    model_name="gpt-4",
+    disable_streaming=True,
+    max_tokens=1000,
+    temperature=0.3,
+    reasoning_effort="high"  # Only for models that support it
+)
 
-# Parse and validate the response manually
-response = await model.ainvoke(prompt)
-result = validate_json_response(response, prompt_schema)
+# For models supporting structured output
+if model_config.supports_structured_output:
+    model_with_schema = model.with_structured_output(ExerciseEvalOutput)
+    result = await model_with_schema.ainvoke(formatted_prompt)
+else:
+    # Manual JSON parsing
+    response = await model.ainvoke(formatted_prompt)
+    result = validate_json_response_with_schema(response.content, ExerciseEvalOutput)
 ```
 
-The framework automatically handles JSON extraction from code blocks and validates against the schema in both cases.
+### Prompt System
 
-### Model Support
+The framework uses a YAML-based prompt template system:
 
-Check `config/config.yaml` for model capabilities:
+1. **Prompt Structure**:
 ```yaml
-models:
-  available_models:
-    gpt-4o:
-      supports_structured_output: true    # Can use with_structured_output
-    o1-preview:
-      supports_structured_output: false   # Must use manual JSON parsing
+# data/prompts/llm_as_a_judge/examples/v2.prompt
+model: gpt-4  # Default model to use
+input_schema:  # Required input variables
+  exercise: string, The exercise text
+  solution: string, The proposed solution
+output_schema:  # Expected output format
+  format: json
+  schema:
+    score: number, Score from 0-10
+    feedback: string, Detailed feedback
+    errors?: string[], List of identified errors  # Optional field
+    suggestions?: string[], Suggested improvements  # Optional field
+parameters:  # Optional model parameters
+  max_tokens: 1000
+  temperature: 0.3
+  reasoning_effort: high  # For models that support it
+---
+You are an expert evaluator. Rate this exercise and solution:
+
+Exercise:
+{{exercise}}
+
+Solution:
+{{solution}}
+
+Provide your evaluation in JSON format with:
+- score (0-10)
+- detailed feedback
+- list of errors (if any)
+- improvement suggestions (if any)
 ```
+
+2. **Loading and Using Prompts**:
+```python
+from src.schemas.prompt_schema import load_prompt, format_prompt
+
+# Load prompt template
+prompt = load_prompt("llm_as_a_judge/examples", version=2)
+
+# Format prompt with variables
+formatted = format_prompt(prompt,
+    exercise="Calculate velocity...",
+    solution="v = d/t..."
+)
+
+# Get output schema if needed
+output_schema = prompt.get_output_schema()
+```
+
+3. **Prompt Configuration**:
+- Prompts are versioned with `v1.prompt`, `v2.prompt` etc.
+- Input/output schemas are validated automatically
+- Environment variables can be used in configuration
+- Models and parameters can be overridden when running
 
 ### Best Practices
 
-1. **Prefer Built-in Method**:
-   - Use `with_structured_output` when supported
-   - Cleaner prompts without schema specification
-   - Better error handling from the API
+1. **Use run_prompt**:
+   - Handles both structured and unstructured output
+   - Manages model configuration automatically
+   - Returns both parsed result and raw response
 
-2. **Manual Parsing Fallback**:
-   - Include clear schema examples in prompts
-   - Use the `validate_json_response` utility
-   - Handle both ```json and ``` code blocks
-
-3. **Schema Definition**:
-   - Use Pydantic models for schema
+2. **Define Clear Schemas**:
+   - Use Pydantic models for validation
    - Include field descriptions
-   - Set appropriate default values
-   - Consider optional fields
+   - Mark optional fields with `?`
+   - Set appropriate defaults
+
+3. **Version Prompts**:
+   - Keep prompt versions in separate files
+   - Document changes between versions
+   - Use version control for prompts
 
 4. **Error Handling**:
-   ```python
-   try:
-       if model_config.supports_structured_output:
-           result = await model.with_structured_output(Schema).ainvoke(prompt)
-       else:
-           response = await model.ainvoke(prompt_with_schema)
-           result = validate_json_response(response, schema)
-   except Exception as e:
-       logger.error(f"Failed to parse structured output: {e}")
-   ```
+```python
+try:
+    result, raw_response, formatted_prompt = await run_prompt(...)
+    if isinstance(result, BaseModel):
+        # Handle structured output
+        score = result.score
+    else:
+        # Handle parsed JSON
+        score = result.get("score", 0)
+except Exception as e:
+    logger.error(f"Prompt execution failed: {e}")
+```
 
 ## Extending the Code
 

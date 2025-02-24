@@ -6,9 +6,9 @@ project:
 evaluation:
   run:
     dataset: dataset.json # NOT IMPLEMENTED!
-    max_exercises_to_evaluate: 1 # -1: evaluate all in dataset
+    max_exercises_to_evaluate: 5 # -1: evaluate all in dataset
     only_eval_metrics: [task-is-clear] # [realistic-data-used, asks-for-exactly-one-solution, measurement-unit-is-clearly-stated, asks-for-numerical-answer-only] # [task-is-clear] if specified, only evaluate these metrics
-    max_simultaneous_evaluations: 20
+    max_simultaneous_evaluations: 30
     eval_config_file:  "eval_config_003_only_exercise_used.yaml"  # "eval_config_test_reasoning.yaml" Default evaluation config file (relative to data directory)
   aggregation:
     run_folders:  # List of run folders to aggregate from output/results/
