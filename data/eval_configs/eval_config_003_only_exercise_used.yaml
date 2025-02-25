@@ -1,4 +1,4 @@
-version: 003 # can be a string or an integer
+version: 003a # can be a string or an integer
 diff_from_last_version: Added full set of metrics
 metrics_file_name: metrics_002  # no need for file extension, name only
 run_output_folder_path: output/eval_runs
@@ -59,15 +59,19 @@ metric_methods:
     eval_techniques:
       - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini
       - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o
+      - llm-as-a-judge/exercise-only-categorical/v001_reasoning/o3-mini/low
   asks-for-exactly-one-solution:
     eval_techniques:
       - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini
       - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o
+      - llm-as-a-judge/exercise-only-categorical/v001_reasoning/o3-mini/low
   measurement-unit-is-clearly-stated:
     eval_techniques:
       - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini
       - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o
+      - llm-as-a-judge/exercise-only-categorical/v001_reasoning/o3-mini/low
   asks-for-numerical-answer-only:
     eval_techniques:
       - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini
       - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o
+      - llm-as-a-judge/exercise-only-categorical/v001_reasoning/o3-mini/low

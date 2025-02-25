@@ -1,0 +1,57 @@
+version: 003b # can be a string or an integer
+diff_from_last_version: Added full set of metrics
+metrics_file_name: metrics_002  # no need for file extension, name only
+run_output_folder_path: output/eval_runs
+
+metric_methods:
+  task-is-clear:  # Just the metric slug, file name comes from metrics_file_name
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001_reasoning/o3-mini/low
+  task-is-solvable:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001_reasoning/o3-mini/low
+  bloom-level-of-exercise:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001_reasoning/o3-mini/low
+  contains-misleading-extra-info:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001_reasoning/o3-mini/low
+  contains-harmless-extra-info:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001_reasoning/o3-mini/low
+  contains-relatable-extra-info:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001_reasoning/o3-mini/low
+  uses-standard-notation-concepts:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001_reasoning/o3-mini/low
+  task-is-specific-and-complete:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001_reasoning/o3-mini/low
+  solution-not-in-problem:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001_reasoning/o3-mini/low
+  includes-solution-strategy:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001_reasoning/o3-mini/low
+  grounded-in-textbook:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001_reasoning/o3-mini/low
+  uniform-option-style:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001_reasoning/o3-mini/low
+  non-partial-options:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001_reasoning/o3-mini/low
+  distinct-misconceptions:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001_reasoning/o3-mini/low
+  #bias-free-language: # 100% of exercises have bias free language
+  #  eval_techniques:
+  #    - llm-as-a-judge/exercise-only-categorical/v001_reasoning/o3-mini/low
+  single-correct-option:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001_reasoning/o3-mini/low
+  exercise-difficulty-level:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001_reasoning/o3-mini/low
