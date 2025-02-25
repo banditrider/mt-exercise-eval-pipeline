@@ -38,7 +38,7 @@ from rich.table import Table
 from tqdm import tqdm
 
 from src.schemas.dataset_schema import Dataset
-from src.utils.paths import get_run_dir
+from src.utils.paths import get_output_dir, get_run_dir
 
 
 class ScoreEntry(NamedTuple):
@@ -828,6 +828,414 @@ def display_results(results: Dict, console: Console, num_examples: int = 3):
             console.print("  No agreement data available for this metric")
 
 
+def generate_markdown_report(results: Dict, num_examples: int = 3) -> str:
+    """Generate a markdown report of the analysis results.
+
+    Args:
+        results: Analysis results dictionary
+        num_examples: Number of example values to show
+
+    Returns:
+        Markdown string containing the report
+    """
+    metrics: Dict[str, Dict[str, Any]] = {}
+    for key, data in results.items():
+        metric_id = key.split("/")[0]
+        if metric_id not in metrics:
+            metrics[metric_id] = {"techniques": {}}
+        metrics[metric_id]["techniques"][key] = data
+
+    # Build markdown string
+    md = ["# Score Analysis Report\n"]
+
+    # First create the statistics table
+    md.append("## Score Statistics by Metric and Technique\n")
+    md.append("| Metric/Technique | Count | Mean | Std | Min | Max |")
+    md.append("|-----------------|--------|------|-----|-----|-----|")
+
+    # Add table rows
+    for key in sorted(results.keys()):
+        stats = results[key]
+        # Format numeric values with 3 decimal places if they're numbers
+        mean = (
+            f"{stats['mean']:.3f}"
+            if isinstance(stats["mean"], (int, float))
+            else str(stats["mean"])
+        )
+        std = f"{stats['std']:.3f}" if isinstance(stats["std"], (int, float)) else str(stats["std"])
+        min_val = (
+            f"{stats['min']:.3f}" if isinstance(stats["min"], (int, float)) else str(stats["min"])
+        )
+        max_val = (
+            f"{stats['max']:.3f}" if isinstance(stats["max"], (int, float)) else str(stats["max"])
+        )
+
+        md.append(f"| {key} | {stats['count']} | {mean} | {std} | {min_val} | {max_val} |")
+
+    # Then display value distributions grouped by metric_id and technique_id
+    md.append("\n## Detailed Score Distribution by Metric and Technique\n")
+
+    for metric_id in sorted(metrics.keys()):
+        md.append(f"\n### Metric: {metric_id}\n")
+
+        for technique_id in sorted(metrics[metric_id]["techniques"].keys()):
+            md.append(f"\n#### Technique: {technique_id}\n")
+            stats = metrics[metric_id]["techniques"][technique_id]
+            entries = stats["entries"]
+
+            # Group entries by score type
+            entries_by_type = defaultdict(list)
+            for entry in entries:
+                entries_by_type[entry.score_type].append(entry)
+
+            # Display entries for each type
+            for score_type, type_entries in sorted(entries_by_type.items()):
+                # Group entries by their score value
+                entries_by_value = defaultdict(list)
+                for entry in type_entries:
+                    entries_by_value[entry.score].append(entry)
+
+                md.append(f"\n##### {score_type} ({len(type_entries)} total)\n")
+
+                # 1. Overall distribution
+                agreements = stats.get("agreements", {})
+                overall_agreement = agreements.get("overall", {}).get("percentage", None)
+                if overall_agreement is not None:
+                    md.append(
+                        f"Overall distribution (Agreement with expert/kortemeyer: {overall_agreement:.1f}%):\n"
+                    )
+                else:
+                    md.append("Overall distribution:\n")
+
+                # Group entries by score
+                score_entries_map = defaultdict(list)
+                for entry in entries:
+                    if entry.score is not None:
+                        score_entries_map[str(entry.score)].append(entry)
+
+                # Print scores and their occurrences
+                for score, score_entries in sorted(score_entries_map.items()):
+                    num_occurrences = len(score_entries)
+                    try:
+                        score_val = float(score)
+                        formatted_score = (
+                            f"{score_val:.3f}" if isinstance(score_val, float) else str(score_val)
+                        )
+                    except ValueError:
+                        formatted_score = repr(score)
+
+                    # Add agreement percentage if available
+                    agreement_str = ""
+                    if technique_id != "expert/kortemeyer":
+                        value_agreement = (
+                            agreements.get("by_value", {}).get(score, {}).get("percentage")
+                        )
+                        if value_agreement is not None:
+                            agreement_str = f" (Agreement: {value_agreement:.1f}%)"
+
+                    examples = [e.exercise_id for e in score_entries[:num_examples]]
+                    examples_str = ", ".join(examples) if examples else "none"
+                    md.append(
+                        f"- {formatted_score}: {num_occurrences} occurrences{agreement_str} (examples: {examples_str})\n"
+                    )
+
+                # 2. Distribution by answer type
+                md.append("\nDistribution by answer type:\n")
+                entries_by_type = defaultdict(list)
+                for entry in entries:
+                    if entry.answer_type:
+                        entries_by_type[entry.answer_type].append(entry)
+
+                for answer_type in sorted(entries_by_type.keys()):
+                    type_entries = entries_by_type[answer_type]
+                    num_entries = len(type_entries)
+
+                    # Calculate agreement for this answer type if not expert
+                    agreement_str = ""
+                    if technique_id != "expert/kortemeyer":
+                        type_agreement = (
+                            agreements.get("by_answer_type", {})
+                            .get(answer_type, {})
+                            .get("percentage")
+                        )
+                        if type_agreement is not None:
+                            agreement_str = f" (Agreement: {type_agreement:.1f}%)"
+
+                    md.append(f"\n{answer_type}: {num_entries} entries{agreement_str}\n")
+
+                    # Group entries by score within this answer type
+                    score_entries_map = defaultdict(list)
+                    for entry in type_entries:
+                        if entry.score is not None:
+                            score_entries_map[str(entry.score)].append(entry)
+
+                    # Print scores and their occurrences for this answer type
+                    for score, score_entries in sorted(score_entries_map.items()):
+                        num_occurrences = len(score_entries)
+                        try:
+                            score_val = float(score)
+                            formatted_score = (
+                                f"{score_val:.3f}"
+                                if isinstance(score_val, float)
+                                else str(score_val)
+                            )
+                        except ValueError:
+                            formatted_score = repr(score)
+
+                        examples = [e.exercise_id for e in score_entries[:num_examples]]
+                        examples_str = ", ".join(examples) if examples else "none"
+                        md.append(
+                            f"- {formatted_score}: {num_occurrences} occurrences (examples: {examples_str})\n"
+                        )
+
+                # 3. Distribution by date
+                md.append("\nDistribution by date:\n")
+                entries_by_date = defaultdict(list)
+                for entry in entries:
+                    if entry.date:
+                        entries_by_date[entry.date].append(entry)
+
+                for date in sorted(entries_by_date.keys()):
+                    date_entries = entries_by_date[date]
+                    num_entries = len(date_entries)
+
+                    # Calculate agreement for this date if not expert
+                    agreement_str = ""
+                    if technique_id != "expert/kortemeyer":
+                        date_agreement = (
+                            agreements.get("by_date", {}).get(date, {}).get("percentage")
+                        )
+                        if date_agreement is not None:
+                            agreement_str = f" (Agreement: {date_agreement:.1f}%)"
+
+                    md.append(f"\n{date}: {num_entries} entries{agreement_str}\n")
+
+                    # Group entries by score within this date
+                    score_entries_map = defaultdict(list)
+                    for entry in date_entries:
+                        if entry.score is not None:
+                            score_entries_map[str(entry.score)].append(entry)
+
+                    # Print scores and their occurrences for this date
+                    for score, score_entries in sorted(score_entries_map.items()):
+                        num_occurrences = len(score_entries)
+                        try:
+                            score_val = float(score)
+                            formatted_score = (
+                                f"{score_val:.3f}"
+                                if isinstance(score_val, float)
+                                else str(score_val)
+                            )
+                        except ValueError:
+                            formatted_score = repr(score)
+
+                        examples = [e.exercise_id for e in score_entries[:num_examples]]
+                        examples_str = ", ".join(examples) if examples else "none"
+                        md.append(
+                            f"- {formatted_score}: {num_occurrences} occurrences (examples: {examples_str})\n"
+                        )
+
+    # After all detailed distributions, show technique rankings by agreement
+    md.append("\n## Agreement Rankings by Metric\n")
+
+    # Group techniques by metric and sort by agreement percentage
+    for metric_id in sorted(metrics.keys()):
+        md.append(f"\n### Metric: {metric_id}\n")
+
+        # Get expert technique data first to determine valid scores, dates, and answer types
+        expert_technique = "expert/kortemeyer"
+        expert_key = f"{metric_id}/{expert_technique}"
+        expert_stats = metrics[metric_id]["techniques"].get(expert_key)
+        if not expert_stats:
+            md.append("No expert data available for this metric\n")
+            continue
+
+        expert_entries = expert_stats["entries"]
+        expert_dates = {e.date for e in expert_entries if e.date}
+        expert_answer_types = {e.answer_type for e in expert_entries if e.answer_type}
+
+        # Get all techniques for this metric with their agreement stats
+        technique_agreements = []
+
+        for technique_id in metrics[metric_id]["techniques"].keys():
+            if not technique_id.endswith(expert_technique):
+                stats = metrics[metric_id]["techniques"][technique_id]
+                if "agreements" in stats:
+                    agreements = stats["agreements"]
+
+                    # Get overall agreement
+                    overall_agreement = agreements.get("overall", {})
+                    overall_pct = overall_agreement.get("percentage", 0.0)
+                    total_compared = overall_agreement.get("total_compared", 0)
+
+                    # Get answer type agreements and specific score agreements
+                    answer_type_agreements = {}
+                    score_agreements_by_type: Dict[str, Dict[str, Tuple[float, int]]] = {}
+                    for atype in expert_answer_types:
+                        if atype in agreements.get("by_answer_type", {}):
+                            type_data = agreements["by_answer_type"][atype]
+                            answer_type_agreements[atype] = type_data["percentage"]
+                            # Get score agreements for this type
+                            score_agreements_by_type[atype] = {}
+                            for score, score_data in type_data.get("scores", {}).items():
+                                score_agreements_by_type[atype][score] = score_data["percentage"]
+
+                    # Get date agreements
+                    date_agreements = {}
+                    for date in expert_dates:
+                        if date in agreements.get("by_date", {}):
+                            date_agreements[date] = agreements["by_date"][date]["percentage"]
+
+                    technique_agreements.append(
+                        {
+                            "technique_id": technique_id,
+                            "overall_pct": overall_pct,
+                            "total_compared": total_compared,
+                            "answer_type_agreements": answer_type_agreements,
+                            "score_agreements_by_type": score_agreements_by_type,
+                            "date_agreements": date_agreements,
+                            "avg_latency": stats.get("latency"),
+                        }
+                    )
+
+        # Sort by overall agreement percentage in descending order
+        technique_agreements.sort(key=lambda x: x["overall_pct"], reverse=True)
+
+        # Create the ranking table
+        if technique_agreements:
+            # Add table header
+            header = ["Rank", "Technique", "Overall %", "Samples", "Avg Latency"]
+
+            # Add answer type columns
+            for atype in sorted(expert_answer_types):
+                header.append(f"Type {atype}")
+                # Add score columns for this type
+                expert_scores_of_type = {e.score for e in expert_entries if e.answer_type == atype}
+                for score in sorted(expert_scores_of_type):
+                    score_str = f"{score:.1f}" if isinstance(score, float) else str(score)
+                    header.append(f"{atype} Score {score_str}")
+
+            # Add date columns
+            for date in sorted(expert_dates):
+                header.append(f"Date {date}")
+
+            # Create table header
+            md.append("| " + " | ".join(header) + " |")
+            md.append("|" + "|".join(["-" * len(col) for col in header]) + "|")
+
+            # Add rows
+            for rank, agreement in enumerate(technique_agreements, 1):
+                row = [
+                    str(rank),
+                    agreement["technique_id"],
+                    f"{agreement['overall_pct']:.1f}%",
+                    str(agreement["total_compared"]),
+                    (
+                        f"{agreement['avg_latency']:.1f}s"
+                        if agreement["avg_latency"] is not None
+                        else "N/A"
+                    ),
+                ]
+
+                # Add answer type and score agreements
+                for atype in sorted(expert_answer_types):
+                    # Add overall type agreement
+                    type_pct = agreement["answer_type_agreements"].get(atype)
+                    row.append(f"{type_pct:.1f}%" if type_pct is not None else "N/A")
+
+                    # Add score agreements for this type
+                    expert_scores_of_type = {
+                        e.score for e in expert_entries if e.answer_type == atype
+                    }
+                    for score in sorted(expert_scores_of_type):
+                        score_pct = agreement["score_agreements_by_type"].get(atype, {}).get(score)
+                        row.append(f"{score_pct:.1f}%" if score_pct is not None else "N/A")
+
+                # Add date agreements
+                for date in sorted(expert_dates):
+                    pct = agreement["date_agreements"].get(date)
+                    row.append(f"{pct:.1f}%" if pct is not None else "N/A")
+
+                md.append("| " + " | ".join(row) + " |")
+        else:
+            md.append("No agreement data available for this metric\n")
+
+    return "\n".join(md)
+
+
+def save_markdown_report(markdown: str, run_timestamp: str) -> Path:
+    """Save the markdown report to a file.
+
+    Args:
+        markdown: The markdown content to save
+        run_timestamp: Timestamp of the evaluation run
+
+    Returns:
+        Path to the saved markdown file
+    """
+    output_dir = get_output_dir() / "score_reports"
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    output_file = output_dir / f"{run_timestamp}_scores.md"
+    with open(output_file, "w", encoding="utf-8") as f:
+        f.write(markdown)
+
+    return output_file
+
+
+def generate_html_report(markdown: str, run_timestamp: str) -> Path:
+    """Generate an HTML report from markdown.
+
+    Args:
+        markdown: The markdown content to convert
+        run_timestamp: Timestamp of the evaluation run
+
+    Returns:
+        Path to the generated HTML file
+    """
+    import markdown2  # type: ignore
+
+    # Convert markdown to HTML with some nice features
+    html = markdown2.markdown(
+        markdown,
+        extras=[
+            "tables",
+            "header-ids",
+            "fenced-code-blocks",
+            "break-on-newline",
+            "cuddled-lists",
+            "code-friendly",
+        ],
+    )
+
+    # Add some basic CSS for better readability
+    css = """
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; padding: 1em; max-width: 1200px; margin: 0 auto; }
+        table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f5f5f5; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        h1, h2, h3, h4, h5 { color: #333; margin-top: 1.5em; }
+        code { background-color: #f5f5f5; padding: 2px 4px; border-radius: 4px; }
+    </style>
+    """
+
+    full_html = (
+        f"<!DOCTYPE html><html><head><meta charset='utf-8'>{css}</head><body>{html}</body></html>"
+    )
+
+    # Save the HTML file
+    output_dir = get_output_dir() / "score_reports"
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    output_file = output_dir / f"{run_timestamp}_scores.html"
+    with open(output_file, "w", encoding="utf-8") as f:
+        f.write(full_html)
+
+    return output_file
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Analyze evaluation scores from result files.",
@@ -840,8 +1248,8 @@ Examples:
   # Show more examples per unique value
   poetry run analyze-scores 2024-02-21_15-45-05 --num-examples 5
 
-  # Include human annotations
-  poetry run analyze-scores 2024-02-21_15-45-05 --human-annotations data/human/human_annotation_final_sanity.json
+  # Include human annotations and generate reports
+  poetry run analyze-scores 2024-02-21_15-45-05 --human-annotations data/human/human_annotation_final_sanity.json --markdown --html
 """,
     )
     parser.add_argument(
@@ -852,14 +1260,24 @@ Examples:
     parser.add_argument(
         "--num-examples",
         type=int,
-        default=1,
-        help="Number of example files to show for each unique value (default: 1)",
+        default=0,
+        help="Number of example files to show for each unique value (default: 0)",
     )
     parser.add_argument(
         "--human-annotations",
         type=str,
         default="data/human/human_annotation_final_sanity.json",
         help="Path to human annotations JSON file to include in analysis",
+    )
+    parser.add_argument(
+        "--markdown",
+        action="store_true",
+        help="Generate a markdown report",
+    )
+    parser.add_argument(
+        "--html",
+        action="store_true",
+        help="Generate an HTML report (implies --markdown)",
     )
     args = parser.parse_args()
 
@@ -893,9 +1311,30 @@ Examples:
         console.print("[red]No scores found in the result files or human annotations[/red]")
         return
 
-    # Analyze and display results
+    # Analyze scores
     results = analyze_scores(all_scores)
+
+    # Always display results to console
     display_results(results, console, args.num_examples)
+
+    # Generate markdown report if requested
+    if args.markdown or args.html:
+        markdown = generate_markdown_report(results, args.num_examples)
+        md_file = save_markdown_report(markdown, args.timestamp)
+        console.print(f"\n[green]Markdown report saved to: {md_file}[/green]")
+
+        # Generate HTML if requested
+        if args.html:
+            try:
+                import markdown2  # type: ignore
+            except ImportError:
+                console.print(
+                    "\n[yellow]To generate HTML reports, install markdown2: poetry add markdown2[/yellow]"
+                )
+                return
+
+            html_file = generate_html_report(markdown, args.timestamp)
+            console.print(f"[green]HTML report saved to: {html_file}[/green]")
 
 
 if __name__ == "__main__":
