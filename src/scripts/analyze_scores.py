@@ -53,6 +53,7 @@ class ScoreEntry(NamedTuple):
     date: str  # Date extracted from student_id
     answer_type: str  # Type of exercise (numerical or radio_button)
     latency: Optional[float] = None  # Latency in seconds for LLM techniques
+    run_timestamp: str = ""  # Timestamp of the evaluation run
 
 
 def load_human_annotations(file_path: str) -> List[ScoreEntry]:
@@ -133,6 +134,7 @@ def load_human_annotations(file_path: str) -> List[ScoreEntry]:
                         technique_id="expert/kortemeyer",
                         date=date,
                         answer_type=answer_type,
+                        run_timestamp="",
                     )
                 )
 
@@ -171,7 +173,7 @@ def find_result_files(run_dir: Path) -> List[str]:
 
 
 def extract_scores(
-    file_path: str, dataset: Dataset, exercise_cache: Dict[str, Tuple[str, str]]
+    file_path: str, dataset: Dataset, exercise_cache: Dict[str, Tuple[str, str]], run_timestamp: str
 ) -> List[ScoreEntry]:
     """Extract scores and metadata from a result file.
 
@@ -179,6 +181,7 @@ def extract_scores(
         file_path: Path to the result file
         dataset: Dataset instance to look up exercise details
         exercise_cache: Cache of exercise data (date, answer_type) by exercise_id
+        run_timestamp: Timestamp of the evaluation run
     """
     try:
         with open(file_path, "r", encoding="utf-8") as f:
@@ -212,9 +215,15 @@ def extract_scores(
 
                     # Extract latency for LLM techniques
                     latency = None
-                    if technique_id.startswith("llm"):
-                        eval_details = evaluation.get("evaluation_details", {})
-                        latency = eval_details.get("duration")
+                    eval_details = evaluation.get("evaluation_details", {})
+                    latency = (
+                        eval_details.get("duration")
+                        if eval_details.get("duration") is not None
+                        else eval_details.get("evaluation_duration")
+                    )
+
+                    # Prepend run timestamp to technique_id
+                    full_technique_id = f"{run_timestamp}/{technique_id}"
 
                     scores.append(
                         ScoreEntry(
@@ -223,10 +232,11 @@ def extract_scores(
                             file_path=file_path,
                             exercise_id=exercise_id,
                             metric_id=evaluation.get("metric_id", ""),
-                            technique_id=technique_id,
+                            technique_id=full_technique_id,
                             date=date,
                             answer_type=answer_type,
                             latency=latency,
+                            run_timestamp=run_timestamp,
                         )
                     )
         return scores
@@ -235,11 +245,12 @@ def extract_scores(
         return []
 
 
-def process_result_files(result_files: List[str]) -> List[ScoreEntry]:
+def process_result_files(result_files: List[str], run_timestamp: str) -> List[ScoreEntry]:
     """Process all result files and extract scores.
 
     Args:
         result_files: List of paths to result files
+        run_timestamp: Timestamp of the evaluation run
 
     Returns:
         List of ScoreEntry objects
@@ -253,7 +264,7 @@ def process_result_files(result_files: List[str]) -> List[ScoreEntry]:
     all_scores = []
     with tqdm(total=len(result_files), desc="Processing result files") as pbar:
         for file_path in result_files:
-            scores = extract_scores(file_path, dataset, exercise_cache)
+            scores = extract_scores(file_path, dataset, exercise_cache, run_timestamp)
             all_scores.extend(scores)
             pbar.update(1)
 
@@ -352,10 +363,11 @@ def analyze_scores(scores: List[ScoreEntry]) -> Dict:
         }
 
         # Calculate average latency for LLM techniques
-        if technique_id.startswith("llm"):
-            latencies = [e.latency for e in entries if e.latency is not None]
-            if latencies:
-                stats["latency"] = sum(latencies) / len(latencies)
+        latencies = [e.latency for e in entries if e.latency is not None]
+        if latencies:
+            stats["latency"] = sum(latencies) / len(latencies)
+        else:
+            stats["latency"] = None
 
         # Calculate agreements if this isn't the expert technique
         if technique_id != "expert/kortemeyer":
@@ -796,8 +808,8 @@ def display_results(results: Dict, console: Console, num_examples: int = 3):
                     f"{agreement['overall_pct']:.1f}%",
                     str(agreement["total_compared"]),
                     (
-                        f"{agreement['avg_latency']:.1f}s"
-                        if agreement["avg_latency"] is not None
+                        f"{agreement['avg_latency']:.2f}s"
+                        if agreement.get("avg_latency") is not None
                         else "N/A"
                     ),
                 ]
@@ -1131,8 +1143,8 @@ def generate_markdown_report(results: Dict, num_examples: int = 3) -> str:
                     f"{agreement['overall_pct']:.1f}%",
                     str(agreement["total_compared"]),
                     (
-                        f"{agreement['avg_latency']:.1f}s"
-                        if agreement["avg_latency"] is not None
+                        f"{agreement['avg_latency']:.2f}s"
+                        if agreement.get("avg_latency") is not None
                         else "N/A"
                     ),
                 ]
@@ -1163,12 +1175,12 @@ def generate_markdown_report(results: Dict, num_examples: int = 3) -> str:
     return "\n".join(md)
 
 
-def save_markdown_report(markdown: str, run_timestamp: str) -> Path:
+def save_markdown_report(markdown: str, timestamps: List[str]) -> Path:
     """Save the markdown report to a file.
 
     Args:
         markdown: The markdown content to save
-        run_timestamp: Timestamp of the evaluation run
+        timestamps: List of timestamps of the evaluation runs
 
     Returns:
         Path to the saved markdown file
@@ -1176,19 +1188,21 @@ def save_markdown_report(markdown: str, run_timestamp: str) -> Path:
     output_dir = get_output_dir() / "score_reports"
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    output_file = output_dir / f"{run_timestamp}_scores.md"
+    # Create a combined timestamp string for the filename
+    combined_timestamp = "_".join(timestamps)
+    output_file = output_dir / f"combined_{combined_timestamp}_scores.md"
     with open(output_file, "w", encoding="utf-8") as f:
         f.write(markdown)
 
     return output_file
 
 
-def generate_html_report(markdown: str, run_timestamp: str) -> Path:
+def generate_html_report(markdown: str, timestamps: List[str]) -> Path:
     """Generate an HTML report from markdown.
 
     Args:
         markdown: The markdown content to convert
-        run_timestamp: Timestamp of the evaluation run
+        timestamps: List of timestamps of the evaluation runs
 
     Returns:
         Path to the generated HTML file
@@ -1229,7 +1243,9 @@ def generate_html_report(markdown: str, run_timestamp: str) -> Path:
     output_dir = get_output_dir() / "score_reports"
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    output_file = output_dir / f"{run_timestamp}_scores.html"
+    # Create a combined timestamp string for the filename
+    combined_timestamp = "_".join(timestamps)
+    output_file = output_dir / f"combined_{combined_timestamp}_scores.html"
     with open(output_file, "w", encoding="utf-8") as f:
         f.write(full_html)
 
@@ -1245,6 +1261,9 @@ Examples:
   # Analyze latest evaluation results
   poetry run analyze-scores 2024-02-21_15-45-05
 
+  # Analyze multiple evaluation runs
+  poetry run analyze-scores 2024-02-21_15-45-05 2024-02-22_10-30-00
+
   # Show more examples per unique value
   poetry run analyze-scores 2024-02-21_15-45-05 --num-examples 5
 
@@ -1253,9 +1272,10 @@ Examples:
 """,
     )
     parser.add_argument(
-        "timestamp",
+        "timestamps",
         type=str,
-        help="Timestamp of the evaluation run to analyze (YYYY-MM-DD_HH-MM-SS)",
+        nargs="+",
+        help="One or more timestamps of evaluation runs to analyze (YYYY-MM-DD_HH-MM-SS)",
     )
     parser.add_argument(
         "--num-examples",
@@ -1283,20 +1303,25 @@ Examples:
 
     console = Console()
 
-    # Get the run directory using the path utility
-    run_dir = get_run_dir(args.timestamp)
-    if not run_dir.exists():
-        console.print(f"[red]Run directory not found: {run_dir}[/red]")
-        return
+    all_scores = []
 
-    # Find and process result files
-    result_files = find_result_files(run_dir)
-    if not result_files:
-        console.print("[red]No result files found in the run directory[/red]")
-        return
+    # Process each run directory
+    for timestamp in args.timestamps:
+        # Get the run directory using the path utility
+        run_dir = get_run_dir(timestamp)
+        if not run_dir.exists():
+            console.print(f"[red]Run directory not found: {run_dir}[/red]")
+            continue
 
-    # Extract and analyze scores from result files
-    all_scores = process_result_files(result_files)
+        # Find and process result files
+        result_files = find_result_files(run_dir)
+        if not result_files:
+            console.print(f"[red]No result files found in the run directory: {run_dir}[/red]")
+            continue
+
+        # Extract and analyze scores from result files
+        scores = process_result_files(result_files, timestamp)
+        all_scores.extend(scores)
 
     # Add human annotations if specified
     if args.human_annotations:
@@ -1320,7 +1345,7 @@ Examples:
     # Generate markdown report if requested
     if args.markdown or args.html:
         markdown = generate_markdown_report(results, args.num_examples)
-        md_file = save_markdown_report(markdown, args.timestamp)
+        md_file = save_markdown_report(markdown, args.timestamps)
         console.print(f"\n[green]Markdown report saved to: {md_file}[/green]")
 
         # Generate HTML if requested
@@ -1333,7 +1358,7 @@ Examples:
                 )
                 return
 
-            html_file = generate_html_report(markdown, args.timestamp)
+            html_file = generate_html_report(markdown, args.timestamps)
             console.print(f"[green]HTML report saved to: {html_file}[/green]")
 
 
