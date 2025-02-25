@@ -1,225 +1,340 @@
 """Schema definitions for metrics and their value types."""
 
+from abc import abstractmethod
 from enum import Enum
-from typing import Any, Dict, List, Optional, Type, Union, cast
+from typing import Any, ClassVar, Dict, List, Optional, Type, Union, cast
 
 from pydantic import BaseModel, Field, GetCoreSchemaHandler, field_validator
 from pydantic.functional_serializers import PlainSerializer
 from pydantic_core import CoreSchema, core_schema
 from typing_extensions import Annotated
 
-# Create a serializer for enum values
+from src.utils.logger import get_logger
+
+logger = get_logger(__name__)
+
+# Create a serializer for our metric values
 EnumStr = PlainSerializer(lambda v: str(v), return_type=str, when_used="json")
 
 
-class BloomLevel(str, Enum):
+class MetricEnum(BaseModel):
+    """Base class for metric values with validation and mapping."""
+
+    value: str
+
+    # Special values that all metric types share
+    NOT_SET: ClassVar[str] = "not_set"
+    NOT_APPLICABLE: ClassVar[str] = "nA"
+    INVALID: ClassVar[str] = "invalid"
+
+    # Core mappings that apply to all metric values
+    _core_mappings: ClassVar[Dict[str, Dict[Any, str]]] = {
+        "int": {},
+        "str": {
+            # Common variations of not set
+            "none": NOT_SET,
+            "notset": NOT_SET,
+            "not set": NOT_SET,
+            "not-set": NOT_SET,
+            "unset": NOT_SET,
+            # Common variations of not applicable
+            "na": NOT_APPLICABLE,
+            "n/a": NOT_APPLICABLE,
+            "notapplicable": NOT_APPLICABLE,
+            "not applicable": NOT_APPLICABLE,
+            "not-applicable": NOT_APPLICABLE,
+            # Common variations of invalid
+            "inv": INVALID,
+            "error": INVALID,
+            "invalid": INVALID,
+        },
+    }
+
+    @classmethod
+    def get_mappings(cls) -> Dict[str, Dict[Any, str]]:
+        """Get all mappings including core and value-specific ones."""
+        return {"int": cls._core_mappings["int"].copy(), "str": cls._core_mappings["str"].copy()}
+
+    @classmethod
+    def _normalize_value(cls, v: Any) -> str:
+        """Convert input values to a string representation."""
+        # Always convert None to NOT_SET
+        if v is None:
+            return cls.NOT_SET
+
+        # Get all mappings
+        mappings = cls.get_mappings()
+
+        # Handle numeric values (both int and float)
+        if isinstance(v, (int, float)):
+            if float(v).is_integer():
+                int_val = int(v)
+                # Check if it's in our int mappings
+                if int_val in mappings["int"]:
+                    return mappings["int"][int_val]
+                # Check if it matches any valid numeric values
+                str_val = str(int_val)
+                valid_numeric_values = cls.get_valid_values()
+                if str_val in valid_numeric_values:
+                    return str_val
+                # Log warning for invalid numeric value
+                logger.warning(
+                    f"Invalid numeric value for {cls.__name__}: {v} (type: {type(v).__name__})"
+                )
+                return cls.INVALID
+
+        # Handle string values
+        if isinstance(v, str):
+            v_lower = v.lower().strip()
+            # Check string mappings
+            if v_lower in mappings["str"]:
+                return mappings["str"][v_lower]
+            # Check direct match with valid values
+            if v in cls.get_valid_values():
+                return v
+            # Try direct numeric string
+            try:
+                return cls._normalize_value(float(v))
+            except ValueError:
+                pass
+            # Log warning for invalid string value
+            logger.warning(
+                f"Invalid string value for {cls.__name__}: {v} (type: {type(v).__name__})"
+            )
+            return cls.INVALID
+
+        # Handle MetricEnum values
+        if isinstance(v, MetricEnum):
+            return v.value
+
+        # Log warning for invalid type
+        logger.warning(f"Invalid type for {cls.__name__}: {v} (type: {type(v).__name__})")
+        return cls.INVALID
+
+    @classmethod
+    def get_valid_values(cls) -> set[str]:
+        """Get all valid values for this metric type."""
+        raise NotImplementedError("Subclasses must implement get_valid_values")
+
+    @classmethod
+    def __get_pydantic_core_schema__(
+        cls, source_type: Any, handler: GetCoreSchemaHandler
+    ) -> core_schema.CoreSchema:
+        """Tell Pydantic how to validate and serialize this type."""
+        return core_schema.json_or_python_schema(
+            json_schema=core_schema.str_schema(),
+            python_schema=core_schema.union_schema(
+                [
+                    core_schema.is_instance_schema(cls),
+                    core_schema.no_info_plain_validator_function(
+                        lambda x: cls(value=cls._normalize_value(x))
+                    ),
+                ]
+            ),
+            serialization=core_schema.plain_serializer_function_ser_schema(lambda x: x.value),
+        )
+
+    def __str__(self) -> str:
+        return self.value
+
+    def __eq__(self, other: Any) -> bool:
+        if isinstance(other, str):
+            return self.value == other
+        if isinstance(other, MetricEnum):
+            return self.value == other.value
+        return False
+
+
+class BloomLevel(MetricEnum):
     """Bloom's Taxonomy levels."""
 
-    NOT_SET = "not_set"
-    REMEMBER = "1"
-    UNDERSTAND = "2"
-    APPLY = "3"
-    ANALYZE = "4"
-    NOT_APPLICABLE = "nA"
-
-    __min_numeric = 1  # private class variables no accessible from outside - so they're not part of the enum instance
-    __max_numeric = 4
+    REMEMBER: ClassVar[str] = "1"
+    UNDERSTAND: ClassVar[str] = "2"
+    APPLY: ClassVar[str] = "3"
+    ANALYZE: ClassVar[str] = "4"
 
     @classmethod
-    def _normalize_value(cls, v: Any) -> str:
-        """Convert input values to a string representation."""
-        if v is None:
-            return cls.NOT_SET
-        if isinstance(v, float):
-            if v.is_integer():
-                return str(int(v))
-            raise ValueError(f"Invalid float value: {v}. Must be a whole number.")
-        if isinstance(v, int):
-            return str(v)
-        if isinstance(v, str):
-            # If the string represents a number, convert it to the normalized string form.
-            try:
-                f = float(v)
-                if f.is_integer():
-                    return str(int(f))
-            except ValueError:
-                pass
-            return v
-        if isinstance(v, Enum):
-            return v.value
-        raise ValueError(f"Invalid type {type(v)} for value {v}")
+    def get_valid_values(cls) -> set[str]:
+        return {
+            cls.NOT_SET,
+            cls.INVALID,
+            cls.REMEMBER,
+            cls.UNDERSTAND,
+            cls.APPLY,
+            cls.ANALYZE,
+            cls.NOT_APPLICABLE,
+        }
 
     @classmethod
-    def _validate(cls, v: Any) -> "BloomLevel":
-        """Validate and convert input values."""
-        if isinstance(v, cls):
-            return v
-        normalized = cls._normalize_value(v)
-        # Allow special values without numeric validation
-        if normalized in {cls.NOT_SET.value, cls.NOT_APPLICABLE.value}:
-            return cls(normalized)
-        # Must be an integer string within range
-        try:
-            num = int(normalized)
-            if num < int(cls.__min_numeric):
-                raise ValueError(f"Value '{v}' is below the minimum allowed {cls.__min_numeric}.")
-            if num > int(cls.__max_numeric):
-                raise ValueError(f"Value '{v}' is above the maximum allowed {cls.__max_numeric}.")
-            return cls(normalized)
-        except ValueError as e:
-            if str(e).startswith("Value"):
-                raise
-            raise ValueError(f"Value '{v}' is not a valid integer.")
+    def get_mappings(cls) -> Dict[str, Dict[Any, str]]:
+        """Get mappings including core and Bloom-specific ones."""
+        mappings = super().get_mappings()
+        mappings["int"].update(
+            {
+                -1: cls.NOT_APPLICABLE,
+                0: cls.NOT_APPLICABLE,
+                5: cls.INVALID,
+                6: cls.INVALID,
+                7: cls.INVALID,
+                8: cls.INVALID,
+                9: cls.INVALID,
+                10: cls.INVALID,
+            }
+        )
+        mappings["str"].update(
+            {
+                # Level 1 - Remember
+                "remember": cls.REMEMBER,
+                "remembering": cls.REMEMBER,
+                "recall": cls.REMEMBER,
+                "recognition": cls.REMEMBER,
+                "level 1": cls.REMEMBER,
+                "l1": cls.REMEMBER,
+                "bloom 1": cls.REMEMBER,
+                # Level 2 - Understand
+                "understand": cls.UNDERSTAND,
+                "understanding": cls.UNDERSTAND,
+                "comprehension": cls.UNDERSTAND,
+                "level 2": cls.UNDERSTAND,
+                "l2": cls.UNDERSTAND,
+                "bloom 2": cls.UNDERSTAND,
+                # Level 3 - Apply
+                "apply": cls.APPLY,
+                "application": cls.APPLY,
+                "applying": cls.APPLY,
+                "level 3": cls.APPLY,
+                "l3": cls.APPLY,
+                "bloom 3": cls.APPLY,
+                # Level 4 - Analyze
+                "analyze": cls.ANALYZE,
+                "analysis": cls.ANALYZE,
+                "analyzing": cls.ANALYZE,
+                "level 4": cls.ANALYZE,
+                "l4": cls.ANALYZE,
+                "bloom 4": cls.ANALYZE,
+            }
+        )
+        return mappings
 
-    @classmethod
-    def __get_pydantic_core_schema__(
-        cls, source_type: Any, handler: GetCoreSchemaHandler
-    ) -> core_schema.CoreSchema:
-        """Tell Pydantic to use our _validate function for conversion."""
-        return core_schema.no_info_plain_validator_function(cls._validate)
 
-
-class DifficultyLevel(str, Enum):
+class DifficultyLevel(MetricEnum):
     """Exercise difficulty levels."""
 
-    NOT_SET = "not_set"
-    INTUITIVE = "0"
-    FOUNDATIONAL = "1"
-    INTERMEDIATE = "2"
-    ADVANCED = "3"
-    EXPERT = "4"
-    NOT_APPLICABLE = "nA"
-
-    __min_numeric = 0
-    __max_numeric = 4
+    INTUITIVE: ClassVar[str] = "0"
+    FOUNDATIONAL: ClassVar[str] = "1"
+    INTERMEDIATE: ClassVar[str] = "2"
+    ADVANCED: ClassVar[str] = "3"
+    EXPERT: ClassVar[str] = "4"
 
     @classmethod
-    def _normalize_value(cls, v: Any) -> str:
-        """Convert input values to a string representation."""
-        if v is None:
-            return cls.NOT_SET
-        if isinstance(v, float):
-            if v.is_integer():
-                return str(int(v))
-            raise ValueError(f"Invalid float value: {v}. Must be a whole number.")
-        if isinstance(v, int):
-            return str(v)
-        if isinstance(v, str):
-            # If the string represents a number, convert it to the normalized string form.
-            try:
-                f = float(v)
-                if f.is_integer():
-                    return str(int(f))
-            except ValueError:
-                pass
-            return v
-        if isinstance(v, Enum):
-            return v.value
-        raise ValueError(f"Invalid type {type(v)} for value {v}")
+    def get_valid_values(cls) -> set[str]:
+        return {
+            cls.NOT_SET,
+            cls.INVALID,
+            cls.INTUITIVE,
+            cls.FOUNDATIONAL,
+            cls.INTERMEDIATE,
+            cls.ADVANCED,
+            cls.EXPERT,
+            cls.NOT_APPLICABLE,
+        }
 
     @classmethod
-    def _validate(cls, v: Any) -> "DifficultyLevel":
-        """Validate and convert input values."""
-        if isinstance(v, cls):
-            return v
-        normalized = cls._normalize_value(v)
-        # Allow special values without numeric validation
-        if normalized in {cls.NOT_SET.value, cls.NOT_APPLICABLE.value}:
-            return cls(normalized)
-        # Must be an integer string within range
-        try:
-            num = int(normalized)
-            if num < int(cls.__min_numeric):
-                raise ValueError(f"Value '{v}' is below the minimum allowed {cls.__min_numeric}.")
-            if num > int(cls.__max_numeric):
-                raise ValueError(f"Value '{v}' is above the maximum allowed {cls.__max_numeric}.")
-            return cls(normalized)
-        except ValueError as e:
-            if str(e).startswith("Value"):
-                raise
-            raise ValueError(f"Value '{v}' is not a valid integer.")
+    def get_mappings(cls) -> Dict[str, Dict[Any, str]]:
+        """Get mappings including core and difficulty-specific ones."""
+        mappings = super().get_mappings()
+        mappings["int"].update(
+            {
+                -1: cls.NOT_APPLICABLE,
+            }
+        )
+        mappings["str"].update(
+            {
+                # Level 0 - Intuitive
+                "intuitive": cls.INTUITIVE,
+                "basic": cls.INTUITIVE,
+                "beginner": cls.INTUITIVE,
+                "level 0": cls.INTUITIVE,
+                "l0": cls.INTUITIVE,
+                # Level 1 - Foundational
+                "foundational": cls.FOUNDATIONAL,
+                "foundation": cls.FOUNDATIONAL,
+                "fundamental": cls.FOUNDATIONAL,
+                "level 1": cls.FOUNDATIONAL,
+                "l1": cls.FOUNDATIONAL,
+                # Level 2 - Intermediate
+                "intermediate": cls.INTERMEDIATE,
+                "medium": cls.INTERMEDIATE,
+                "moderate": cls.INTERMEDIATE,
+                "level 2": cls.INTERMEDIATE,
+                "l2": cls.INTERMEDIATE,
+                # Level 3 - Advanced
+                "advanced": cls.ADVANCED,
+                "hard": cls.ADVANCED,
+                "difficult": cls.ADVANCED,
+                "level 3": cls.ADVANCED,
+                "l3": cls.ADVANCED,
+                # Level 4 - Expert
+                "expert": cls.EXPERT,
+                "very hard": cls.EXPERT,
+                "very difficult": cls.EXPERT,
+                "level 4": cls.EXPERT,
+                "l4": cls.EXPERT,
+            }
+        )
+        return mappings
 
-    @classmethod
-    def __get_pydantic_core_schema__(
-        cls, source_type: Any, handler: GetCoreSchemaHandler
-    ) -> core_schema.CoreSchema:
-        """Tell Pydantic to use our _validate function for conversion."""
-        return core_schema.no_info_plain_validator_function(cls._validate)
 
-
-class ExerciseRelevance(str, Enum):
+class ExerciseRelevance(MetricEnum):
     """Exercise relevance levels."""
 
-    NOT_SET = "not_set"
-    IRRELEVANT = "0"
-    SATISFACTORY = "1"
-    CENTRAL_THEME = "2"
-    NOT_APPLICABLE = "nA"
-
-    __min_numeric = 0
-    __max_numeric = 2
+    IRRELEVANT: ClassVar[str] = "0"
+    SATISFACTORY: ClassVar[str] = "1"
+    CENTRAL_THEME: ClassVar[str] = "2"
 
     @classmethod
-    def _normalize_value(cls, v: Any) -> str:
-        """Convert input values to a string representation."""
-        if v is None:
-            return cls.NOT_SET
-        if isinstance(v, float):
-            if v.is_integer():
-                return str(int(v))
-            raise ValueError(f"Invalid float value: {v}. Must be a whole number.")
-        if isinstance(v, int):
-            return str(v)
-        if isinstance(v, str):
-            # If the string represents a number, convert it to the normalized string form.
-            try:
-                f = float(v)
-                if f.is_integer():
-                    return str(int(f))
-            except ValueError:
-                pass
-            return v
-        if isinstance(v, Enum):
-            return v.value
-        raise ValueError(f"Invalid type {type(v)} for value {v}")
+    def get_valid_values(cls) -> set[str]:
+        return {
+            cls.NOT_SET,
+            cls.INVALID,
+            cls.IRRELEVANT,
+            cls.SATISFACTORY,
+            cls.CENTRAL_THEME,
+            cls.NOT_APPLICABLE,
+        }
 
     @classmethod
-    def _validate(cls, v: Any) -> "ExerciseRelevance":
-        """Validate and convert input values."""
-        if isinstance(v, cls):
-            return v
-        normalized = cls._normalize_value(v)
-        # Allow special values without numeric validation
-        if normalized in {cls.NOT_SET.value, cls.NOT_APPLICABLE.value}:
-            return cls(normalized)
-        # Must be an integer string within range
-        try:
-            num = int(normalized)
-            if num < int(cls.__min_numeric):
-                raise ValueError(f"Value '{v}' is below the minimum allowed {cls.__min_numeric}.")
-            if num > int(cls.__max_numeric):
-                raise ValueError(f"Value '{v}' is above the maximum allowed {cls.__max_numeric}.")
-            return cls(normalized)
-        except ValueError as e:
-            if str(e).startswith("Value"):
-                raise
-            raise ValueError(f"Value '{v}' is not a valid integer.")
-
-    @classmethod
-    def __get_pydantic_core_schema__(
-        cls, source_type: Any, handler: GetCoreSchemaHandler
-    ) -> core_schema.CoreSchema:
-        """Tell Pydantic to use our _validate function for conversion."""
-        return core_schema.no_info_plain_validator_function(cls._validate)
+    def get_mappings(cls) -> Dict[str, Dict[Any, str]]:
+        """Get mappings including core and relevance-specific ones."""
+        mappings = super().get_mappings()
+        mappings["str"].update(
+            {
+                # Level 0 - Irrelevant
+                "irrelevant": cls.IRRELEVANT,
+                "not relevant": cls.IRRELEVANT,
+                "not related": cls.IRRELEVANT,
+                "level 0": cls.IRRELEVANT,
+                "l0": cls.IRRELEVANT,
+                # Level 1 - Satisfactory
+                "satisfactory": cls.SATISFACTORY,
+                "relevant": cls.SATISFACTORY,
+                "related": cls.SATISFACTORY,
+                "level 1": cls.SATISFACTORY,
+                "l1": cls.SATISFACTORY,
+                # Level 2 - Central Theme
+                "central": cls.CENTRAL_THEME,
+                "central theme": cls.CENTRAL_THEME,
+                "highly relevant": cls.CENTRAL_THEME,
+                "very relevant": cls.CENTRAL_THEME,
+                "level 2": cls.CENTRAL_THEME,
+                "l2": cls.CENTRAL_THEME,
+            }
+        )
+        return mappings
 
 
 # Type alias for any valid metric value with serialization
-MetricValueType = Union[
-    Annotated[BloomLevel, EnumStr],
-    Annotated[DifficultyLevel, EnumStr],
-    Annotated[ExerciseRelevance, EnumStr],
-    bool,
-]
+MetricValueType = Union[BloomLevel, DifficultyLevel, ExerciseRelevance, bool]
 
 
 def calculate_gap(
@@ -232,19 +347,10 @@ def calculate_gap(
         value2: Second value (typically the expected value)
 
     Returns:
-        Integer gap if both values are numeric, 'nA' if either is not applicable or not set
+        Integer gap if both values are numeric, 'nA' otherwise.
     """
-    if value1 in [
-        BloomLevel.NOT_SET,
-        BloomLevel.NOT_APPLICABLE,
-        DifficultyLevel.NOT_SET,
-        DifficultyLevel.NOT_APPLICABLE,
-    ] or value2 in [
-        BloomLevel.NOT_SET,
-        BloomLevel.NOT_APPLICABLE,
-        DifficultyLevel.NOT_SET,
-        DifficultyLevel.NOT_APPLICABLE,
-    ]:
+    # Convert values to strings and check if they are composed of digits.
+    if not str(value1.value).isdigit() or not str(value2.value).isdigit():
         return "nA"
     return int(value1.value) - int(value2.value)
 
@@ -334,11 +440,8 @@ class MetricValue(BaseModel):
             except ValueError as e:
                 raise ValueError(f"Invalid boolean value: {v}. {str(e)}")
 
-        # Handle enum fields
-        if isinstance(field_type, type) and issubclass(field_type, Enum):
-            result = field_type(v)  # This will use the _missing_ method if needed
-            if result is None:
-                raise ValueError(f"Invalid value {v} for {field_type.__name__}")
-            return result
+        # Handle metric enum fields
+        if isinstance(field_type, type) and issubclass(field_type, MetricEnum):
+            return field_type(value=field_type._normalize_value(v))
 
         return v

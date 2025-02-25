@@ -13,9 +13,9 @@ from src.utils.annotation_aggregator import AnnotationAggregator
 from src.utils.evaluation import run_evaluation
 from src.utils.paths import get_output_dir
 
-EVAL_CONFIG_PATH = "data/eval_configs/eval_config_002.yaml"
-MAX_EXERCISES = 3
-ONLY_EVAL_METRICS = ["task-is-clear"]
+EVAL_CONFIG_PATH = "data/eval_configs/eval_config_test_all_types.yaml"
+MAX_EXERCISES = 1
+ONLY_EVAL_METRICS = []  # ["task-is-clear"]
 
 
 @pytest.fixture

@@ -43,11 +43,10 @@ async def test_evaluation_pipeline_integration(
 
     # Run the evaluation with real API calls
     result = await run_evaluation(
-        eval_config_path="data/eval_configs/eval_config_002.yaml",
+        eval_config_path="data/eval_configs/eval_config_test_all_types.yaml",
         max_exercises=2,
-        only_eval_metrics=["task-is-clear"],
-        max_concurrent_tasks=2,
-        batch_size=2,
+        only_eval_metrics=[],
+        max_concurrent_tasks=40,
         dataset=test_dataset,
     )
 

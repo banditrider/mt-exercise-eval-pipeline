@@ -1,0 +1,27 @@
+version: test_all_types
+diff_from_last_version: Added full set of metrics
+metrics_file_name: metrics_002  # no need for file extension, name only
+run_output_folder_path: output/eval_runs
+
+metric_methods:
+  llm-solution-is-correct:  # Just the metric slug, file name comes from metrics_file_name
+    eval_techniques:
+      - llm-as-a-judge/exercise_and_solution/v001_solution_eval/gpt-4o-mini
+      - llm-as-a-judge/exercise_and_solution/v001_solution_eval_reasoning/o3-mini/low
+  expected-bloom-level:
+    eval_techniques:
+      - llm-as-a-judge/conversation_history/v001/gpt-4o-mini
+      - llm-as-a-judge/conversation_history/v001_reasoning/o3-mini/low
+  expected-student-difficulty-level:
+    eval_techniques:
+      - llm-as-a-judge/conversation_history/v001/gpt-4o-mini
+      - llm-as-a-judge/conversation_history/v001_reasoning/o3-mini/low
+  exercise-is-relevant-to-user-request:
+    eval_techniques:
+      - llm-as-a-judge/exercise_and_history/v001/gpt-4o-mini
+      - llm-as-a-judge/exercise_and_history/v001_reasoning/o3-mini/low
+  task-is-clear:  # Just the metric slug, file name comes from metrics_file_name
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001_reasoning/o3-mini/low
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini
+  
