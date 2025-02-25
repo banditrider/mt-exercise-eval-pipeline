@@ -7,15 +7,7 @@ from typing import Any, Dict, List, Optional, Union
 from pydantic import BaseModel, Field
 
 from src.evaluation_methods import EvaluationError, MethodEvaluation, MetricResult
-
-
-class TaskStatus(str, Enum):
-    """Status of an evaluation task."""
-
-    PENDING = "pending"
-    RUNNING = "running"
-    COMPLETED = "completed"
-    FAILED = "failed"
+from src.schemas.task_status import TaskStatus
 
 
 class ExerciseEvaluation(BaseModel):

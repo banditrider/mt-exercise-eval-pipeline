@@ -1,5 +1,5 @@
 ---
-model: gpt-4o-mini
+model: 03-mini
 input_schema:
   pre_exercise_history_string: string
   metric_short_title: string
@@ -15,15 +15,14 @@ output_schema:
         type: string
         description: detailed reasoning
       rating:
-        type: integer
-        description: final rating value
+        type: string
+        description: final rating value, only as specified in the metric guidelines - only output the rating value (number or 'nA'), nothing else
       reason:
         type: string
         description: concise reason for the rating
     required: [reasoning, reason, rating]
 parameters:
   max_tokens: 4000
-  temperature: 0.2
 ---
 You are an expert evaluator of physics exercises. Your task is to evaluate the conversation history leading up to an exercise generation according to a specific metric.
 

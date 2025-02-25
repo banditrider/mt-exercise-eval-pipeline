@@ -191,7 +191,6 @@ class LLMAsJudgeMethod(EvaluationMethod):
         evaluation_details = {
             "prompt_id": prompt_id,
             "model": model,
-            "formatted_prompt": formatted_prompt,
             "start_time": start_time,
             "duration": duration,
             "raw_response": raw_response,
@@ -199,6 +198,7 @@ class LLMAsJudgeMethod(EvaluationMethod):
             "score": rating,
             "reasoning": reasoning,
             "reason": reason,
+            "formatted_prompt": formatted_prompt,
         }
 
         return evaluation_details

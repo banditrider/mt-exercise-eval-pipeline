@@ -26,6 +26,7 @@ seaborn = "^0.13.2"
 pandas = "^2.2.1"
 statsmodels = "^0.14.4"
 pandas-stubs = "^2.2.3.241126"
+rich = "^13.9.4"
 
 [tool.poetry.scripts]
 test-models = "tests.test_model_running:test_model_basic_chat"
@@ -36,6 +37,7 @@ aggregate = "src.scripts.aggregate_annotations:main"
 analyze = "src.scripts.analyze_annotations:main"
 generate-report = "src.scripts.generate_report:main"
 test-pipeline = "src.scripts.run_pipeline_test:main"
+analyze-scores = "src.scripts.analyze_scores:main"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.0.0"
