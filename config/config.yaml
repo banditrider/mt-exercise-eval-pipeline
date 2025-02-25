@@ -6,17 +6,18 @@ project:
 evaluation:
   run:
     dataset: dataset.json # NOT IMPLEMENTED!
-    max_exercises_to_evaluate: 1 # -1: evaluate all in dataset
-    only_eval_metrics: [task-is-clear] # [realistic-data-used, asks-for-exactly-one-solution, measurement-unit-is-clearly-stated, asks-for-numerical-answer-only] # [task-is-clear] if specified, only evaluate these metrics
-    max_simultaneous_evaluations: 30
-    eval_config_file: "eval_config_test_reasoning.yaml" #  "eval_config_003_only_exercise_used.yaml"  Default evaluation config file (relative to data directory)
+    max_exercises_to_evaluate: -1 # -1: evaluate all in dataset
+    only_eval_metrics: [] # [task-is-clear] # [realistic-data-used, asks-for-exactly-one-solution, measurement-unit-is-clearly-stated, asks-for-numerical-answer-only] # [task-is-clear] if specified, only evaluate these metrics
+    max_simultaneous_evaluations: 20
+    eval_config_file: "eval_config_004_NOT_only_exercise_used.yaml" #  "eval_config_003_only_exercise_used.yaml"  Default evaluation config file (relative to data directory)
   aggregation:
     run_folders:  # List of run folders to aggregate from output/results/
       - 2025-02-19_01-01-12 # clarity (gpt-4o-mini + gpt-4o)
       - 2025-02-19_23-58-54 # other exercise only metrics (gpt-4o)
       - 2025-02-20_15-47-32 # adds missing exercise only metrics (gpt-4o)
-      #- 2025-02-21_15-45-05 # adds gpt-4o-mini evals
-      - test_outputs # adds test evals - remove
+      - 2025-02-21_15-45-05 # adds gpt-4o-mini evals
+      - 2025-02-25_01-54-46 # Adds [llm-solution-is-correct, expected-bloom-level, expected-student-difficulty-level, exercise-is-relevant-to-user-request] with gpt-4o-mini, gpt-4o, o3-mini (low [all], medium [omly solution], high [only solution])
+      # - test_outputs # adds test evals - remove
     human_annotations_file: "human_annotation_final_sanity.json"  # Name of human annotations file in data/human/
     # only_eval_metrics: [task-is-clear, bias-free-language, bloom-level-of-exercise, contains-harmless-extra-info, contains-misleading-extra-info, contains-relatable-extra-info, distinct-misconceptions, grounded-in-textbook, includes-solution-strategy, non-partial-options, solution-not-in-problem, task-is-solvable, task-is-specific-and-complete, uniform-option-style, uses-standard-notation-concepts]  # List of metrics to include in aggregation. Set to [] to include all metrics. Accepts both dash and underscore format (e.g., "task-is-clear" or "task_is_clear").
     only_eval_metrics: []

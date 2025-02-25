@@ -6,6 +6,20 @@ from pydantic import BaseModel, Field, model_validator
 
 from src.schemas.base_schema import UUIDSerializerMixin
 
+
+class MissingAttributeError(ValueError):
+    """Error raised when a required dataset attribute is missing.
+
+    This error is used to indicate that a metric requires a dataset property
+    that is either None or not present in the dataset entry.
+    """
+
+    def __init__(self, property_name: str, message: Optional[str] = None):
+        self.property_name = property_name
+        self.message = message or f"Required dataset property '{property_name}' is missing or None"
+        super().__init__(self.message)
+
+
 # --- History Models ---
 
 
@@ -48,6 +62,74 @@ class HistoryEntry(UUIDSerializerMixin):
 
     class Config:
         extra = "allow"  # Allow additional fields we haven't explicitly defined
+
+    def to_string(self) -> str:
+        """Convert the history entry to a string representation.
+
+        Returns:
+            A formatted string representation of the history entry
+        """
+        # Get the content as string
+        if isinstance(self.content, str):
+            content_str = self.content
+        elif isinstance(self.content, (dict, list)):
+            # For structured content, try to get the text/content field if it exists
+            if isinstance(self.content, dict) and "text" in self.content:
+                content_str = self.content["text"]
+            else:
+                content_str = str(self.content)
+        else:
+            content_str = str(self.content)
+
+        # Format based on direction
+        speaker = "Student" if self.direction == "incoming" else "Assistant"
+        return f"[{speaker} Message]:\n{content_str}"
+
+
+class ChatHistory(UUIDSerializerMixin):
+    """
+    Represents a sequence of chat history entries with methods for string conversion.
+    """
+
+    entries: List[HistoryEntry] = Field(
+        default_factory=list, description="List of chat history entries in chronological order."
+    )
+
+    def to_string(self) -> str:
+        """Convert the chat history to a string representation.
+
+        Returns:
+            A formatted string containing all history entries in chronological order
+        """
+        if not self.entries:
+            return ""
+
+        # Convert each entry to string and join with newlines
+        return "\n\n".join(entry.to_string() for entry in self.entries)
+
+    @classmethod
+    def from_list(cls, entries: List[HistoryEntry]) -> "ChatHistory":
+        """Create a ChatHistory instance from a list of HistoryEntry objects.
+
+        Args:
+            entries: List of HistoryEntry objects
+
+        Returns:
+            New ChatHistory instance containing the entries
+        """
+        return cls(entries=entries)
+
+    def __len__(self) -> int:
+        """Get the number of entries in the history."""
+        return len(self.entries)
+
+    def __iter__(self):
+        """Iterate over history entries."""
+        return iter(self.entries)
+
+    def __getitem__(self, idx: int) -> HistoryEntry:
+        """Get an entry by index."""
+        return self.entries[idx]
 
 
 # --- Exercise Models ---
@@ -134,7 +216,7 @@ class RadiobuttonExercise(ExerciseBase):
         """
         formatted_options = []
         for i, option in enumerate(self.options, 1):
-            formatted_options.append(f"## Option {i}\n{option.text}")
+            formatted_options.append(f"[Option {i}]\n{option.text}")
 
         return f"{self.problem}\n\n" + "\n\n".join(formatted_options)
 
@@ -164,6 +246,15 @@ class NumericalSolution(SolutionBase):
         None, description="Optional explanation or reasoning behind the solution."
     )
 
+    def to_string(self) -> str:
+        """Convert the numerical solution to a string representation.
+
+        Returns:
+            Formatted string representation of the solution
+        """
+        unit_str = f" {self.unit}" if self.unit else "(no unit provided)"
+        return f"Final solution: {self.value}{unit_str} (permitted tolerance: {self.tolerance})"
+
 
 class RadiobuttonSolution(SolutionBase):
     """
@@ -178,6 +269,14 @@ class RadiobuttonSolution(SolutionBase):
     exercise_reasoning: Optional[str] = Field(
         None, description="Optional additional reasoning for the overall exercise."
     )
+
+    def to_string(self) -> str:
+        """Convert the radio button solution to a string representation.
+
+        Returns:
+            The selected option text or empty string if none selected
+        """
+        return self.selected_option if self.selected_option else "(no solution provided)"
 
 
 # --- Dataset Models ---
@@ -290,18 +389,43 @@ class DatasetEntry(UUIDSerializerMixin):
         description="The solution provided, conforming to the exercise type.",
         discriminator="type",
     )
-    pre_exercise_history: List[HistoryEntry] = Field(
-        default_factory=list,
-        description="List of conversation history events before the exercise was presented.",
+    pre_exercise_history: ChatHistory = Field(
+        default_factory=ChatHistory,
+        description="Chat history before the exercise was presented.",
     )
-    post_exercise_history: List[HistoryEntry] = Field(
-        default_factory=list,
-        description="List of conversation history events after the exercise was completed.",
+    post_exercise_history: ChatHistory = Field(
+        default_factory=ChatHistory,
+        description="Chat history after the exercise was completed.",
     )
 
     class Config:
         extra = "allow"
         populate_by_name = True  # Allow both alias and model field names to be used
+
+    @model_validator(mode="before")
+    def convert_history_lists(cls, values: Dict[str, Any]) -> Dict[str, Any]:
+        """Convert history lists to ChatHistory objects during validation."""
+        # Convert pre_exercise_history if it's a list
+        pre_history = values.get("pre_exercise_history", [])
+        if isinstance(pre_history, list):
+            values["pre_exercise_history"] = ChatHistory.from_list(
+                [
+                    HistoryEntry(**entry) if not isinstance(entry, HistoryEntry) else entry
+                    for entry in pre_history
+                ]
+            )
+
+        # Convert post_exercise_history if it's a list
+        post_history = values.get("post_exercise_history", [])
+        if isinstance(post_history, list):
+            values["post_exercise_history"] = ChatHistory.from_list(
+                [
+                    HistoryEntry(**entry) if not isinstance(entry, HistoryEntry) else entry
+                    for entry in post_history
+                ]
+            )
+
+        return values
 
     @model_validator(mode="after")
     def validate_solution_type(self) -> "DatasetEntry":

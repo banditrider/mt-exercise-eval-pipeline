@@ -2,7 +2,7 @@
 model: gpt-4o-mini
 input_schema:
   exercise: string
-  solution: string
+  solution_string: string
 output_schema:
   format: text
 parameters:
@@ -12,6 +12,6 @@ parameters:
 You are an expert evaluator of programming exercises. Please evaluate the following submission:
 
 Exercise: {{exercise}}
-Solution: {{solution}}
+Solution: {{solution_string}}
 
 Provide a concise evaluation of the solution. 

@@ -12,12 +12,14 @@ from typing import Any, Dict, List, Optional, Set
 from pydantic import ValidationError  # type: ignore
 
 from src.config import config
+from src.schemas.dataset_schema import MissingAttributeError
 from src.schemas.evaluation_schema import (
     FailedTaskEntry,
     MethodError,
     MethodEvaluation,
     MethodMetadata,
     MetricResult,
+    SkippedTaskEntry,
     SuccessfulTaskEntry,
     TaskError,
     TaskResult,
@@ -164,6 +166,31 @@ class TaskManager:
                         timestamp=datetime.now(),
                         method_metadata=task.technique_meta,
                         duration_seconds=task.duration_seconds,
+                    )
+                )
+
+        except MissingAttributeError as e:
+            # Handle missing attribute by marking task as skipped
+            logger.debug(f"Task {task.task_id} skipped: {str(e)}")
+
+            task.result = TaskResult(
+                task_id=task.task_id,
+                technique_meta=task.technique_meta,
+                evaluations=[],
+                status=TaskStatus.SKIPPED,
+            )
+            task.status = TaskStatus.SKIPPED
+            task.completed_at = datetime.now()
+            task.duration_seconds = (task.completed_at - task.started_at).total_seconds()
+
+            # Track skipped task if output writer is configured
+            if self.output_writer:
+                await self.output_writer.append_skipped_task(
+                    SkippedTaskEntry(
+                        task_id=task.task_id,
+                        timestamp=datetime.now(),
+                        method_metadata=task.technique_meta,
+                        message=str(e),
                     )
                 )
 

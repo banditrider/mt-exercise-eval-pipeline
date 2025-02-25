@@ -55,29 +55,21 @@ class EvaluationMethod(ABC):
         Raises:
             ValueError: If the exercise is not found or the dataset file is invalid.
         """
-        try:
-            # Validate exercise_id is a valid UUID
-            exercise_uuid = UUID(exercise_id)
+        # Load dataset and find matching exercise
+        dataset = Dataset.load()
+        entry = dataset.get_exercise_by_id(exercise_id)
 
-            # Load dataset and find matching exercise
-            dataset = Dataset.load()
-            entry = dataset.get_exercise_by_id(exercise_uuid)
+        if entry is None:
+            raise ValueError(f"Exercise {exercise_id} not found in dataset")
 
-            if entry is None:
-                raise ValueError(f"Exercise {exercise_id} not found in dataset")
-
-            # Return combined exercise and solution data
-            return {
-                "exercise": entry.exercise,
-                "solution": entry.solution.dict() if entry.solution else None,
-                "pre_exercise_history": [h.dict() for h in entry.pre_exercise_history],
-                "post_exercise_history": [h.dict() for h in entry.post_exercise_history],
-            }
-
-        except ValueError as e:
-            if "invalid UUID" in str(e):
-                raise ValueError(f"Invalid exercise_id format. Expected UUID, got: {exercise_id}")
-            raise
+        # Return combined exercise and solution data
+        return {
+            "exercise_id": exercise_id,
+            "exercise": getattr(entry, "exercise", None),
+            "solution": getattr(entry, "solution", None),
+            "pre_exercise_history": getattr(entry, "pre_exercise_history", None),
+            "post_exercise_history": getattr(entry, "post_exercise_history", None),
+        }
 
     def load_metric_config(self, metric_id: str, metrics_file_name: str) -> Dict[str, Any]:
         """Load metric configuration from the metric versions.

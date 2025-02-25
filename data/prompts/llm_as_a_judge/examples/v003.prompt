@@ -2,7 +2,7 @@
 model: gpt-4o-mini
 input_schema:
   exercise: string, the exercise description
-  solution: string, the submitted solution code
+  solution_string: string, the submitted solution code
   test_cases?: string[], optional list of test cases to run
   time_limit?: number, optional time limit in seconds
   memory_limit?: number, optional memory limit in MB
@@ -22,7 +22,7 @@ You are an expert evaluator of programming exercises. Please evaluate the follow
 Exercise: {{exercise}}
 Language: {{language}}
 Difficulty: {{difficulty}}
-Solution: {{solution}}
+Solution: {{solution_string}}
 
 {% if test_cases %}
 Test Cases:

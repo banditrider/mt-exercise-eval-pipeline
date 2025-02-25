@@ -412,20 +412,23 @@ async def run_evaluation(
                     # Count current status
                     completed = 0
                     failed = 0
+                    skipped = 0
                     for task in task_manager.tasks.values():
                         if task.status == TaskStatus.COMPLETED:
                             completed += 1
                         elif task.status == TaskStatus.FAILED:
                             failed += 1
+                        elif task.status == TaskStatus.SKIPPED:
+                            skipped += 1
 
-                    total_done = completed + failed
+                    total_done = completed + failed + skipped
 
                     # Update progress bar
                     if total_done > 0:  # Only update if we have progress
                         success_rate = (completed / total_done) * 100
-                        desc = f"Progress: {completed}/{total_tasks} done"
-                        if failed > 0:
-                            desc += f" ({failed} failed, {success_rate:.0f}% success)"
+                        desc = f"Progress: {total_done}/{total_tasks} done"
+                        if failed > 0 or skipped > 0:
+                            desc += f" ({completed} completed, {failed} failed, {skipped} skipped, {success_rate:.0f}% success)"
                     else:
                         desc = "Starting evaluation"
 
@@ -438,9 +441,9 @@ async def run_evaluation(
                     if total_done >= total_tasks:
                         break
 
-                    await asyncio.sleep(1)  # Update every 100ms
-            except Exception as exc:  # Changed from 'e' to 'exc' and using it
-                logger.error(f"Error in progress updater: {exc}")  # Using the exception
+                    await asyncio.sleep(1)  # Update every second
+            except Exception as exc:
+                logger.error(f"Error in progress updater: {exc}")
                 raise
 
         # Start progress updater

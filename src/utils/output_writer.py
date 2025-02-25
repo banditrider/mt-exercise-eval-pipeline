@@ -16,6 +16,7 @@ from src.schemas.evaluation_schema import (
     FailedTaskEntry,
     MethodEvaluation,
     MethodMetadata,
+    SkippedTaskEntry,
     SuccessfulTaskEntry,
     TaskError,
     TaskResult,
@@ -226,6 +227,18 @@ class OutputWriter:
             raise RuntimeError("Output writer not initialized")
 
         filepath = self.run_dir / "successful_tasks.jsonl"
+        await self.append_jsonl(filepath, entry.model_dump())
+
+    async def append_skipped_task(self, entry: SkippedTaskEntry) -> None:
+        """Append a skipped task entry to skipped_tasks.jsonl.
+
+        Args:
+            entry: The skipped task entry to append
+        """
+        if not self.run_dir:
+            raise RuntimeError("Output writer not initialized")
+
+        filepath = self.run_dir / "skipped_tasks.jsonl"
         await self.append_jsonl(filepath, entry.model_dump())
 
     async def write_run_config(self, config_dict: Dict[str, Any]) -> None:

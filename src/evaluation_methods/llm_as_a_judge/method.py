@@ -6,7 +6,11 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 from pydantic import BaseModel  # type: ignore
 
 from src.evaluation_methods import EvaluationMethod
-from src.schemas.dataset_schema import NumericalExercise, RadiobuttonExercise
+from src.schemas.dataset_schema import (
+    MissingAttributeError,
+    NumericalExercise,
+    RadiobuttonExercise,
+)
 from src.schemas.evaluation_schema import MethodMetadata
 from src.utils.logger import get_logger
 from src.utils.run_prompts import run_prompt
@@ -92,20 +96,12 @@ class LLMAsJudgeMethod(EvaluationMethod):
 
         Returns:
             A dictionary containing the technique data needed for evaluation.
+
+        Raises:
+            MissingAttributeError: If a required dataset property is missing or None
         """
-        # Extract exercise content
-        exercise = exercise_data.get("exercise", None)
-        if exercise is None:
-            logger.error("Exercise content not found in exercise data")
-            raise ValueError("Exercise content not found in exercise data")
-
-        if not isinstance(exercise, (NumericalExercise, RadiobuttonExercise)):
-            logger.error(f"Invalid exercise type: {type(exercise)}")
-            raise ValueError("Exercise must be a NumericalExercise or RadiobuttonExercise")
-
-        # Extract metric fields
-        return {
-            "exercise_string": exercise.to_string(),
+        # Initialize technique data with metric fields
+        technique_data = {
             "metric_short_title": metric_config.get("short_title", ""),
             "metric_rating_guidelines": metric_config.get("rating", ""),
             "metric_examples": metric_config.get("examples", ""),
@@ -113,6 +109,28 @@ class LLMAsJudgeMethod(EvaluationMethod):
                 "rating_clarifications_and_guidelines", ""
             ),
         }
+
+        # Get list of dataset properties needed by this metric
+        dataset_properties_used = metric_config.get("dataset_properties_used", [])
+
+        # Add required dataset properties to technique data
+        for property_name in dataset_properties_used:
+            value = exercise_data.get(property_name)
+
+            if value is None:
+                logger.debug(
+                    f"Dataset property {property_name} not found in exercise data"
+                )  # this is caught by the task_manager toset the respective task to SKIPPED
+                raise MissingAttributeError(property_name)
+
+            # Convert history to string representation
+            if hasattr(value, "to_string"):
+                technique_data[f"{property_name}_string"] = value.to_string()
+            else:
+                logger.warning(f"{property_name} does not have to_string method, using str()")
+                technique_data[f"{property_name}_string"] = str(value)
+
+        return technique_data
 
     async def _run_evaluation(
         self,
@@ -151,13 +169,19 @@ class LLMAsJudgeMethod(EvaluationMethod):
         if isinstance(result, BaseModel):
             logger.debug(f"Raw model response (BaseModel):\n{result.model_dump_json(indent=2)}")
             reasoning = getattr(result, "reasoning", "")
-            rating = getattr(result, "rating", None) or getattr(result, "score", None)
+            # Handle rating/score more carefully to preserve False values
+            rating = getattr(result, "rating", None)
+            if rating is None:
+                rating = getattr(result, "score", None)
             reason = getattr(result, "reason", "")
         else:
             logger.debug(f"Raw model response:\n{result}")
             if isinstance(result, dict):
                 reasoning = result.get("reasoning", "")
-                rating = result.get("rating", None) or result.get("score", None)
+                # Handle rating/score more carefully to preserve False values
+                rating = result.get("rating")
+                if rating is None:
+                    rating = result.get("score")
                 reason = result.get("reason", "")
             else:
                 reasoning = str(result)

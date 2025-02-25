@@ -946,45 +946,54 @@ output_schema:
 
 ### Best Practices
 
-1. **Version Your Prompts**:
-   ```python
-   # Explicit version
-   prompt = load_prompt("llm_as_a_judge/examples", version=2)
+1. **Use run_prompt**:
+   - Handles both structured and unstructured output
+   - Manages model configuration automatically
+   - Returns both parsed result and raw response
 
-   # Latest version
-   prompt = load_prompt("llm_as_a_judge/examples")
-   ```
+2. **Define Clear Schemas**:
+   - Use Pydantic models for validation
+   - Include field descriptions
+   - Keep output schema field descriptions very short to avoid prompt flagging
+   - Mark optional fields with `?`
+   - Set appropriate defaults
 
-2. **Use Schema Validation**:
-   ```python
-   # Input validation
-   input_model = prompt.create_input_model()
-   validated_input = input_model(exercise="...", solution="...")
+3. **Version Prompts**:
+   - Keep prompt versions in separate files
+   - Document changes between versions
+   - Use version control for prompts
 
-   # Output validation (for JSON format)
-   output_model = prompt.create_output_model()
-   validated_output = output_model(**response_json)
-   ```
+4. **Error Handling**:
+```python
+try:
+    result, raw_response, formatted_prompt = await run_prompt(...)
+    if isinstance(result, BaseModel):
+        # Handle structured output
+        score = result.score
+    else:
+        # Handle parsed JSON
+        score = result.get("score", 0)
+except Exception as e:
+    logger.error(f"Prompt execution failed: {e}")
+```
 
-3. **Handle Optional Fields**:
-   ```python
-   # In schema
-   input_schema:
-     required_field: string
-     optional_field?: string
+5. **Output Schema Best Practices**:
+   ```yaml
+   # Good - Short field descriptions
+   output_schema:
+     format: json
+     field_definitions:
+       score: number, 0-10 score
+       feedback: string, brief feedback
+       errors: string[], error list
 
-   # In code
-   if hasattr(response, "optional_field"):
-       print(response.optional_field)
-   ```
-
-4. **Use Type Hints**:
-   ```python
-   from src.utils.prompts import Prompt, PromptConfig
-
-   def process_prompt(prompt: Prompt) -> None:
-       config: PromptConfig = prompt.config
-       # ...
+   # Bad - Too verbose descriptions that might trigger flagging
+   output_schema:
+     format: json
+     field_definitions:
+       score: number, a comprehensive evaluation score ranging from 0 to 10 based on multiple criteria
+       feedback: string, detailed explanatory feedback about the submission's strengths and weaknesses
+       errors: string[], extensive list of all identified errors with detailed explanations
    ```
 
 ## Structured Output with LLMs
@@ -1117,6 +1126,7 @@ output_schema = prompt.get_output_schema()
 2. **Define Clear Schemas**:
    - Use Pydantic models for validation
    - Include field descriptions
+   - Keep output schema field descriptions very short to avoid prompt flagging
    - Mark optional fields with `?`
    - Set appropriate defaults
 
@@ -1138,6 +1148,25 @@ try:
 except Exception as e:
     logger.error(f"Prompt execution failed: {e}")
 ```
+
+5. **Output Schema Best Practices**:
+   ```yaml
+   # Good - Short field descriptions
+   output_schema:
+     format: json
+     field_definitions:
+       score: number, 0-10 score
+       feedback: string, brief feedback
+       errors: string[], error list
+
+   # Bad - Too verbose descriptions that might trigger flagging
+   output_schema:
+     format: json
+     field_definitions:
+       score: number, a comprehensive evaluation score ranging from 0 to 10 based on multiple criteria
+       feedback: string, detailed explanatory feedback about the submission's strengths and weaknesses
+       errors: string[], extensive list of all identified errors with detailed explanations
+   ```
 
 ## Extending the Code
 

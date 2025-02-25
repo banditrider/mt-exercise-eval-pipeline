@@ -1,0 +1,21 @@
+version: test_reasoning
+diff_from_last_version: Added full set of metrics
+metrics_file_name: metrics_002  # no need for file extension, name only
+run_output_folder_path: output/eval_runs
+
+metric_methods:
+  task-is-clear:  # Just the metric slug, file name comes from metrics_file_name
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini
+  expected-bloom-level:  # Just the metric slug, file name comes from metrics_file_name
+    eval_techniques:
+      - llm-as-a-judge/conversation_history/v001/gpt-4o-mini
+  expected-student-difficulty-level:
+    eval_techniques:
+      - llm-as-a-judge/conversation_history/v001/gpt-4o-mini
+  exercise-is-relevant-to-user-request:
+    eval_techniques:
+      - llm-as-a-judge/exercise_and_history/v001/gpt-4o-mini
+  test_missing_dataset_property:
+    eval_techniques:
+      - llm-as-a-judge/exercise_and_history/v001/gpt-4o-mini

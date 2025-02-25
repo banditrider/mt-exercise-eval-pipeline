@@ -40,10 +40,10 @@ class MetricDefinition(BaseModel):
     rating_mapping: Optional[Dict[str, str]] = Field(
         None, description="Optional mapping of rating values to descriptions"
     )
-    rating_clarifications_and_guidelines: str = Field(
-        ..., description="Additional guidelines for rating"
+    rating_clarifications_and_guidelines: Optional[str] = Field(
+        None, description="Additional guidelines for rating"
     )
-    examples: str = Field(..., description="Example cases with expected ratings")
+    examples: Optional[str] = Field(None, description="Example cases with expected ratings")
     dataset_properties_used: List[str] = Field(
         ..., description="Dataset properties used by this metric"
     )

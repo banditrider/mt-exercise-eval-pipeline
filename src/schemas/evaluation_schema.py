@@ -89,7 +89,7 @@ class MethodEvaluation(UUIDSerializerMixin):
     technique_id: str
     metrics_file_name: str
     method: str
-    score: Union[float, bool, int]
+    score: Union[float, bool, int, str]
     evaluation_details: Dict[str, Any]
 
 
@@ -179,3 +179,15 @@ class TaskResult(UUIDSerializerMixin):
     evaluations: List[MethodEvaluation]
     error: Optional[MethodError] = None
     status: TaskStatus = TaskStatus.PENDING
+
+
+class SkippedTaskEntry(BaseModel):
+    """Entry for a skipped task in the evaluation pipeline.
+
+    This represents a task that was skipped due to missing required data.
+    """
+
+    task_id: str = Field(..., description="Unique identifier for the task")
+    timestamp: datetime = Field(..., description="When the task was skipped")
+    method_metadata: MethodMetadata = Field(..., description="Metadata about the method being used")
+    message: str = Field(..., description="Detailed message about why the task was skipped")

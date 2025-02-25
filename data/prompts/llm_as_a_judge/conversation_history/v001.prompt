@@ -1,7 +1,7 @@
 ---
 model: gpt-4o-mini
 input_schema:
-  pre_exercise_history: string
+  pre_exercise_history_string: string
   metric_short_title: string
   metric_rating_guidelines: string
   metric_examples: string
@@ -15,8 +15,8 @@ output_schema:
         type: string
         description: Detailed reasoning of how to arrive at the final appropriate rating value, referencing specific aspects of the conversation history and how they relate to the metric guidelines.
       rating:
-        type: integer
-        description: The final rating value as specified in the metric guidelines
+        type: string
+        description: The final rating value as specified in the metric guidelines. Only output the rating value (number or 'nA'), no other text.
       reason:
         type: string
         description: Concise summary of the reason why you chose this rating value.
@@ -29,7 +29,7 @@ You are an expert evaluator of physics exercises. Your task is to evaluate the c
 
 Conversation history to evaluate:
 ---
-{{pre_exercise_history}}
+{{pre_exercise_history_string}}
 ---
 
 Metric to evaluate: {{metric_short_title}}
@@ -42,12 +42,6 @@ Additional Rating Clarifications:
 
 Examples:
 {{metric_examples}}
-
-Evaluate the conversation history according to this metric. Provide detailed reasoning for your evaluation, and then give your final rating.
-Your response must be valid JSON with three fields:
-1. "reasoning": Detailed reasoning of how to arrive at the final appropriate rating value, referencing specific aspects of the conversation history and how they relate to the metric guidelines.
-2. "rating": The final rating value as an integer
-3. "reason": Concise summary of the reason why you chose this rating value.
 
 Think step by step:
 1. Carefully read and understand the conversation history

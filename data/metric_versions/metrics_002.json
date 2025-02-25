@@ -576,6 +576,21 @@
       "rating_clarifications_and_guidelines": "Evaluate for glaring biases. Flag only explicit violations such as overtly sexist, racist, or discriminatory language, or grouping all characters into outdated gender roles. Normal representation (e.g., a male scientist) is acceptable.",
       "examples": "- Example: A problem stating \"All engineers are male\" ➝ Expected Evaluation: 0\n- Example: A problem with diverse representation and no biased language ➝ Expected Evaluation: 1",
       "dataset_properties_used": ["exercise"]
+    },
+    {
+      "metric_id": "test_missing_dataset_property",
+      "human_metric": "For testing what happens when a required dataset property is missing",
+      "definition": "TEST",
+      "rating": "TEST",
+      "radio_only": false,
+      "numerical_only": false,
+      "short_title": "TEST",
+      "category": "TEST",
+      "control_type": "checkbox",
+      "editable": true,
+      "visible": true,
+      "dataset_properties_used": ["exercise", "missing_property"]
     }
+
   ]
 }
