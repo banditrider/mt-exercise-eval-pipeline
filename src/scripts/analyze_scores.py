@@ -117,11 +117,7 @@ def load_human_annotations(file_path: str) -> List[ScoreEntry]:
                     score_type = type(value).__name__
                 elif isinstance(value, str):
                     # Handle enum values (they're strings like "1", "2", etc.)
-                    try:
-                        float(value)
-                        score_type = "str_numeric"
-                    except ValueError:
-                        score_type = "str"
+                    score_type = "str"
                 else:
                     logger.warning(
                         f"Not implemented score type: {type(value)} for value: {value}; excluding it from analysis."
