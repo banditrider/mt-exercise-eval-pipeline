@@ -1,5 +1,5 @@
 ---
-model: gpt-4o-mini
+model: o3-mini
 input_schema:
   exercise_string: string
   pre_exercise_history_string: string

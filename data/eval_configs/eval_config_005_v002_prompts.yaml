@@ -1,0 +1,134 @@
+version: 005_v002_prompts
+diff_from_last_version: Uses reworked v002 prompts
+metrics_file_name: metrics_002  # no need for file extension, name only
+run_output_folder_path: output/eval_runs
+
+metric_methods:
+  task-is-clear:  # Just the metric slug, file name comes from metrics_file_name
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o-mini
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def_reasoning/o3-mini/low
+  task-is-solvable:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o-mini
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def_reasoning/o3-mini/low
+  bloom-level-of-exercise:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o-mini
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def_reasoning/o3-mini/low
+  contains-misleading-extra-info:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o-mini
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def_reasoning/o3-mini/low
+  contains-harmless-extra-info:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o-mini
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def_reasoning/o3-mini/low
+  contains-relatable-extra-info:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o-mini
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def_reasoning/o3-mini/low
+  uses-standard-notation-concepts:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o-mini
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def_reasoning/o3-mini/low
+  task-is-specific-and-complete:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o-mini
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def_reasoning/o3-mini/low
+  solution-not-in-problem:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o-mini
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def_reasoning/o3-mini/low
+  includes-solution-strategy:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o-mini
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def_reasoning/o3-mini/low
+  # grounded-in-textbook:
+    # eval_techniques:
+      # - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o-mini
+      # - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o
+      # - llm-as-a-judge/exercise-only-categorical/v002_with_def_reasoning/o3-mini/low
+  uniform-option-style:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o-mini
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def_reasoning/o3-mini/low
+  non-partial-options:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o-mini
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def_reasoning/o3-mini/low
+  distinct-misconceptions:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o-mini
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def_reasoning/o3-mini/low
+  # bias-free-language:
+    # eval_techniques:
+      # - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o-mini
+      # - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o
+      # - llm-as-a-judge/exercise-only-categorical/v002_with_def_reasoning/o3-mini/low
+  single-correct-option:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o-mini
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def_reasoning/o3-mini/low
+  exercise-difficulty-level:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o-mini
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def_reasoning/o3-mini/low
+  realistic-data-used:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o-mini
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def_reasoning/o3-mini/low
+  asks-for-exactly-one-solution:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o-mini
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def_reasoning/o3-mini/low
+  measurement-unit-is-clearly-stated:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o-mini
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def_reasoning/o3-mini/low
+  asks-for-numerical-answer-only:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o-mini
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def/gpt-4o
+      - llm-as-a-judge/exercise-only-categorical/v002_with_def_reasoning/o3-mini/low
+  # llm-solution-is-correct:  # Just the metric slug, file name comes from metrics_file_name
+  #   eval_techniques:
+      # - llm-as-a-judge/exercise_and_solution/v001_solution_eval/gpt-4o-mini
+      # - llm-as-a-judge/exercise_and_solution/v001_solution_eval/gpt-4o
+      # - llm-as-a-judge/exercise_and_solution/v001_solution_eval_reasoning/o3-mini/low
+      # - llm-as-a-judge/exercise_and_solution/v001_solution_eval_reasoning/o3-mini/medium
+      # - llm-as-a-judge/exercise_and_solution/v001_solution_eval_reasoning/o3-mini/high
+  expected-bloom-level:
+    eval_techniques:
+      - llm-as-a-judge/conversation_history/v002_with_def/gpt-4o-mini
+      - llm-as-a-judge/conversation_history/v002_with_def/gpt-4o
+      - llm-as-a-judge/conversation_history/v002_with_def_reasoning/o3-mini/low
+  expected-student-difficulty-level:
+    eval_techniques:
+      - llm-as-a-judge/conversation_history/v002_with_def/gpt-4o-mini
+      - llm-as-a-judge/conversation_history/v002_with_def/gpt-4o
+      - llm-as-a-judge/conversation_history/v002_with_def_reasoning/o3-mini/low
+  exercise-is-relevant-to-user-request:
+    eval_techniques:
+      - llm-as-a-judge/exercise_and_history/v002_with_def/gpt-4o-mini
+      - llm-as-a-judge/exercise_and_history/v002_with_def/gpt-4o
+      - llm-as-a-judge/exercise_and_history/v002_with_def_reasoning/o3-mini/low
+  

@@ -1,0 +1,31 @@
+---
+model: gpt-4o-mini
+input_schema:
+  exercise: string
+  solution_string: string
+output_schema:
+  format: json
+  field_definitions:
+    score: number, overall score out of 10
+    feedback: string, brief constructive feedback explaining the score
+    errors?: string[], list of specific errors found in the solution
+    suggestions?: string[], list of improvement suggestions
+parameters:
+  max_tokens: 2000
+  temperature: 0.7
+---
+
+You are an expert evaluator of student exercises. Please evaluate the following exercise solution and provide structured feedback:
+
+Exercise: {{exercise}}
+Student Solution: {{solution_string}}
+
+Evaluate the solution and provide your assessment in a JSON object with these required fields:
+- score (number): A score out of 10 points
+- feedback (string): Brief constructive feedback explaining the score
+
+And these optional fields:
+- errors (array of strings): List of specific errors found in the solution
+- suggestions (array of strings): List of improvement suggestions
+
+Do not include any explanatory text before or after the JSON. The response should be a single JSON object. 

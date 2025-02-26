@@ -103,6 +103,7 @@ class LLMAsJudgeMethod(EvaluationMethod):
         # Initialize technique data with metric fields
         technique_data = {
             "metric_short_title": metric_config.get("short_title", ""),
+            "metric_definition": metric_config.get("definition", ""),
             "metric_rating_guidelines": metric_config.get("rating", ""),
             "metric_examples": metric_config.get("examples", ""),
             "metric_rating_clarifications": metric_config.get(

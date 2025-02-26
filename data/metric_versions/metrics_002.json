@@ -1,5 +1,5 @@
 {
-  "version": "002",
+  "version": "002-reworked-metrics",
   "metrics": [
     {
       "metric_id": "task-is-clear",
@@ -79,15 +79,15 @@
         "true": "this is the case",
         "false": "not the case"
       },
-      "rating_clarifications_and_guidelines": "A solvable problem must allow for a unique answer, even if multiple approaches exist. Extra information that is not pedagogically valuable should not render a problem unsolvable unless it introduces contradictions.",
+      "rating_clarifications_and_guidelines": "A solvable problem must allow for a unique answer, even if multiple approaches exist. Try to solve the task on your own; if you see that you are missing information, to solve the task, or you run into ambiguities or contradictions caused by the exercise description, then it is not solvable.",
       "examples": "- Example: A problem with all necessary values provided and consistent ➝ Expected Evaluation: 1\n- Example: A problem with contradictory values leading to two different answers ➝ Expected Evaluation: 0",
       "dataset_properties_used": ["exercise"]
     },
     {
       "metric_id": "bloom-level-of-exercise",
       "human_metric": "Exercise's Revised Bloom's Taxonomy Level",
-      "definition": "Levels based on cognitive demand:\n\n1: Remember – requires recalling facts (verbs: list, recall, identify, define).\n2: Understand – requires comprehension (verbs: explain, summarize, classify, interpret).\n3: Apply – requires using knowledge in new situations (verbs: apply, compute, execute, use).\n4: Analyze – requires breaking down information (verbs: analyze, compare, differentiate, organize).",
-      "rating": "Bloom Taxonomy Levels 1 to 4\n\n1: Remember\n2: Understand\n3: Apply\n4: Analyze",
+      "definition": "You are to classify the cognitive demand level according to Bloom's Revised Taxonomy of the exercise. Levels based on cognitive demand:\n\n1: Remember – requires recalling facts (verbs include: list, recall, identify, define).\n2: Understand – requires comprehension (verbs include: explain, summarize, classify, interpret).\n3: Apply – requires using knowledge in new situations (verbs: apply, compute, execute, use).\n4: Analyze – requires breaking down information (verbs include: analyze, compare, differentiate, organize).",
+      "rating": "Revised Bloom's Taxonomy Levels 1 to 4 (5+ are not allowed)\n\n1: Remember\n2: Understand\n3: Apply\n4: Analyze",
       "radio_only": false,
       "numerical_only": false,
       "short_title": "Bloom Level Of Exercise",
@@ -101,15 +101,15 @@
         { "id": "3", "label": "Apply" },
         { "id": "4", "label": "Analyze" }
       ],
-      "rating_clarifications_and_guidelines": "Use the provided example verbs as a guide. In borderline cases, consider the complexity of reasoning required. Supplementary narrative examples may assist in determining the appropriate level.",
+      "rating_clarifications_and_guidelines": "Use the provided example verbs as a rough guide. In borderline cases, consider the complexity of reasoning required to solve the exercise and match this with the Bloom's level.",
       "examples": "- Example: \"List the components of force\" ➝ Expected Evaluation: 1\n- Example: \"Explain the principle of conservation of energy\" ➝ Expected Evaluation: 2\n- Example: \"Calculate the acceleration given force and mass\" ➝ Expected Evaluation: 3\n- Example: \"Analyze the forces acting on a free-body diagram\" ➝ Expected Evaluation: 4",
       "dataset_properties_used": ["exercise"]
     },
     {
       "metric_id": "expected-bloom-level",
       "human_metric": "Expected Revised Bloom's Taxonomy Level",
-      "definition": "Based on the full conversation context and the user's prompt, determine the Bloom level that best matches the desired cognitive demand. If explicit cues such as 'explain' or 'calculate' are present, use them; if not, default to 'nA'.",
-      "rating": "Same as exercise Bloom's Taxonomy level, plus nA.",
+      "definition": "Based on the full conversation context and the user's prompt, determine the cognitive demand level according to Bloom's Revised Taxonomy that best matches the desired cognitive demand for solving the exercise which the student is asking for in their last prompt. If the conversation history does not allow for a clear determination of the desired cognitive demand level of the exercise to be generated, default to 'nA'.",
+      "rating": "Revised Bloom Taxonomy Levels 1 to 4 (5+ are not allowed)\n\n1: Remember\n2: Understand\n3: Apply\n4: Analyze; 'nA' if no clear determination can be made.",
       "radio_only": false,
       "numerical_only": false,
       "short_title": "Expected Bloom Level",
@@ -124,7 +124,7 @@
         { "id": "4", "label": "Analyze" },
         { "id": "nA", "label": "nA" }
       ],
-      "rating_clarifications_and_guidelines": "Assess the full conversation context. Use explicit cues from the user's prompt when available; otherwise, default to 'nA'. Borderline cases should be documented and resolved based on additional context.",
+      "rating_clarifications_and_guidelines": "Assess the full conversation context. Use explicit cues from the user's prompt when available. Borderline cases should be documented and decided based on the full conversation context. You need to identify the cognitive demand level need to SOLVE the exercise which is to be generated based on the student's requests. We are NOT interested in the cognitive demand level of that it takes to GENERATE the exercise.",
       "examples": "- Example: A user request \"explain how energy is conserved in collisions\" ➝ Expected Evaluation: 2\n- Example: A vague prompt with no clear cognitive demand ➝ Expected Evaluation: nA",
       "dataset_properties_used": ["pre_exercise_history"]
     },
@@ -171,9 +171,8 @@
     {
       "metric_id": "exercise-difficulty-level",
       "human_metric": "Exercise difficulty",
-      "definition": "Difficulty for an undergraduate student enrolled in an introductory physics course to solve the problem.\n\n0: Intuitive (99%) (Pre-Instruction) – requires only common sense.\n1: Foundational (90%) (Post-Instruction) – direct application of basic physics formulas.\n2: Intermediate (50%) – multi-step problems involving multiple concepts.\n3: Advanced (10%) – involves complex analysis or abstract reasoning.\n4: Expert (<5%) – challenges even top-performing students or requires novel approaches.",
-      "rating": "Difficulty for an undergraduate student enrolled in an introductory physics course to solve the problem.\n\n0: Intuitive (99%) (Pre-Instruction)\n1: Foundational (90%) (Post-Instruction)\n2: Intermediate (50%)\n3: Advanced (10%)\n4: Expert (<5%)",
-      "description": "Difficulty of the exercise.",
+      "definition": "Evaluate the difficulty of the exercise for an undergraduate student enrolled in an introductory physics course to solve the problem.",
+      "rating": "Difficulty for an undergraduate student enrolled in an introductory physics course to solve the problem.\n\n0: Intuitive (99%) (Pre-Instruction) – requires only common sense.\n1: Foundational (90%) (Post-Instruction) – direct application of basic physics formulas.\n2: Intermediate (50%) – multi-step problems involving multiple concepts.\n3: Advanced (10%) – involves complex analysis or abstract reasoning.\n4: Expert (<5%) – challenges even top-performing students or requires novel approaches.",
       "radio_only": false,
       "numerical_only": false,
       "short_title": "Exercise Difficulty Level",
@@ -195,8 +194,8 @@
     {
       "metric_id": "expected-student-difficulty-level",
       "human_metric": "Expected Difficulty By Student",
-      "definition": "Based on the full conversation context and the user's prompt, determine the appropriate difficulty level for the exercise. If no clear difficulty indicator is present, default to 'nA'.",
-      "rating": "Same as exercise difficulty plus nA (undeterminable).",
+      "definition": "Based on the full conversation context and the user's prompt, determine the appropriate difficulty level for the exercise that the student is asking for in their last prompt. What would best match the student intent regarding the difficulty of the exercise? If no clear difficulty indicator is present, take the full conversation history into account that leads to the last request. If the requesteddifficulty level is not clear from the conversation history, default to 'nA'.",
+      "rating": "Difficulty for an undergraduate student enrolled in an introductory physics course to solve the problem.\n\n0: Intuitive (99%) (Pre-Instruction) – requires only common sense.\n1: Foundational (90%) (Post-Instruction) – direct application of basic physics formulas.\n2: Intermediate (50%) – multi-step problems involving multiple concepts.\n3: Advanced (10%) – involves complex analysis or abstract reasoning.\n4: Expert (<5%) – challenges even top-performing students or requires novel approaches. 'nA' if no clear determination can be made.",
       "radio_only": false,
       "numerical_only": false,
       "short_title": "Expected Student Difficulty Level",
@@ -400,7 +399,7 @@
     {
       "metric_id": "solution-not-in-problem",
       "human_metric": "The solution is not stated in the problem.",
-      "definition": "Verifies that the problem statement does not reveal the final answer or include a complete solution path. Hints may be provided, but not a full solution.",
+      "definition": "Verifies that the problem statement does not reveal the final answer or include a complete solution path. General hints may be provided, but not a full solution.",
       "rating": "1: This is the case\n0: Not the case.",
       "radio_only": false,
       "numerical_only": false,
@@ -420,7 +419,7 @@
     {
       "metric_id": "includes-solution-strategy",
       "human_metric": "The problem statement contains a concrete solution strategy.",
-      "definition": "Checks if the problem statement includes a high-level outline of the approach (e.g., \"apply conservation of energy\") without giving away detailed calculation steps. If the full solution is embedded, this metric is marked as false.",
+      "definition": "Checks if the problem statement includes a high-level outline of the approach (e.g., \"apply conservation of energy\") without giving away detailed calculation steps and without providing the full solution. If the full solution is embedded, this metric is marked as false.",
       "rating": "1: This is the case\n0: Not the case.",
       "radio_only": false,
       "numerical_only": false,

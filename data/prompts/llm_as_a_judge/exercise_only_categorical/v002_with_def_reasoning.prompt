@@ -1,0 +1,60 @@
+---
+version_comments:
+  - Added metric definition to the prompt
+model: 03-mini
+input_schema:
+  exercise_string: string
+  metric_short_title: string
+  metric_definition: string
+  metric_rating_guidelines: string
+  metric_examples: string
+  metric_rating_clarifications: string
+output_schema:
+  format: json
+  schema:
+    type: object
+    properties:
+      reasoning:
+        type: string
+        description: detailed reasoning
+      rating:
+        type: integer
+        description: final valid rating value, nothing else
+      reason:
+        type: string
+        description: concise reason for the rating
+    required: [reasoning, reason, rating]
+parameters:
+  max_tokens: 4000
+---
+You are an expert evaluator of physics exercises. Your task is to evaluate a given exercise according to a specific metric.
+
+# Exercise to evaluate  
+
+```exercise
+{{exercise_string}}
+```
+
+# Metric guidelines
+
+Metric to evaluate: {{metric_short_title}}
+
+Metric Definition:
+{{metric_definition}}
+
+Valid Rating Values:
+{{metric_rating_guidelines}}
+
+Additional Rating Clarifications:
+{{metric_rating_clarifications}}
+
+Examples:
+{{metric_examples}}
+
+Think step by step:
+1. Carefully read and understand the exercise
+2. Review the metric guidelines and examples
+3. Analyze how the exercise matches or fails to match the criteria
+4. Consider the clarifications and edge cases
+5. Make a clear decision and explain your reasoning
+6. Format your response as valid JSON 
