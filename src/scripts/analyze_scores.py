@@ -84,12 +84,15 @@ def load_human_annotations(file_path: str) -> List[ScoreEntry]:
             annotations.items(), desc="Processing human annotations"
         ):
             if not annotation.get("isCompleted", False):
+                logger.warning(
+                    f"Warning: Annotation for exercise {exercise_id} is not complete; excluding it from analysis."
+                )
                 continue
 
             # Get exercise type from dataset
             exercise_entry = dataset.get_exercise_by_id(exercise_id)
             if not exercise_entry:
-                tqdm.write(f"Warning: Exercise {exercise_id} not found in dataset")
+                logger.warning(f"Warning: Exercise {exercise_id} not found in dataset")
                 continue
 
             answer_type = exercise_entry.exercise.answer_type
@@ -98,14 +101,11 @@ def load_human_annotations(file_path: str) -> List[ScoreEntry]:
             # Get metrics from the MetricsAnnotation object
             metrics = annotation.get("metrics", {})
             if not metrics:
-                tqdm.write(f"Warning: No metrics found for exercise {exercise_id}")
+                logger.warning(f"Warning: No metrics found for exercise {exercise_id}")
                 continue
 
             # Process each metric field from MetricsAnnotation
             for field_name, value in metrics.items():
-                if value is None or value == "not_set":
-                    continue
-
                 # Skip fields that are internal calculations
                 if field_name in ["cognitive_demand_gap", "difficulty_gap"]:
                     continue
@@ -116,8 +116,6 @@ def load_human_annotations(file_path: str) -> List[ScoreEntry]:
                 elif isinstance(value, (int, float)):
                     score_type = type(value).__name__
                 elif isinstance(value, str):
-                    if value == "nA":
-                        continue  # Skip not applicable scores
                     # Handle enum values (they're strings like "1", "2", etc.)
                     try:
                         float(value)
@@ -125,6 +123,9 @@ def load_human_annotations(file_path: str) -> List[ScoreEntry]:
                     except ValueError:
                         score_type = "str"
                 else:
+                    logger.warning(
+                        f"Not implemented score type: {type(value)} for value: {value}; excluding it from analysis."
+                    )
                     continue  # Skip unknown types
 
                 entries.append(
@@ -827,10 +828,13 @@ Notes:
             md.append("No expert data available for this metric\n")
             continue
 
-        # Use filtered expert entries for rankings
-        expert_entries = expert_stats.get("filtered_entries", [])
+        # Use all entries (not just filtered) to get all possible scores
+        expert_entries = expert_stats.get("entries", [])
         expert_dates = {e.date for e in expert_entries if e.date}
         expert_answer_types = {e.answer_type for e in expert_entries if e.answer_type}
+
+        # Collect all unique scores from expert entries
+        all_expert_scores = {e.score for e in expert_entries if e.score is not None}
 
         # Get all techniques for this metric with their agreement stats
         technique_agreements = []
@@ -864,6 +868,29 @@ Notes:
                         if date in agreements.get("by_date", {}):
                             date_agreements[date] = agreements["by_date"][date]["percentage"]
 
+                    # Calculate agreement for each unique score value
+                    score_agreements = {}
+                    for score in all_expert_scores:
+                        # Get filtered entries for this score from both techniques
+                        expert_entries_of_score = [
+                            e for e in expert_stats.get("filtered_entries", []) if e.score == score
+                        ]
+                        technique_entries = stats.get("filtered_entries", [])
+                        technique_entries_for_exercises = [
+                            e
+                            for e in technique_entries
+                            if e.exercise_id in {ex.exercise_id for ex in expert_entries_of_score}
+                        ]
+
+                        if expert_entries_of_score and technique_entries_for_exercises:
+                            agreement_pct, total = calculate_agreement(
+                                technique_entries_for_exercises, expert_entries_of_score
+                            )
+                            score_agreements[score] = {
+                                "percentage": agreement_pct,
+                                "total_compared": total,
+                            }
+
                     technique_agreements.append(
                         {
                             "technique_id": technique_id,
@@ -872,6 +899,7 @@ Notes:
                             "answer_type_agreements": answer_type_agreements,
                             "score_agreements_by_type": score_agreements_by_type,
                             "date_agreements": date_agreements,
+                            "score_agreements": score_agreements,
                             "avg_latency": stats.get("latency"),
                         }
                     )
@@ -896,6 +924,11 @@ Notes:
             # Add date columns
             for date in sorted(expert_dates):
                 header.append(f"Date {date}")
+
+            # Add columns for all unique scores (independent of answer type)
+            for score in sorted(all_expert_scores):
+                score_str = f"{score:.1f}" if isinstance(score, float) else str(score)
+                header.append(f"Score {score_str}")
 
             # Create table header
             md.append("| " + " | ".join(header) + " |")
@@ -955,6 +988,17 @@ Notes:
                         f"{pct:.1f}%<br><sub>of {date_total}</sub>" if pct is not None else "N/A"
                     )
 
+                # Add agreements for all unique scores
+                for score in sorted(all_expert_scores):
+                    score_data = agreement["score_agreements"].get(score, {})
+                    score_pct = score_data.get("percentage")
+                    score_total = score_data.get("total_compared")
+                    row.append(
+                        f"{score_pct:.1f}%<br><sub>of {score_total}</sub>"
+                        if score_pct is not None
+                        else "N/A"
+                    )
+
                 md.append("| " + " | ".join(row) + " |")
         else:
             md.append("No agreement data available for this metric\n")
@@ -1009,7 +1053,7 @@ def generate_html_report(markdown: str, timestamps: List[str]) -> Path:
         ],
     )
 
-    # Add some basic CSS for better readability
+    # Add CSS for better readability and highlighting
     css = """
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; padding: 1em; max-width: 1200px; margin: 0 auto; }
@@ -1019,7 +1063,56 @@ def generate_html_report(markdown: str, timestamps: List[str]) -> Path:
         tr:nth-child(even) { background-color: #f9f9f9; }
         h1, h2, h3, h4, h5 { color: #333; margin-top: 1.5em; }
         code { background-color: #f5f5f5; padding: 2px 4px; border-radius: 4px; }
+
+        /* Highlight classes for agreement scores */
+        .agreement-high { background-color: #e6ffe6 !important; } /* Light pale green */
+        .agreement-low { background-color: #ffe6cc !important; } /* Light pale orange */
     </style>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Process each table in the document
+        document.querySelectorAll('table').forEach(function(table) {
+            // Get all rows except header
+            const rows = Array.from(table.querySelectorAll('tr')).slice(1);
+            if (rows.length === 0) return;
+
+            // Process each column starting from index 2 (skipping Rank and Technique columns)
+            for (let colIndex = 2; colIndex < rows[0].cells.length; colIndex++) {
+                // Extract percentage values from each cell in this column
+                const values = rows.map(row => {
+                    const cell = row.cells[colIndex];
+                    const text = cell.textContent;
+                    const match = text.match(/(\\d+\\.?\\d*)%/);
+                    return match ? parseFloat(match[1]) : null;
+                }).filter(val => val !== null);
+
+                if (values.length < 2) continue;
+
+                // Find min and max values
+                const minVal = Math.min(...values);
+                const maxVal = Math.max(...values);
+
+                // If difference is more than 15 percentage points, highlight cells
+                if (maxVal - minVal > 15) {
+                    rows.forEach(row => {
+                        const cell = row.cells[colIndex];
+                        const text = cell.textContent;
+                        const match = text.match(/(\\d+\\.?\\d*)%/);
+                        if (match) {
+                            const value = parseFloat(match[1]);
+                            if (value === maxVal) {
+                                cell.classList.add('agreement-high');
+                            } else if (value === minVal) {
+                                cell.classList.add('agreement-low');
+                            }
+                        }
+                    });
+                }
+            }
+        });
+    });
+    </script>
     """
 
     full_html = (
