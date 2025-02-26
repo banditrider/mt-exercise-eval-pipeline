@@ -124,6 +124,34 @@ class MetricsConfig(BaseModel):
         available = self.get_available_metrics()
         return [metric_id for metric_id in metric_ids if metric_id not in available]
 
+    def get_metric_answer_types(self, metric_id: str) -> List[str]:
+        """
+        Get applicable answer types for the given metric based on its configuration.
+
+        Args:
+            metric_id: The identifier for the metric.
+
+        Returns:
+            A list of answer types that this metric applies to:
+             - If radio_only == True and numerical_only == False -> ["radio_button"]
+             - If radio_only == False and numerical_only == True -> ["numerical"]
+             - If both flags are either True or False -> ["numerical", "radio_button"]
+
+        Raises:
+            ValueError: If the specified metric cannot be found in the configuration.
+        """
+        metric = self.get_metric(metric_id)
+        if metric is None:
+            raise ValueError(f"Metric {metric_id} not found in configuration.")
+
+        if metric.radio_only and not metric.numerical_only:
+            return ["radio_button"]
+        elif metric.numerical_only and not metric.radio_only:
+            return ["numerical"]
+        else:
+            # This covers the case where both are True or both are False.
+            return ["numerical", "radio_button"]
+
     @classmethod
     def get_metric_config(cls, metric_id: str, metrics_file_name: str) -> Dict[str, Any]:
         """Load a specific metric configuration.

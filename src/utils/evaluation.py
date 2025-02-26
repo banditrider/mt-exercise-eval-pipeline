@@ -26,6 +26,7 @@ from src.schemas.evaluation_schema import (
     MetricResult,
     TechniqueId,
 )
+from src.schemas.metric_config_schema import MetricsConfig
 from src.utils.logger import get_logger
 from src.utils.output_writer import OutputWriter
 from src.utils.paths import get_data_dir, get_dataset_path, get_metric_file_path
@@ -91,6 +92,7 @@ async def evaluate_datapoint(
     method_evaluation_configs: Dict[str, MethodEvaluationConfig],
     metrics_file_name: str,
     task_manager: TaskManager,
+    metrics_config: MetricsConfig,
 ) -> Tuple[List[MetricResult], List[MethodError]]:
     """Evaluate a single datapoint using the specified metrics and techniques.
 
@@ -99,6 +101,7 @@ async def evaluate_datapoint(
         method_evaluation_configs: Dictionary mapping metric IDs to their evaluation method configurations
         metrics_file_name: Name of the metrics file being used
         task_manager: Task manager instance to use for evaluation
+        metrics_config: Pre-loaded metrics configuration
 
     Returns:
         Tuple containing:
@@ -127,8 +130,26 @@ async def evaluate_datapoint(
         errors.append(error)
         return results, errors
 
+    # Get exercise answer type
+    exercise_answer_type = exercise_entry.exercise.answer_type
+
     for metric_id, method_config in method_evaluation_configs.items():
         logger.debug(f"Evaluating metric {metric_id}")
+
+        # Check if this metric applies to this exercise's answer type
+        valid_answer_types = metrics_config.get_metric_answer_types(metric_id)
+        if exercise_answer_type not in valid_answer_types:
+            # Skip this metric for this exercise - don't create any tasks
+            logger.debug(
+                f"Skipping metric {metric_id} for exercise {exercise_id} - answer type {exercise_answer_type} not in {valid_answer_types}"
+            )
+            # Track skipped exercise in task manager's stats
+            if not hasattr(task_manager, "skipped_answer_types"):
+                task_manager.skipped_answer_types = {}
+            if exercise_answer_type not in task_manager.skipped_answer_types:
+                task_manager.skipped_answer_types[exercise_answer_type] = 0
+            task_manager.skipped_answer_types[exercise_answer_type] += 1
+            continue
 
         method_evaluations: List[MethodEvaluation] = []
         current_tasks = []  # Track tasks for current metric
@@ -267,15 +288,13 @@ async def run_evaluation(
     }
     await output_writer.write_run_config(run_config)
 
-    # Load metrics configuration
+    # Load metrics configuration using MetricsConfig schema
     metrics_file_name = eval_config.metrics_file_name
-    metrics_config_file = get_metric_file_path(metrics_file_name)
-    logger.debug(f"Loading metrics config from: {metrics_config_file}")
-    with open(metrics_config_file, "r") as f:
-        metrics_config = json.load(f)
+    metrics_config = MetricsConfig.load(metrics_file_name)
+    logger.debug(f"Loaded metrics config version {metrics_config.version}")
 
     # Get all available metrics from config
-    available_metrics = {metric["metric_id"] for metric in metrics_config["metrics"]}
+    available_metrics = metrics_config.get_available_metrics()
 
     # Log metric filtering information
     if metrics_to_evaluate:
@@ -308,9 +327,7 @@ async def run_evaluation(
 
     # Validate metrics if specified
     if metrics_to_evaluate:
-        invalid_metrics = [
-            metric for metric in metrics_to_evaluate if metric not in available_metrics
-        ]
+        invalid_metrics = metrics_config.validate_metric_ids(metrics_to_evaluate)
         if invalid_metrics:
             error_msg = f"Invalid metrics specified: {invalid_metrics}. Valid metrics are: {sorted(list(available_metrics))}"
             logger.error(error_msg)
@@ -340,11 +357,40 @@ async def run_evaluation(
     # Initialize TaskManager with output writer
     task_manager = TaskManager(output_writer=output_writer)
 
-    # Calculate total number of tasks
+    # Calculate total number of tasks, accounting for answer type filtering
     total_tasks = 0
-    for _ in dataset:
-        for _, method_config in eval_config.method_evaluation_configs.items():
-            total_tasks += len(method_config.eval_techniques)
+    dataset_obj = Dataset.load()  # Load once to get proper exercise objects
+
+    # Create progress bar for counting phase
+    logger.info("Counting tasks...")
+    with tqdm(
+        total=len(dataset),
+        desc="Counting tasks",
+        unit="exercise",
+        dynamic_ncols=True,
+        position=0,
+        leave=False,
+    ) as count_pbar:
+        for datapoint in dataset:
+            exercise_id = datapoint.get("exercise_id")
+            if not exercise_id:
+                count_pbar.update(1)
+                continue
+
+            exercise_entry = dataset_obj.get_exercise_by_id(exercise_id)
+            if not exercise_entry:
+                count_pbar.update(1)
+                continue
+
+            exercise_answer_type = exercise_entry.exercise.answer_type
+            for metric_id, method_config in eval_config.method_evaluation_configs.items():
+                # Only count tasks for metrics that apply to this exercise's answer type
+                valid_answer_types = metrics_config.get_metric_answer_types(metric_id)
+                if exercise_answer_type in valid_answer_types:
+                    total_tasks += len(method_config.eval_techniques)
+            count_pbar.update(1)
+
+    logger.info(f"Found {total_tasks} tasks to process")
 
     try:
         # Create progress bar for total tasks
@@ -394,6 +440,7 @@ async def run_evaluation(
                 method_evaluation_configs=eval_config.method_evaluation_configs,
                 metrics_file_name=metrics_file_name,
                 task_manager=task_manager,
+                metrics_config=metrics_config,
             )
 
             evaluations.append(
@@ -455,18 +502,24 @@ async def run_evaluation(
 
             # Wait for progress updater to finish
             await progress_task
-        except Exception as exc:  # Changed from 'e' to 'exc' and using it
+        except Exception as exc:
             # Cancel progress updater if main task fails
             progress_task.cancel()
-            logger.error(f"Task processing failed: {exc}")  # Using the exception
+            logger.error(f"Task processing failed: {exc}")
             raise
         finally:
             # Always ensure the progress bar is closed
             pbar.close()
 
-    except Exception as exc:  # Changed from 'e' to 'exc' and using it
+    except Exception as exc:
         logger.error(f"Error during evaluation: {exc}", exc_info=True)
         raise
+
+    # Log summary of skipped exercises by answer type
+    if hasattr(task_manager, "skipped_answer_types") and task_manager.skipped_answer_types:
+        logger.warning("Summary of skipped exercises by answer type:")
+        for answer_type, count in task_manager.skipped_answer_types.items():
+            logger.warning(f"  - {answer_type}: {count} exercises skipped")
 
     # Create run metadata
     run_id = f"run_{datetime.now().strftime('%Y%m%d_%H%M%S')}"

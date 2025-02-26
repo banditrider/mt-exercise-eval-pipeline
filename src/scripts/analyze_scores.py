@@ -36,6 +36,8 @@ import numpy as np
 from tqdm.auto import tqdm
 
 from src.schemas.dataset_schema import Dataset
+from src.schemas.metric_config_schema import MetricsConfig
+from src.schemas.metrics_schema import METRIC_TYPE_MAPPING, MetricEnum, validate_strict_bool
 from src.utils.logger import get_logger
 from src.utils.paths import get_output_dir, get_run_dir
 
@@ -277,28 +279,61 @@ def process_result_files(result_files: List[str], run_timestamp: str) -> List[Sc
     return all_scores
 
 
-def normalize_score(score: Any) -> Union[float, str, bool]:
+def normalize_score(score: Any, metric_id: Optional[str] = None) -> Union[float, str, bool]:
     """Normalize a score value for comparison.
 
-    Converts string numbers to float, keeps other strings as is,
-    and preserves booleans.
+    Args:
+        score: The score value to normalize
+        metric_id: Optional metric ID to determine the expected type
+
+    Returns:
+        Normalized score value as float, str, or bool
     """
-    if isinstance(score, (int, float)):
-        return float(score)
-    elif isinstance(score, str):
-        try:
+    # If no metric_id provided, use basic normalization
+    if metric_id is None:
+        if isinstance(score, (int, float)):
             return float(score)
-        except ValueError:
+        elif isinstance(score, str):
+            try:
+                return float(score)
+            except ValueError:
+                return score
+        elif isinstance(score, bool):
             return score
-    elif isinstance(score, bool):
-        return score
-    return str(score)
+        return str(score)
+
+    # Get expected type from metric type mapping
+    expected_type = METRIC_TYPE_MAPPING.get(metric_id)
+    if expected_type is None:
+        # If metric_id not found in mapping, use basic normalization
+        return normalize_score(score)
+
+    # Handle boolean metrics
+    if expected_type == bool:
+        try:
+            return validate_strict_bool(score)
+        except ValueError:
+            return False  # Return False for invalid boolean values
+
+    # Handle MetricEnum subclasses
+    if isinstance(expected_type, type) and issubclass(expected_type, MetricEnum):
+        try:
+            # Use the MetricEnum's normalization logic
+            normalized = expected_type._normalize_value(score)
+            return normalized
+        except Exception:
+            return str(score)
+
+    # Fallback to basic normalization
+    return normalize_score(score)
 
 
-def scores_match(score1: Any, score2: Any, epsilon: float = 1e-6) -> bool:
+def scores_match(
+    score1: Any, score2: Any, epsilon: float = 1e-6, metric_id: Optional[str] = None
+) -> bool:
     """Compare two scores for equality, handling different types appropriately."""
-    norm1 = normalize_score(score1)
-    norm2 = normalize_score(score2)
+    norm1 = normalize_score(score1, metric_id)
+    norm2 = normalize_score(score2, metric_id)
 
     # Check if both values are of the same type
     if not (isinstance(norm1, type(norm2)) and isinstance(norm2, type(norm1))):
@@ -322,13 +357,18 @@ def calculate_agreement(
     scores1 = {e.exercise_id: e.score for e in entries1}
     scores2 = {e.exercise_id: e.score for e in entries2}
 
+    # Get metric_id from first entry (all entries in a list should have the same metric_id)
+    metric_id = entries1[0].metric_id if entries1 else None
+
     # Find common exercise IDs
     common_ids = set(scores1.keys()) & set(scores2.keys())
     if not common_ids:
         return 0.0, 0
 
     # Count matches
-    matches = sum(1 for eid in common_ids if scores_match(scores1[eid], scores2[eid]))
+    matches = sum(
+        1 for eid in common_ids if scores_match(scores1[eid], scores2[eid], metric_id=metric_id)
+    )
     return (matches / len(common_ids) * 100), len(common_ids)
 
 
@@ -341,6 +381,9 @@ def analyze_scores(scores: List[ScoreEntry]) -> Dict:
     Returns:
         Dictionary containing analysis results
     """
+    # Load metrics configuration
+    metrics_config = MetricsConfig.load("metrics_002")  # TODO: Make this configurable
+
     # Group scores by metric and technique
     metrics_data: Dict[str, List[ScoreEntry]] = defaultdict(list)
     for entry in scores:
@@ -352,19 +395,32 @@ def analyze_scores(scores: List[ScoreEntry]) -> Dict:
         metric_id = key.split("/")[0]
         technique_id = key.split("/")[1]
 
-        # Get all scores
-        score_values = [e.score for e in entries]
+        # Get valid answer types for this metric
+        try:
+            valid_answer_types = metrics_config.get_metric_answer_types(metric_id)
+        except ValueError:
+            logger.warning(
+                f"Metric {metric_id} not found in configuration, skipping answer type filtering"
+            )
+            valid_answer_types = ["numerical", "radio_button"]  # Default to all types
+
+        # Filter entries by valid answer types for statistics and agreements
+        filtered_entries = [e for e in entries if e.answer_type in valid_answer_types]
+
+        # Get all scores from filtered entries
+        score_values = [e.score for e in filtered_entries]
 
         # Initialize stats
         stats = {
             "count": len(score_values),
-            "entries": entries,
+            "entries": entries,  # Keep all entries for detailed distribution
+            "filtered_entries": filtered_entries,  # Store filtered entries separately
             "agreements": {},  # Will store agreement stats
             "latency": None,  # Will store average latency for LLM techniques
         }
 
         # Calculate average latency for LLM techniques
-        latencies = [e.latency for e in entries if e.latency is not None]
+        latencies = [e.latency for e in filtered_entries if e.latency is not None]
         if latencies:
             stats["latency"] = sum(latencies) / len(latencies)
         else:
@@ -373,20 +429,29 @@ def analyze_scores(scores: List[ScoreEntry]) -> Dict:
         # Calculate agreements if this isn't the expert technique
         if technique_id != "expert/kortemeyer":
             expert_entries = metrics_data[f"{metric_id}/expert/kortemeyer"]
-            if expert_entries:
-                # Calculate overall agreement
-                agreement_pct, total_compared = calculate_agreement(entries, expert_entries)
+            # Filter expert entries by valid answer types
+            filtered_expert_entries = [
+                e for e in expert_entries if e.answer_type in valid_answer_types
+            ]
+
+            if filtered_expert_entries:
+                # Calculate overall agreement using filtered entries
+                agreement_pct, total_compared = calculate_agreement(
+                    filtered_entries, filtered_expert_entries
+                )
                 stats["agreements"]["overall"] = {
                     "percentage": agreement_pct,
                     "total_compared": total_compared,
                 }
 
-                # Calculate agreement by answer type
-                answer_types = {e.answer_type for e in entries}
+                # Calculate agreement by answer type (only for valid types)
+                answer_types = {e.answer_type for e in filtered_entries}
                 stats["agreements"]["by_answer_type"] = {}
                 for atype in answer_types:
-                    entries_of_type = [e for e in entries if e.answer_type == atype]
-                    expert_entries_of_type = [e for e in expert_entries if e.answer_type == atype]
+                    entries_of_type = [e for e in filtered_entries if e.answer_type == atype]
+                    expert_entries_of_type = [
+                        e for e in filtered_expert_entries if e.answer_type == atype
+                    ]
                     if entries_of_type and expert_entries_of_type:
                         agreement_pct, total = calculate_agreement(
                             entries_of_type, expert_entries_of_type
@@ -422,12 +487,12 @@ def analyze_scores(scores: List[ScoreEntry]) -> Dict:
                                     "total_compared": total,
                                 }
 
-                # Calculate agreement by date
-                dates = {e.date for e in entries if e.date}
+                # Calculate agreement by date (using filtered entries)
+                dates = {e.date for e in filtered_entries if e.date}
                 stats["agreements"]["by_date"] = {}
                 for date in dates:
-                    entries_of_date = [e for e in entries if e.date == date]
-                    expert_entries_of_date = [e for e in expert_entries if e.date == date]
+                    entries_of_date = [e for e in filtered_entries if e.date == date]
+                    expert_entries_of_date = [e for e in filtered_expert_entries if e.date == date]
                     if entries_of_date and expert_entries_of_date:
                         agreement_pct, total = calculate_agreement(
                             entries_of_date, expert_entries_of_date
@@ -437,13 +502,13 @@ def analyze_scores(scores: List[ScoreEntry]) -> Dict:
                             "total_compared": total,
                         }
 
-                # Calculate agreement by value
+                # Calculate agreement by value (using filtered entries)
                 stats["agreements"]["by_value"] = {}
                 for value in set(score_values):
-                    entries_of_value = [e for e in entries if e.score == value]
+                    entries_of_value = [e for e in filtered_entries if e.score == value]
                     expert_entries_for_exercises = [
                         e
-                        for e in expert_entries
+                        for e in filtered_expert_entries
                         if e.exercise_id in {entry.exercise_id for entry in entries_of_value}
                     ]
                     if entries_of_value and expert_entries_for_exercises:
@@ -455,7 +520,7 @@ def analyze_scores(scores: List[ScoreEntry]) -> Dict:
                             "total_compared": total,
                         }
 
-        # Calculate numeric statistics if possible
+        # Calculate numeric statistics if possible (using filtered entries)
         numeric_scores = []
         for score in score_values:
             if isinstance(score, (int, float)):
@@ -515,7 +580,7 @@ def generate_markdown_report(results: Dict, num_examples: int = 3) -> str:
     # Build markdown string
     md = ["# Score Analysis Report\n"]
 
-    # First create the statistics table
+    # First create the statistics table (using filtered entries)
     md.append("## Score Statistics by Metric and Technique\n")
     md.append("| Metric/Technique | Count | Mean | Std | Min | Max |")
     md.append("|-----------------|--------|------|-----|-----|-----|")
@@ -542,22 +607,39 @@ def generate_markdown_report(results: Dict, num_examples: int = 3) -> str:
     # Then display value distributions grouped by metric_id and technique_id
     md.append("\n## Detailed Score Distribution by Metric and Technique\n")
 
+    # Load metrics configuration to get exercise type info
+    metrics_config = MetricsConfig.load("metrics_002")
+
     for metric_id in sorted(metrics.keys()):
-        md.append(f"\n### Metric: {metric_id}\n")
+        # Get metric definition to determine exercise types
+        metric_def = metrics_config.get_metric(metric_id)
+        exercise_types = []
+        if metric_def:
+            if metric_def.radio_only and not metric_def.numerical_only:
+                exercise_types = ["radio_button"]
+            elif metric_def.numerical_only and not metric_def.radio_only:
+                exercise_types = ["numerical"]
+            else:
+                exercise_types = ["numerical", "radio_button"]
+        exercise_types_str = f" (applies to: {', '.join(exercise_types)})" if exercise_types else ""
+
+        md.append(f"\n### Metric: {metric_id}{exercise_types_str}\n")
 
         for technique_id in sorted(metrics[metric_id]["techniques"].keys()):
             md.append(f"\n#### Technique: {technique_id}\n")
             stats = metrics[metric_id]["techniques"][technique_id]
-            entries = stats["entries"]
+            filtered_entries = stats[
+                "filtered_entries"
+            ]  # Use filtered entries instead of all entries
 
             # Group entries by score type
             entries_by_type = defaultdict(list)
-            for entry in entries:
+            for entry in filtered_entries:  # Use filtered entries
                 entries_by_type[entry.score_type].append(entry)
 
             # Display entries for each type
             for score_type, type_entries in sorted(entries_by_type.items()):
-                # Group entries by their score value
+                # Group entries by their raw score value (no normalization)
                 entries_by_value = defaultdict(list)
                 for entry in type_entries:
                     entries_by_value[entry.score].append(entry)
@@ -566,30 +648,24 @@ def generate_markdown_report(results: Dict, num_examples: int = 3) -> str:
 
                 # 1. Overall distribution
                 agreements = stats.get("agreements", {})
-                overall_agreement = agreements.get("overall", {}).get("percentage", None)
-                if overall_agreement is not None:
+                overall_agreement = agreements.get("overall", {})
+                if overall_agreement:
                     md.append(
-                        f"Overall distribution (Agreement with expert/kortemeyer: {overall_agreement:.1f}%):\n"
+                        f"Overall distribution (Agreement with expert/kortemeyer: {overall_agreement['percentage']:.1f}%<br><sub>of {overall_agreement['total_compared']}</sub>):\n"
                     )
                 else:
                     md.append("Overall distribution:\n")
 
-                # Group entries by score
+                # Group entries by score (using raw scores)
                 score_entries_map = defaultdict(list)
-                for entry in entries:
+                for entry in filtered_entries:  # Use filtered entries
                     if entry.score is not None:
-                        score_entries_map[str(entry.score)].append(entry)
+                        score_entries_map[entry.score].append(entry)  # Use raw score directly
 
                 # Print scores and their occurrences
                 for score, score_entries in sorted(score_entries_map.items()):
                     num_occurrences = len(score_entries)
-                    try:
-                        score_val = float(score)
-                        formatted_score = (
-                            f"{score_val:.3f}" if isinstance(score_val, float) else str(score_val)
-                        )
-                    except ValueError:
-                        formatted_score = repr(score)
+                    formatted_score = repr(score)  # Use repr to preserve the exact value
 
                     # Add agreement percentage if available
                     agreement_str = ""
@@ -609,7 +685,7 @@ def generate_markdown_report(results: Dict, num_examples: int = 3) -> str:
                 # 2. Distribution by answer type
                 md.append("\nDistribution by answer type:\n")
                 entries_by_type = defaultdict(list)
-                for entry in entries:
+                for entry in filtered_entries:  # Use filtered entries
                     if entry.answer_type:
                         entries_by_type[entry.answer_type].append(entry)
 
@@ -630,24 +706,16 @@ def generate_markdown_report(results: Dict, num_examples: int = 3) -> str:
 
                     md.append(f"\n{answer_type}: {num_entries} entries{agreement_str}\n")
 
-                    # Group entries by score within this answer type
+                    # Group entries by score within this answer type (using raw scores)
                     score_entries_map = defaultdict(list)
                     for entry in type_entries:
                         if entry.score is not None:
-                            score_entries_map[str(entry.score)].append(entry)
+                            score_entries_map[entry.score].append(entry)  # Use raw score directly
 
                     # Print scores and their occurrences for this answer type
                     for score, score_entries in sorted(score_entries_map.items()):
                         num_occurrences = len(score_entries)
-                        try:
-                            score_val = float(score)
-                            formatted_score = (
-                                f"{score_val:.3f}"
-                                if isinstance(score_val, float)
-                                else str(score_val)
-                            )
-                        except ValueError:
-                            formatted_score = repr(score)
+                        formatted_score = repr(score)  # Use repr to preserve the exact value
 
                         examples = [e.exercise_id for e in score_entries[:num_examples]]
                         examples_str = ", ".join(examples) if examples else "none"
@@ -658,7 +726,7 @@ def generate_markdown_report(results: Dict, num_examples: int = 3) -> str:
                 # 3. Distribution by date
                 md.append("\nDistribution by date:\n")
                 entries_by_date = defaultdict(list)
-                for entry in entries:
+                for entry in filtered_entries:  # Use filtered entries
                     if entry.date:
                         entries_by_date[entry.date].append(entry)
 
@@ -677,24 +745,16 @@ def generate_markdown_report(results: Dict, num_examples: int = 3) -> str:
 
                     md.append(f"\n{date}: {num_entries} entries{agreement_str}\n")
 
-                    # Group entries by score within this date
+                    # Group entries by score within this date (using raw scores)
                     score_entries_map = defaultdict(list)
                     for entry in date_entries:
                         if entry.score is not None:
-                            score_entries_map[str(entry.score)].append(entry)
+                            score_entries_map[entry.score].append(entry)  # Use raw score directly
 
                     # Print scores and their occurrences for this date
                     for score, score_entries in sorted(score_entries_map.items()):
                         num_occurrences = len(score_entries)
-                        try:
-                            score_val = float(score)
-                            formatted_score = (
-                                f"{score_val:.3f}"
-                                if isinstance(score_val, float)
-                                else str(score_val)
-                            )
-                        except ValueError:
-                            formatted_score = repr(score)
+                        formatted_score = repr(score)  # Use repr to preserve the exact value
 
                         examples = [e.exercise_id for e in score_entries[:num_examples]]
                         examples_str = ", ".join(examples) if examples else "none"
@@ -702,12 +762,62 @@ def generate_markdown_report(results: Dict, num_examples: int = 3) -> str:
                             f"- {formatted_score}: {num_occurrences} occurrences (examples: {examples_str})\n"
                         )
 
-    # After all detailed distributions, show technique rankings by agreement
+    # After all detailed distributions, show technique rankings by metric
     md.append("\n## Agreement Rankings by Metric\n")
+
+    md.append(
+        """Agreement scores are calculated by comparing each technique's evaluations with expert annotations (expert/kortemeyer). The following types of agreement are calculated:
+
+1. **Overall Agreement**: The percentage of exercises where a technique's score exactly matches the expert's score.
+   - Formula: Agreement % = (number of matching scores / total number of compared exercises) × 100
+   - For numerical scores: scores match if |score1 - score2| < epsilon (epsilon = 1e-6)
+   - For boolean scores: exact match required (True == True, False == False)
+   - For ordinal scores (e.g., Bloom levels): exact string match required after normalization
+
+2. **Agreement by Answer Type**: Separate agreement percentages for each exercise type (numerical/radio_button):
+   - Formula for each type: (matches for type / total exercises of that type) × 100
+   - Only exercises with valid answer types for the metric are included
+   - Example: If a metric only accepts radio_button answers, numerical exercises are filtered out
+
+3. **Agreement by Score Value**: For each expert-assigned score value:
+   - Formula: (matches for score S / total exercises where expert gave score S) × 100
+   - Calculated separately for each answer type
+   - Example: For score value 1: (number of matches where expert gave 1 / total times expert gave 1) × 100
+
+4. **Agreement by Date**: Agreement percentages for each date in student_id:
+   - Formula: (matches for date D / total exercises from date D) × 100
+   - Uses filtered entries based on valid answer types
+   - Helps track consistency or drift over time
+
+Score Matching Rules:
+- Boolean values: Direct comparison (True == True, False == False)
+- Numerical values: |score1 - score2| < 1e-6
+- Ordinal/Enum values: Exact string match after normalization
+- String values: Case-sensitive exact match
+
+Notes:
+- All percentages are calculated as: (number of matching scores) / (total number of compared exercises) × 100
+- 'Samples' column shows the total number of exercises compared
+- Average latency is shown for LLM-based techniques (in seconds)
+- 'N/A' indicates no data available for that specific comparison
+"""
+    )
 
     # Group techniques by metric and sort by agreement percentage
     for metric_id in sorted(metrics.keys()):
-        md.append(f"\n### Metric: {metric_id}\n")
+        # Get metric definition to determine exercise types
+        metric_def = metrics_config.get_metric(metric_id)
+        exercise_types = []
+        if metric_def:
+            if metric_def.radio_only and not metric_def.numerical_only:
+                exercise_types = ["radio_button"]
+            elif metric_def.numerical_only and not metric_def.radio_only:
+                exercise_types = ["numerical"]
+            else:
+                exercise_types = ["numerical", "radio_button"]
+        exercise_types_str = f" (applies to: {', '.join(exercise_types)})" if exercise_types else ""
+
+        md.append(f"\n### Metric: {metric_id}{exercise_types_str}\n")
 
         # Get expert technique data first to determine valid scores, dates, and answer types
         expert_technique = "expert/kortemeyer"
@@ -717,7 +827,8 @@ def generate_markdown_report(results: Dict, num_examples: int = 3) -> str:
             md.append("No expert data available for this metric\n")
             continue
 
-        expert_entries = expert_stats["entries"]
+        # Use filtered expert entries for rankings
+        expert_entries = expert_stats.get("filtered_entries", [])
         expert_dates = {e.date for e in expert_entries if e.date}
         expert_answer_types = {e.answer_type for e in expert_entries if e.answer_type}
 
@@ -795,7 +906,7 @@ def generate_markdown_report(results: Dict, num_examples: int = 3) -> str:
                 row = [
                     str(rank),
                     agreement["technique_id"],
-                    f"{agreement['overall_pct']:.1f}%",
+                    f"{agreement['overall_pct']:.1f}%<br><sub>of {agreement['total_compared']}</sub>",
                     str(agreement["total_compared"]),
                     (
                         f"{agreement['avg_latency']:.2f}s"
@@ -808,7 +919,14 @@ def generate_markdown_report(results: Dict, num_examples: int = 3) -> str:
                 for atype in sorted(expert_answer_types):
                     # Add overall type agreement
                     type_pct = agreement["answer_type_agreements"].get(atype)
-                    row.append(f"{type_pct:.1f}%" if type_pct is not None else "N/A")
+                    type_total = (
+                        agreements.get("by_answer_type", {}).get(atype, {}).get("total_compared")
+                    )
+                    row.append(
+                        f"{type_pct:.1f}%<br><sub>of {type_total}</sub>"
+                        if type_pct is not None
+                        else "N/A"
+                    )
 
                     # Add score agreements for this type
                     expert_scores_of_type = {
@@ -816,12 +934,26 @@ def generate_markdown_report(results: Dict, num_examples: int = 3) -> str:
                     }
                     for score in sorted(expert_scores_of_type):
                         score_pct = agreement["score_agreements_by_type"].get(atype, {}).get(score)
-                        row.append(f"{score_pct:.1f}%" if score_pct is not None else "N/A")
+                        score_total = (
+                            agreements.get("by_answer_type", {})
+                            .get(atype, {})
+                            .get("scores", {})
+                            .get(score, {})
+                            .get("total_compared")
+                        )
+                        row.append(
+                            f"{score_pct:.1f}%<br><sub>of {score_total}</sub>"
+                            if score_pct is not None
+                            else "N/A"
+                        )
 
                 # Add date agreements
                 for date in sorted(expert_dates):
                     pct = agreement["date_agreements"].get(date)
-                    row.append(f"{pct:.1f}%" if pct is not None else "N/A")
+                    date_total = agreements.get("by_date", {}).get(date, {}).get("total_compared")
+                    row.append(
+                        f"{pct:.1f}%<br><sub>of {date_total}</sub>" if pct is not None else "N/A"
+                    )
 
                 md.append("| " + " | ".join(row) + " |")
         else:

@@ -6,8 +6,8 @@ project:
 evaluation:
   run:
     dataset: dataset.json # NOT IMPLEMENTED!
-    max_exercises_to_evaluate: 1 # -1: evaluate all in dataset
-    only_eval_metrics: [task-is-clear] # [task-is-clear] # [realistic-data-used, asks-for-exactly-one-solution, measurement-unit-is-clearly-stated, asks-for-numerical-answer-only] # [task-is-clear] if specified, only evaluate these metrics
+    max_exercises_to_evaluate: 10 # -1: evaluate all in dataset
+    only_eval_metrics: [single-correct-option] # [task-is-clear] # [realistic-data-used, asks-for-exactly-one-solution, measurement-unit-is-clearly-stated, asks-for-numerical-answer-only] # [task-is-clear] if specified, only evaluate these metrics
     max_simultaneous_evaluations: 40
     eval_config_file: "eval_config_003b_only_exercise_missing-o3.yaml" #  "eval_config_003_only_exercise_used.yaml"  Default evaluation config file (relative to data directory)
   aggregation:
