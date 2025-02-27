@@ -19,79 +19,53 @@ from src.schemas.metrics_schema import (
     validate_strict_bool,
 )
 from src.utils.logger import get_logger
+from src.utils.score_entries import ScoreEntry
 
 logger = get_logger(__name__)
 
 
 def normalize_metric_id(metric_id: str) -> str:
-    """Convert metric ID from dash format to underscore format.
-
-    Args:
-        metric_id: Metric ID to normalize
-
-    Returns:
-        Normalized metric ID using underscores
-    """
+    """Normalize a metric ID by replacing hyphens with underscores."""
     return metric_id.replace("-", "_")
 
 
 class TechniqueAnnotation(BaseModel):
-    """Model for technique-specific annotations."""
+    """Represents an annotation from a specific technique."""
 
-    metric_id: str = Field(
-        ..., description="The ID of the metric this annotation is for", exclude=True
-    )
-    score: MetricValueType = Field(..., description="The score assigned by this technique")
+    score_entry: Optional[ScoreEntry] = None  # New field to store the full score entry
+    score: Optional[Union[bool, int, float, str]] = None  # Keep for backwards compatibility
 
-    @field_validator("score", mode="before")
-    @classmethod
-    def validate_score(
-        cls, v: Any, info: Any
-    ) -> Union[bool, BloomLevel, DifficultyLevel, ExerciseRelevance]:
-        """Validate and convert score values based on their metric type.
-
-        Args:
-            v: The value to validate
-            info: ValidationInfo object containing the model data
-
-        Returns:
-            The validated and converted value
-
-        Raises:
-            ValueError: If the value cannot be converted to a valid type
-        """
-        # Get the metric type from METRIC_TYPE_MAPPING
-        metric_id = info.data.get("metric_id")
-        if not metric_id:
-            raise ValueError("metric_id is required to validate score")
-
-        normalized_metric_id = normalize_metric_id(metric_id)
-        metric_type = METRIC_TYPE_MAPPING.get(normalized_metric_id)
-        if not metric_type:
-            raise ValueError(f"Unknown metric type for metric_id: {metric_id}")
-
-        # Convert based on the metric type
-        if metric_type == bool:
-            try:
-                return validate_strict_bool(v)
-            except ValueError as e:
-                raise ValueError(f"Invalid boolean value for metric {metric_id}: {str(e)}")
-        else:  # Enum type
-            try:
-                # For enums, we need to use their _validate method
-                return metric_type._validate(v)
-            except ValueError as e:
-                raise ValueError(
-                    f"Invalid {metric_type.__name__} value for metric {metric_id}: {str(e)}"
-                )
+    def __init__(self, **data):
+        """Initialize the TechniqueAnnotation, handling both old and new formats."""
+        super().__init__(**data)
+        # If we have a score_entry, ensure score is synced with normalized_score
+        if self.score_entry and self.score is None:
+            self.score = self.score_entry.normalized_score
+        # If we only have a score, create a minimal ScoreEntry
+        elif self.score_entry is None and self.score is not None:
+            # Note: This creates a minimal ScoreEntry. Some fields will be None/empty
+            # For backwards compatibility, when only score is provided, use it as both raw and normalized
+            self.score_entry = ScoreEntry(
+                raw_score=self.score,
+                score_type=type(self.score).__name__,
+                file_path="",
+                exercise_id="",  # Will be set by parent
+                metric_id="",  # Will be set by parent
+                technique_id="",  # Will be set by parent
+                date="",
+                answer_type="",
+                normalized_score=self.score,  # Use same value for normalized score
+            )
 
     @model_serializer
-    def serialize_model(self) -> Dict[str, Any]:
-        """Custom serialization to ensure consistent string output for enum values."""
-        score = self.score
-        if isinstance(score, (BloomLevel, DifficultyLevel, ExerciseRelevance)):
-            return {"score": score.value}
-        return {"score": score}
+    def serialize_model(self) -> dict:
+        """Custom serialization to maintain backwards compatibility and proper ScoreEntry format."""
+        # Use normalized_score for the score field
+        data = {"score": self.score_entry.normalized_score if self.score_entry else self.score}
+        if self.score_entry:
+            # Use the to_dict method to convert ScoreEntry to a dictionary
+            data["score_entry"] = self.score_entry.to_dict()
+        return data
 
 
 # Type alias for the metrics structure
@@ -99,15 +73,13 @@ MetricsType = Dict[str, Dict[str, TechniqueAnnotation]]
 
 
 class ExerciseAnnotation(BaseModel):
-    """Base class for exercise annotations."""
+    """Represents annotations for a single exercise."""
 
-    exercise_answer_type: Optional[Literal["radio_button", "numerical"]] = Field(
-        None, description="The type of answer expected for the exercise"
-    )
-    metrics: Dict[str, Dict[str, TechniqueAnnotation]] = Field(default_factory=dict)
-    quickNotes: str = Field(default="")
-    isCompleted: bool = Field(default=False)
-    last_updated: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    exercise_answer_type: str = ""
+    metrics: MetricsType = Field(default_factory=dict)
+    quickNotes: str = ""
+    isCompleted: bool = False
+    last_updated: str = Field(default_factory=lambda: datetime.now().isoformat())
 
     @validator("metrics", pre=True)
     def normalize_metric_ids(cls, v):
@@ -135,6 +107,11 @@ class ExerciseAnnotation(BaseModel):
 
         data["metrics"] = normalized_metrics
         return data
+
+    @model_serializer
+    def serialize_model(self) -> dict:
+        """Custom serialization to ensure proper handling of nested objects."""
+        return {"exercise_answer_type": self.exercise_answer_type, "metrics": self.metrics}
 
     def update_from_expert(
         self, metrics_data: Dict[str, Union[bool, str]], expert_id: str = "expert/kortemeyer"
@@ -183,7 +160,19 @@ class ExerciseAnnotation(BaseModel):
                     continue
 
                 # Create technique annotation with normalized metric_id for proper validation
-                technique_value = TechniqueAnnotation(metric_id=normalized_metric_id, score=value)
+                technique_value = TechniqueAnnotation(
+                    score_entry=ScoreEntry(
+                        raw_score=value,
+                        score_type=type(value).__name__,
+                        file_path="",
+                        exercise_id="",
+                        metric_id="",
+                        technique_id="",
+                        date="",
+                        answer_type="",
+                        normalized_score=value,
+                    )
+                )
 
                 # Add the expert's annotation
                 self.metrics[normalized_metric_id][expert_id] = technique_value
@@ -196,68 +185,37 @@ class ExerciseAnnotation(BaseModel):
 
 
 class Annotations(BaseAnnotations):
-    """Root model for annotations."""
+    """Container for all annotations."""
 
-    annotations: Dict[str, ExerciseAnnotation] = Field(
-        default_factory=dict, description="Dictionary mapping exercise IDs to their annotations"
-    )
+    annotations: Dict[str, ExerciseAnnotation] = Field(default_factory=dict)
+
+    @model_serializer
+    def serialize_model(self) -> dict:
+        """Custom serialization to ensure proper handling of nested objects."""
+        return {"annotations": self.annotations}
 
     @classmethod
-    def from_expert_annotations(
-        cls, expert_file_path: str, expert_id: str = "expert/kortemeyer"
-    ) -> "Annotations":
-        """Create annotations from expert annotations file.
+    def from_expert_annotations(cls, file_path: str) -> "Annotations":
+        """Create an Annotations object from expert annotations file."""
+        from src.utils.score_entries import load_human_annotations
 
-        Args:
-            expert_file_path: Path to the expert annotations JSON file
-            expert_id: ID of the expert (default: expert/kortemeyer)
+        # Use score_entries.load_human_annotations to get ScoreEntry objects
+        score_entries = load_human_annotations(file_path)
 
-        Returns:
-            New Annotations instance with the expert's annotations
-        """
-        logger.info(f"Loading expert annotations from {expert_file_path}")
-
-        # Create new annotations instance
+        # Convert ScoreEntry objects to our format
         annotations = cls()
+        for entry in score_entries:
+            if entry.exercise_id not in annotations.annotations:
+                annotations.annotations[entry.exercise_id] = ExerciseAnnotation()
 
-        # Load dataset for answer types
-        try:
-            from src.schemas.dataset_schema import Dataset
+            exercise_annotation = annotations.annotations[entry.exercise_id]
+            metric_id = normalize_metric_id(entry.metric_id)
 
-            dataset = Dataset.load()
-            answer_types = dataset.get_exercise_answer_types()
-            logger.debug(f"Loaded {len(answer_types)} exercise answer types from dataset")
-        except Exception as e:
-            logger.error(f"Error loading dataset for answer types: {e}")
-            answer_types = {}
+            if metric_id not in exercise_annotation.metrics:
+                exercise_annotation.metrics[metric_id] = {}
 
-        # Load expert annotations
-        with open(expert_file_path, "r") as f:
-            expert_data = json.load(f)
-            logger.debug(f"Loaded expert data: {json.dumps(expert_data, indent=2)}")
-
-        # Convert each annotation
-        for exercise_id, exercise_data in expert_data.get("annotations", {}).items():
-            logger.debug(f"Converting exercise {exercise_id}")
-
-            # Create exercise annotation
-            exercise_annotation = ExerciseAnnotation(
-                exercise_answer_type=answer_types.get(exercise_id),
-                quickNotes=exercise_data.get("quickNotes", ""),
-                isCompleted=exercise_data.get("isCompleted", False),
-                last_updated=exercise_data.get("last_updated", datetime.now().isoformat()),
-            )
-
-            # Update with expert metrics
-            exercise_annotation.update_from_expert(
-                exercise_data.get("metrics", {}), expert_id=expert_id
-            )
-
-            # Add to annotations
-            annotations.annotations[exercise_id] = exercise_annotation
-            logger.debug(
-                f"Added annotation for {exercise_id}: {exercise_annotation.model_dump_json()}"
-            )
+            technique_annotation = TechniqueAnnotation(score_entry=entry)
+            exercise_annotation.metrics[metric_id]["expert/kortemeyer"] = technique_annotation
 
         return annotations
 
@@ -305,7 +263,17 @@ class Annotations(BaseAnnotations):
 
                 # Create technique annotation
                 annotation.metrics[metric_id][expert_id] = TechniqueAnnotation(
-                    metric_id=metric_id, score=score
+                    score_entry=ScoreEntry(
+                        raw_score=score,
+                        score_type=type(score).__name__,
+                        file_path="",
+                        exercise_id=exercise_id,
+                        metric_id=metric_id,
+                        technique_id="",
+                        date="",
+                        answer_type="",
+                        normalized_score=score,
+                    )
                 )
 
             logger.debug(

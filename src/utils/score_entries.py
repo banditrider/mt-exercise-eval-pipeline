@@ -38,6 +38,26 @@ class ScoreEntry(NamedTuple):
         None  # Normalized version of raw_score
     )
 
+    def to_dict(self) -> Dict[str, Any]:
+        """Convert the ScoreEntry to a dictionary with named fields.
+
+        Returns:
+            Dictionary representation of the ScoreEntry
+        """
+        return {
+            "raw_score": self.raw_score,
+            "score_type": self.score_type,
+            "file_path": self.file_path,
+            "exercise_id": self.exercise_id,
+            "metric_id": self.metric_id,
+            "technique_id": self.technique_id,
+            "date": self.date,
+            "answer_type": self.answer_type,
+            "latency": self.latency,
+            "run_timestamp": self.run_timestamp,
+            "normalized_score": self.normalized_score,
+        }
+
 
 def load_human_annotations(file_path: str) -> List[ScoreEntry]:
     """Load and process human annotations from a file.
