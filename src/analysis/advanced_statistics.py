@@ -13,13 +13,7 @@ from statsmodels.stats.proportion import proportion_confint
 from src.analysis.base import AnalysisStep
 from src.config import config
 from src.schemas.automated_annotations_schema import Annotations
-from src.schemas.metrics_schema import (
-    METRIC_TYPE_MAPPING,
-    BloomLevel,
-    DifficultyLevel,
-    ExerciseRelevance,
-    MetricEnum,
-)
+from src.schemas.metrics_schema import METRIC_TYPE_MAPPING, MetricEnum, BloomLevel, DifficultyLevel, ExerciseRelevance
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -705,37 +699,30 @@ class AdvancedStatisticsAnalysis(AnalysisStep[AdvancedStatsResult]):
             elif metric_type in (BloomLevel, DifficultyLevel, ExerciseRelevance):
                 # This is where we handle ordinal metrics
                 ordinal_metrics[metric_id] = {}
-
+                
                 # Get all valid values for this metric type
                 valid_numeric_values = set()
-                if hasattr(metric_type, "get_valid_annotation_values"):
+                if hasattr(metric_type, 'get_valid_annotation_values'):
                     try:
                         valid_numeric_values = {
-                            val
-                            for val in metric_type.get_valid_annotation_values()
+                            val for val in metric_type.get_valid_annotation_values() 
                             if val.isdigit()
                         }
-                        logger.debug(
-                            f"Valid numeric annotation values for {metric_id}: {valid_numeric_values}"
-                        )
+                        logger.debug(f"Valid numeric annotation values for {metric_id}: {valid_numeric_values}")
                     except (ValueError, AttributeError) as e:
                         logger.debug(f"Could not get valid annotation values for {metric_id}: {e}")
-
+                
                 # Log warning if no valid numeric values were found
                 if not valid_numeric_values:
-                    logger.warning(
-                        f"No valid numeric values found for metric type {metric_type.__name__} with ID {metric_id}"
-                    )
+                    logger.warning(f"No valid numeric values found for metric type {metric_type.__name__} with ID {metric_id}")
                 else:
-                    logger.debug(
-                        f"Found {len(valid_numeric_values)} valid numeric values for {metric_type.__name__}: {valid_numeric_values}"
-                    )
-
+                    logger.debug(f"Found {len(valid_numeric_values)} valid numeric values for {metric_type.__name__}: {valid_numeric_values}")
+                
                 for technique_id, pairs in technique_pairs.items():
                     if not pairs:
                         continue
                     expert_values, other_values = zip(*pairs)
-
+                    
                     # Convert enum values to their numeric representation
                     expert_nums = []
                     for v in expert_values:
@@ -744,15 +731,13 @@ class AdvancedStatisticsAnalysis(AnalysisStep[AdvancedStatsResult]):
                             value = v.value
                         else:
                             value = str(v)  # Convert to string if it's a direct value
-
+                            
                         if value in valid_numeric_values:
                             expert_nums.append(int(value))
                         else:
                             expert_nums.append(None)
-                            logger.debug(
-                                f"  - Expert value filtered: {value} (not in {valid_numeric_values})"
-                            )
-
+                            logger.debug(f"  - Expert value filtered: {value} (not in {valid_numeric_values})")
+                            
                     other_nums = []
                     for v in other_values:
                         # Handle both direct string values and objects with a value attribute
@@ -760,41 +745,30 @@ class AdvancedStatisticsAnalysis(AnalysisStep[AdvancedStatsResult]):
                             value = v.value
                         else:
                             value = str(v)  # Convert to string if it's a direct value
-
+                            
                         if value in valid_numeric_values:
                             other_nums.append(int(value))
                         else:
                             other_nums.append(None)
-                            logger.debug(
-                                f"  - Other value filtered: {value} (not in {valid_numeric_values})"
-                            )
-
+                            logger.debug(f"  - Other value filtered: {value} (not in {valid_numeric_values})")
+                    
                     # Filter out None values before passing to _compute_advanced_stats
-                    valid_pairs = [
-                        (e, o)
-                        for e, o in zip(expert_nums, other_nums)
-                        if e is not None and o is not None
-                    ]
+                    valid_pairs = [(e, o) for e, o in zip(expert_nums, other_nums) if e is not None and o is not None]
                     if not valid_pairs:
-                        logger.warning(
-                            f"No valid pairs remained after filtering for metric {metric_id} and technique {technique_id}"
-                        )
+                        logger.warning(f"No valid pairs remained after filtering for metric {metric_id} and technique {technique_id}")
                         continue
-
+                        
                     expert_filtered, other_filtered = zip(*valid_pairs)
-
+                    
                     # Create the advanced stats
                     ordinal_metrics[metric_id][technique_id] = self._compute_advanced_stats(
-                        list(expert_filtered), list(other_filtered), is_binary=False
+                        list(expert_filtered),
+                        list(other_filtered),
+                        is_binary=False
                     )
-
+                    
                     # Store valid values information in metadata
-                    if (
-                        valid_numeric_values
-                        and "metadata" in ordinal_metrics[metric_id][technique_id]
-                    ):
-                        ordinal_metrics[metric_id][technique_id]["metadata"][
-                            "valid_annotation_values"
-                        ] = str(sorted(valid_numeric_values))
+                    if valid_numeric_values and 'metadata' in ordinal_metrics[metric_id][technique_id]:
+                        ordinal_metrics[metric_id][technique_id]['metadata']['valid_annotation_values'] = str(sorted(valid_numeric_values))
 
         return {"boolean_metrics": boolean_metrics, "ordinal_metrics": ordinal_metrics}

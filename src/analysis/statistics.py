@@ -103,7 +103,7 @@ class StatisticsAnalysis(AnalysisStep[StatisticsResult]):
                 counts["not_set"] += 1
 
         # Get all valid values for this metric type and ensure they're all in counts
-        if hasattr(metric_type, "get_valid_values"):
+        if hasattr(metric_type, 'get_valid_values'):
             # For statistics, we want ALL possible values
             valid_values = metric_type.get_valid_values()
             for value in valid_values:

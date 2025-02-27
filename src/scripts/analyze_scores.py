@@ -33,15 +33,15 @@ from typing import Any, Dict, List, Optional, Set, Tuple, Union
 import numpy as np
 from tqdm.auto import tqdm
 
-from src.schemas.automated_annotations_schema import Annotations
 from src.schemas.dataset_schema import Dataset
 from src.schemas.metric_config_schema import MetricsConfig
 from src.schemas.metrics_schema import (
-    METRIC_TYPE_MAPPING,
     BloomLevel,
     DifficultyLevel,
     ExerciseRelevance,
+    METRIC_TYPE_MAPPING,
 )
+from src.schemas.automated_annotations_schema import Annotations
 from src.utils.logger import get_logger
 from src.utils.paths import get_output_dir, get_run_dir
 from src.utils.score_entries import (
@@ -230,10 +230,12 @@ def calculate_enum_metrics(
     metric_id = entries1[0].metric_id if entries1 else None
     if metric_id:
         metric_type = METRIC_TYPE_MAPPING.get(metric_id)
-        if metric_type and hasattr(metric_type, "get_valid_annotation_values"):
+        if metric_type and hasattr(metric_type, 'get_valid_annotation_values'):
             try:
                 # Add all valid values from the enum type
-                enum_valid_values = {val for val in metric_type.get_valid_annotation_values()}
+                enum_valid_values = {
+                    val for val in metric_type.get_valid_annotation_values() 
+                }
                 valid_values = valid_values.union(enum_valid_values)
                 logger.info(f"Added valid values from metric type: {enum_valid_values}")
             except (ValueError, AttributeError) as e:

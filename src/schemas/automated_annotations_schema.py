@@ -105,7 +105,7 @@ class ExerciseAnnotation(BaseModel):
             "metrics": self.metrics,
             "quickNotes": self.quickNotes,
             "isCompleted": self.isCompleted,
-            "last_updated": self.last_updated.isoformat() if self.last_updated else None,
+            "last_updated": self.last_updated.isoformat() if self.last_updated else None
         }
 
     def update_from_expert(

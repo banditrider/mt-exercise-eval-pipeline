@@ -193,26 +193,21 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
             """
             # Get valid annotation values that are numeric
             valid_numeric_values = set()
-            if hasattr(metric_type, "get_valid_annotation_values"):
+            if hasattr(metric_type, 'get_valid_annotation_values'):
                 valid_numeric_values = {
-                    val for val in metric_type.get_valid_annotation_values() if val.isdigit()
+                    val for val in metric_type.get_valid_annotation_values() 
+                    if val.isdigit()
                 }
-
+            
             # Log warning if no valid numeric values were found
             if not valid_numeric_values:
-                logger.warning(
-                    f"No valid numeric values found for metric type {metric_type.__name__}"
-                )
+                logger.warning(f"No valid numeric values found for metric type {metric_type.__name__}")
             else:
-                logger.debug(
-                    f"Found {len(valid_numeric_values)} valid numeric values for {metric_type.__name__}: {valid_numeric_values}"
-                )
-
+                logger.debug(f"Found {len(valid_numeric_values)} valid numeric values for {metric_type.__name__}: {valid_numeric_values}")
+            
             # Log the raw values being processed
-            logger.debug(
-                f"Raw values for {metric_type.__name__}: {[v.value if hasattr(v, 'value') else v for v in values[:10]]}"
-            )
-
+            logger.debug(f"Raw values for {metric_type.__name__}: {[v.value if hasattr(v, 'value') else v for v in values[:10]]}")
+            
             numeric_values: List[Optional[int]] = []
             for v in values:
                 # Handle both direct string values and objects with a value attribute
@@ -220,20 +215,18 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
                     value = v.value
                 else:
                     value = str(v)  # Convert to string if it's a direct value
-
+                
                 if value in valid_numeric_values:
                     numeric_values.append(int(value))
                 else:
                     logger.debug(f"  - Value filtered: {value} (not in {valid_numeric_values})")
                     numeric_values.append(None)
-
+            
             # Log conversion results
             total = len(values)
             valid = sum(1 for v in numeric_values if v is not None)
-            logger.debug(
-                f"Conversion results: {valid}/{total} valid values ({valid/total*100 if total > 0 else 0:.1f}%)"
-            )
-
+            logger.debug(f"Conversion results: {valid}/{total} valid values ({valid/total*100 if total > 0 else 0:.1f}%)")
+            
             return numeric_values
 
         # Convert to numeric values
@@ -268,11 +261,12 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
 
         # Get all valid numeric values for this metric type
         valid_metric_values = set()
-        if hasattr(metric_type, "get_valid_annotation_values"):
+        if hasattr(metric_type, 'get_valid_annotation_values'):
             try:
                 # Get only valid annotation values (excluding special values)
                 valid_metric_values = {
-                    int(val) for val in metric_type.get_valid_annotation_values() if val.isdigit()
+                    int(val) for val in metric_type.get_valid_annotation_values() 
+                    if val.isdigit()
                 }
             except (ValueError, AttributeError) as e:
                 logger.debug(f"Could not parse valid annotation values for {metric_type}: {e}")
@@ -459,7 +453,7 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
                     boolean_metrics[metric_id][technique_id] = self._compute_boolean_correlation(
                         list(cast(Tuple[bool, ...], expert_values)),
                         list(cast(Tuple[bool, ...], other_values)),
-                        metric_id,
+                        metric_id
                     )
             elif metric_type in (BloomLevel, DifficultyLevel, ExerciseRelevance):
                 ordinal_metrics[metric_id] = {}
