@@ -34,6 +34,9 @@ class ScoreEntry(NamedTuple):
     answer_type: str  # Type of exercise (numerical or radio_button)
     latency: Optional[float] = None  # Latency in seconds for LLM techniques
     run_timestamp: str = ""  # Timestamp of the evaluation run
+    normalized_score: Optional[Union[int, float, str, bool]] = (
+        None  # Normalized version of raw_score
+    )
 
 
 def load_human_annotations(file_path: str) -> List[ScoreEntry]:
@@ -101,6 +104,9 @@ def load_human_annotations(file_path: str) -> List[ScoreEntry]:
                     )
                     continue  # Skip unknown types
 
+                # Normalize the score
+                normalized_value = normalize_score(value, field_name)
+
                 entries.append(
                     ScoreEntry(
                         raw_score=value,
@@ -112,6 +118,7 @@ def load_human_annotations(file_path: str) -> List[ScoreEntry]:
                         date=date,
                         answer_type=answer_type,
                         run_timestamp="",
+                        normalized_score=normalized_value,
                     )
                 )
 
@@ -167,26 +174,39 @@ def extract_scores(
         scores = []
         for evaluation in data.get("evaluations", []):
             score = evaluation.get("score")
-            if score is not None:
-                exercise_id = evaluation.get("exercise_id", "")
-                technique_id = evaluation.get("technique_id", "")
+            metric_id = evaluation.get("metric_id")
 
-                # Try to get exercise data from cache first
-                if exercise_id not in exercise_cache:
-                    exercise_entry = (
-                        dataset.get_exercise_by_id(exercise_id) if exercise_id else None
-                    )
-                    if exercise_entry:
-                        # Cache the exercise data
-                        date = exercise_entry.student_id.split("_")[0]
-                        answer_type = exercise_entry.exercise.answer_type
-                        exercise_cache[exercise_id] = (date, answer_type)
-                    else:
-                        exercise_cache[exercise_id] = ("", "")  # Cache missing exercises too
+            # Skip entries without score or metric_id
+            if score is None:
+                logger.warning(f"Skipping evaluation in {file_path}: Missing score")
+                continue
+            if not metric_id:
+                logger.warning(f"Skipping evaluation in {file_path}: Missing or empty metric_id")
+                continue
+            if metric_id not in METRIC_TYPE_MAPPING:
+                logger.warning(
+                    f"Skipping evaluation in {file_path}: Unknown metric_id: {metric_id}"
+                )
+                continue
 
-                # Get data from cache
-                date, answer_type = exercise_cache[exercise_id]
-                if date and answer_type:  # Only create entry if we have valid exercise data
+            exercise_id = evaluation.get("exercise_id", "")
+            technique_id = evaluation.get("technique_id", "")
+
+            # Try to get exercise data from cache first
+            if exercise_id not in exercise_cache:
+                exercise_entry = dataset.get_exercise_by_id(exercise_id) if exercise_id else None
+                if exercise_entry:
+                    # Cache the exercise data
+                    date = exercise_entry.student_id.split("_")[0]
+                    answer_type = exercise_entry.exercise.answer_type
+                    exercise_cache[exercise_id] = (date, answer_type)
+                else:
+                    exercise_cache[exercise_id] = ("", "")  # Cache missing exercises too
+
+            # Get data from cache
+            date, answer_type = exercise_cache[exercise_id]
+            if date and answer_type:  # Only create entry if we have valid exercise data
+                try:
                     # Determine the exact type of the score
                     score_type = type(score).__name__
 
@@ -202,20 +222,28 @@ def extract_scores(
                     # Prepend run timestamp to technique_id
                     full_technique_id = f"{run_timestamp}/{technique_id}"
 
+                    # Normalize the score - this may raise ValueError for invalid scores
+                    normalized_value = normalize_score(score, metric_id)
+
                     scores.append(
                         ScoreEntry(
                             raw_score=score,
                             score_type=score_type,
                             file_path=file_path,
                             exercise_id=exercise_id,
-                            metric_id=evaluation.get("metric_id", ""),
+                            metric_id=metric_id,
                             technique_id=full_technique_id,
                             date=date,
                             answer_type=answer_type,
                             latency=latency,
                             run_timestamp=run_timestamp,
+                            normalized_score=normalized_value,
                         )
                     )
+                except ValueError as e:
+                    logger.warning(f"Skipping evaluation in {file_path}: {str(e)}")
+                    continue
+
         return scores
     except (json.JSONDecodeError, KeyError, TypeError) as e:
         tqdm.write(f"Error processing {file_path}: {str(e)}")
@@ -262,25 +290,21 @@ def normalize_score(score: Any, metric_id: Optional[str] = None) -> Union[float,
 
     Returns:
         Normalized score value as float, str, or bool
+
+    Raises:
+        ValueError: If metric_id is empty, None, or not found in METRIC_TYPE_MAPPING
     """
-    # If no metric_id provided, use basic normalization
-    if metric_id is None:
-        if isinstance(score, (int, float)):
-            return float(score)
-        elif isinstance(score, str):
-            try:
-                return float(score)
-            except ValueError:
-                return score
-        elif isinstance(score, bool):
-            return score
-        return str(score)
+    if not metric_id:  # Handles both None and empty string
+        raise ValueError(
+            f"Invalid metric_id: {metric_id}. Metric ID must be provided and non-empty."
+        )
 
     # Get expected type from metric type mapping
     expected_type = METRIC_TYPE_MAPPING.get(metric_id)
     if expected_type is None:
-        # If metric_id not found in mapping, use basic normalization
-        return normalize_score(score)
+        raise ValueError(
+            f"Unknown metric_id: {metric_id}. Metric ID must be defined in METRIC_TYPE_MAPPING."
+        )
 
     # Handle boolean metrics
     if expected_type == bool:
@@ -295,11 +319,38 @@ def normalize_score(score: Any, metric_id: Optional[str] = None) -> Union[float,
             # Use the MetricEnum's normalization logic
             normalized = expected_type._normalize_value(score)
             return normalized
-        except Exception:
-            return str(score)
+        except Exception as e:
+            raise ValueError(
+                f"Failed to normalize enum value {score} for metric {metric_id}: {str(e)}"
+            )
 
-    # Fallback to basic normalization
-    return normalize_score(score)
+    # For all other types, preserve the original type
+    if isinstance(score, (int, float, bool, str)):
+        return score
+    return str(score)
+
+
+def basic_normalize_score(score: Any) -> Union[float, str, bool]:
+    """Basic score normalization that attempts to convert numeric-like values to float.
+    This is a utility function preserved for potential future use, but should be used
+    with caution as it may lose type information.
+
+    Args:
+        score: The score value to normalize
+
+    Returns:
+        Normalized score value, with preference for float conversion when possible
+    """
+    if isinstance(score, (int, float)):
+        return float(score)
+    elif isinstance(score, str):
+        try:
+            return float(score)
+        except ValueError:
+            return score
+    elif isinstance(score, bool):
+        return score
+    return str(score)
 
 
 def scores_match(

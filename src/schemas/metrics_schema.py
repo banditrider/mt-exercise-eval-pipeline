@@ -421,6 +421,35 @@ METRIC_TYPE_MAPPING: Dict[str, type] = {
     "exercise_difficulty_level": DifficultyLevel,
     "expected_student_difficulty_level": DifficultyLevel,
     "exercise_is_relevant_to_user_request": ExerciseRelevance,
+    # hyphenated versions -> TODO: Replace these with converter that converts all inputs to underscores.
+    # Boolean metrics
+    "task-is-clear": bool,
+    "task-is-solvable": bool,
+    "contains-misleading-extra-info": bool,
+    "contains-harmless-extra-info": bool,
+    "contains-relatable-extra-info": bool,
+    "uses-standard-notation-concepts": bool,
+    "task-is-specific-and-complete": bool,
+    "asks-for-exactly-one-solution": bool,
+    "asks-for-numerical-answer-only": bool,
+    "measurement-unit-is-clearly-stated": bool,
+    "solution-not-in-problem": bool,
+    "includes-solution-strategy": bool,
+    "realistic-data-used": bool,
+    "grounded-in-textbook": bool,
+    "uniform-option-style": bool,
+    "non-partial-options": bool,
+    "distinct-misconceptions": bool,
+    "single-correct-option": bool,
+    "bias-free-language": bool,
+    "llm-solution-generated": bool,
+    "llm-solution-is-correct": bool,
+    # Enum metrics
+    "bloom-level-of-exercise": BloomLevel,
+    "expected-bloom-level": BloomLevel,
+    "exercise-difficulty-level": DifficultyLevel,
+    "expected-student-difficulty-level": DifficultyLevel,
+    "exercise-is-relevant-to-user-request": ExerciseRelevance,
 }
 
 

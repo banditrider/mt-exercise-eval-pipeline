@@ -1215,6 +1215,28 @@ Examples:
         import markdown2  # type: ignore
 
         html_file = generate_html_report(markdown, args.timestamps)
+
+        # Print 10 random score entry examples
+        import random
+
+        logger.info("\nRandom ScoreEntry examples:")
+        sample_entries = random.sample(all_scores, min(10, len(all_scores)))
+        for i, entry in enumerate(sample_entries, 1):
+            logger.info(f"\nExample {i}:")
+            logger.info(f"  Exercise ID: {entry.exercise_id}")
+            logger.info(
+                f"  Raw Score: {entry.raw_score} (type: {entry.score_type}, Python type: {type(entry.raw_score).__name__})"
+            )
+            logger.info(
+                f"  Normalized Score: {entry.normalized_score} (Python type: {type(entry.normalized_score).__name__})"
+            )
+            logger.info(
+                f"  Metric ID: {entry.metric_id} (Expected type: {type(METRIC_TYPE_MAPPING.get(entry.metric_id)).__name__ if METRIC_TYPE_MAPPING.get(entry.metric_id) else 'unknown'})"
+            )
+            logger.info(f"  Technique: {entry.technique_id}")
+            logger.info(f"  Answer Type: {entry.answer_type}")
+            logger.info(f"  Date: {entry.date}")
+
         logger.info(f"HTML report saved to: {html_file}")
     except ImportError:
         logger.warning("To generate HTML reports, install markdown2: poetry add markdown2")
