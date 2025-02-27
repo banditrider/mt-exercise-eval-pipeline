@@ -113,8 +113,18 @@ class MetricEnum(BaseModel):
 
     @classmethod
     def get_valid_values(cls) -> set[str]:
-        """Get all valid values for this metric type."""
+        """Get all valid values for this metric type definition. This includes all values that can and cannot be set by an annotator."""
         raise NotImplementedError("Subclasses must implement get_valid_values")
+
+    @classmethod
+    def get_valid_annotation_values(cls) -> set[str]:
+        """Get all valid annotation values for this metric type. All of these values can be set by an annotator."""
+        return cls.get_valid_values() - cls.get_invalid_annotation_values()
+
+    @classmethod
+    def get_invalid_annotation_values(cls) -> set[str]:
+        """Get all invalid annotation values for this metric type. These are values that cannot be set by an annotator."""
+        return {cls.NOT_SET, cls.INVALID}
 
     @classmethod
     def __get_pydantic_core_schema__(

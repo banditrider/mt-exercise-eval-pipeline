@@ -68,13 +68,14 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
         self.expert_id = config.evaluation.analysis.steps.correlation.expert_technique_id
 
     def _compute_boolean_correlation(
-        self, expert_values: List[bool], other_values: List[bool]
+        self, expert_values: List[bool], other_values: List[bool], metric_id: str
     ) -> BooleanCorrelation:
         """Compute correlation metrics for boolean values.
 
         Args:
             expert_values: List of expert's boolean values
             other_values: List of non-expert's boolean values
+            metric_id: ID of the metric being analyzed
 
         Returns:
             Dictionary containing:
@@ -119,7 +120,7 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
                 "Single label case detected - correlation measures may be unreliable"
             )
             logger.info(
-                f"Single label case detected in correlation computation:\n"
+                f"Single label case detected in correlation computation for metric '{metric_id}':\n"
                 f"Expert values: {metadata['expert_distribution']}\n"
                 f"Other values: {metadata['other_distribution']}"
             )
@@ -190,25 +191,49 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
             Returns:
                 List of numeric values, with None for invalid/special values
             """
+            # Get valid annotation values that are numeric
+            valid_numeric_values = set()
+            if hasattr(metric_type, "get_valid_annotation_values"):
+                valid_numeric_values = {
+                    val for val in metric_type.get_valid_annotation_values() if val.isdigit()
+                }
+
+            # Log warning if no valid numeric values were found
+            if not valid_numeric_values:
+                logger.warning(
+                    f"No valid numeric values found for metric type {metric_type.__name__}"
+                )
+            else:
+                logger.debug(
+                    f"Found {len(valid_numeric_values)} valid numeric values for {metric_type.__name__}: {valid_numeric_values}"
+                )
+
+            # Log the raw values being processed
+            logger.debug(
+                f"Raw values for {metric_type.__name__}: {[v.value if hasattr(v, 'value') else v for v in values[:10]]}"
+            )
+
             numeric_values: List[Optional[int]] = []
             for v in values:
-                if isinstance(v, (BloomLevel, DifficultyLevel, ExerciseRelevance)):
-                    # Skip special values
-                    if v.value in {"not_set", "nA"}:
-                        numeric_values.append(None)
-                        continue
-                    numeric_values.append(int(v.value))
-                elif isinstance(v, str):
-                    # Skip special string values
-                    if v in {"not_set", "nA", "BloomLevel.NOT_SET"}:
-                        numeric_values.append(None)
-                        continue
-                    try:
-                        numeric_values.append(int(v))
-                    except ValueError:
-                        numeric_values.append(None)
+                # Handle both direct string values and objects with a value attribute
+                if hasattr(v, "value"):
+                    value = v.value
                 else:
+                    value = str(v)  # Convert to string if it's a direct value
+
+                if value in valid_numeric_values:
+                    numeric_values.append(int(value))
+                else:
+                    logger.debug(f"  - Value filtered: {value} (not in {valid_numeric_values})")
                     numeric_values.append(None)
+
+            # Log conversion results
+            total = len(values)
+            valid = sum(1 for v in numeric_values if v is not None)
+            logger.debug(
+                f"Conversion results: {valid}/{total} valid values ({valid/total*100 if total > 0 else 0:.1f}%)"
+            )
+
             return numeric_values
 
         # Convert to numeric values
@@ -241,6 +266,17 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
         expert_array = np.array(expert_valid)
         other_array = np.array(other_valid)
 
+        # Get all valid numeric values for this metric type
+        valid_metric_values = set()
+        if hasattr(metric_type, "get_valid_annotation_values"):
+            try:
+                # Get only valid annotation values (excluding special values)
+                valid_metric_values = {
+                    int(val) for val in metric_type.get_valid_annotation_values() if val.isdigit()
+                }
+            except (ValueError, AttributeError) as e:
+                logger.debug(f"Could not parse valid annotation values for {metric_type}: {e}")
+
         # Analyze data distribution
         metadata = {
             "total_pairs": str(len(expert_values)),
@@ -250,6 +286,10 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
             "expert_distribution": str(dict(zip(*np.unique(expert_array, return_counts=True)))),
             "other_distribution": str(dict(zip(*np.unique(other_array, return_counts=True)))),
         }
+
+        # Add information about all valid values for this metric type
+        if valid_metric_values:
+            metadata["valid_annotation_values"] = str(sorted(valid_metric_values))
 
         # Check for single value case
         unique_expert = len(set(expert_valid))
@@ -419,6 +459,7 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
                     boolean_metrics[metric_id][technique_id] = self._compute_boolean_correlation(
                         list(cast(Tuple[bool, ...], expert_values)),
                         list(cast(Tuple[bool, ...], other_values)),
+                        metric_id,
                     )
             elif metric_type in (BloomLevel, DifficultyLevel, ExerciseRelevance):
                 ordinal_metrics[metric_id] = {}

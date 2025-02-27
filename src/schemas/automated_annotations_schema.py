@@ -79,7 +79,7 @@ class ExerciseAnnotation(BaseModel):
     metrics: MetricsType = Field(default_factory=dict)
     quickNotes: str = ""
     isCompleted: bool = False
-    last_updated: str = Field(default_factory=lambda: datetime.now().isoformat())
+    last_updated: Optional[datetime] = Field(default_factory=lambda: datetime.now(timezone.utc))
 
     @validator("metrics", pre=True)
     def normalize_metric_ids(cls, v):
@@ -88,30 +88,25 @@ class ExerciseAnnotation(BaseModel):
             return {}
         return {normalize_metric_id(k): v2 for k, v2 in v.items()}
 
-    @validator("last_updated", pre=True)
+    @field_validator("last_updated", mode="before")
     def parse_datetime(cls, v):
         """Parse datetime from string if needed."""
+        if v is None:
+            return datetime.now(timezone.utc)
         if isinstance(v, str):
             return parse_datetime(v)
         return v
 
-    def model_dump(self, **kwargs):
-        """Custom serialization to normalize metric names."""
-        data = super().model_dump(**kwargs)
-
-        # Convert metric names from dashes to underscores
-        normalized_metrics = {}
-        for metric_id, techniques in data["metrics"].items():
-            normalized_metric_id = normalize_metric_id(metric_id)
-            normalized_metrics[normalized_metric_id] = techniques
-
-        data["metrics"] = normalized_metrics
-        return data
-
     @model_serializer
     def serialize_model(self) -> dict:
         """Custom serialization to ensure proper handling of nested objects."""
-        return {"exercise_answer_type": self.exercise_answer_type, "metrics": self.metrics}
+        return {
+            "exercise_answer_type": self.exercise_answer_type,
+            "metrics": self.metrics,
+            "quickNotes": self.quickNotes,
+            "isCompleted": self.isCompleted,
+            "last_updated": self.last_updated.isoformat() if self.last_updated else None,
+        }
 
     def update_from_expert(
         self, metrics_data: Dict[str, Union[bool, str]], expert_id: str = "expert/kortemeyer"

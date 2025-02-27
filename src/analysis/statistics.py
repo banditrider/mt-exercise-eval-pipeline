@@ -102,6 +102,14 @@ class StatisticsAnalysis(AnalysisStep[StatisticsResult]):
                 logger.warning(f"Unexpected value type in enum metric: {type(value)}")
                 counts["not_set"] += 1
 
+        # Get all valid values for this metric type and ensure they're all in counts
+        if hasattr(metric_type, "get_valid_values"):
+            # For statistics, we want ALL possible values
+            valid_values = metric_type.get_valid_values()
+            for value in valid_values:
+                if value not in counts:
+                    counts[value] = 0
+
         # Compute percentages
         percentages = {
             value: (count / total * 100) if total > 0 else 0.0 for value, count in counts.items()
