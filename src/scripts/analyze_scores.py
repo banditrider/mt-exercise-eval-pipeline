@@ -25,13 +25,10 @@ The script will:
 """
 
 import argparse
-import json
-import logging
-import os
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, NamedTuple, Optional, Set, Tuple, Union
+from typing import Any, Dict, List, Optional, Set, Tuple, Union
 
 import numpy as np
 from tqdm.auto import tqdm
@@ -44,310 +41,20 @@ from src.schemas.metrics_schema import (
     DifficultyLevel,
     ExerciseRelevance,
     MetricEnum,
-    validate_strict_bool,
 )
 from src.utils.logger import get_logger
 from src.utils.paths import get_output_dir, get_run_dir
+from src.utils.score_entries import (
+    ScoreEntry,
+    extract_scores,
+    find_result_files,
+    load_human_annotations,
+    normalize_score,
+    process_result_files,
+    scores_match,
+)
 
 logger = get_logger(__name__)
-
-
-class ScoreEntry(NamedTuple):
-    """Represents a single score entry with its metadata."""
-
-    score: Any
-    score_type: str  # Type of the score (e.g., 'int', 'float', 'str', 'bool')
-    file_path: str
-    exercise_id: str
-    metric_id: str
-    technique_id: str
-    date: str  # Date extracted from student_id
-    answer_type: str  # Type of exercise (numerical or radio_button)
-    latency: Optional[float] = None  # Latency in seconds for LLM techniques
-    run_timestamp: str = ""  # Timestamp of the evaluation run
-
-
-def load_human_annotations(file_path: str) -> List[ScoreEntry]:
-    """Load and process human annotations from a file.
-
-    Args:
-        file_path: Path to the human annotations JSON file
-
-    Returns:
-        List of ScoreEntry objects created from the annotations
-    """
-    try:
-        with open(file_path, "r", encoding="utf-8") as f:
-            data = json.load(f)
-
-        entries = []
-        # Load dataset to get exercise types
-        dataset = Dataset.load()
-
-        tqdm.write(f"Loading human annotations from {file_path}")
-        annotations = data.get("annotations", {})
-        tqdm.write(f"Found {len(annotations)} exercises in human annotations")
-
-        for exercise_id, annotation in tqdm(
-            annotations.items(), desc="Processing human annotations"
-        ):
-            if not annotation.get("isCompleted", False):
-                logger.warning(
-                    f"Warning: Annotation for exercise {exercise_id} is not complete; excluding it from analysis."
-                )
-                continue
-
-            # Get exercise type from dataset
-            exercise_entry = dataset.get_exercise_by_id(exercise_id)
-            if not exercise_entry:
-                logger.warning(f"Warning: Exercise {exercise_id} not found in dataset")
-                continue
-
-            answer_type = exercise_entry.exercise.answer_type
-            date = exercise_entry.student_id.split("_")[0]
-
-            # Get metrics from the MetricsAnnotation object
-            metrics = annotation.get("metrics", {})
-            if not metrics:
-                logger.warning(f"Warning: No metrics found for exercise {exercise_id}")
-                continue
-
-            # Process each metric field from MetricsAnnotation
-            for field_name, value in metrics.items():
-                # Skip fields that are internal calculations
-                if field_name in ["cognitive_demand_gap", "difficulty_gap"]:
-                    continue
-
-                # Determine score type and handle enum values
-                if isinstance(value, bool):
-                    score_type = "bool"
-                elif isinstance(value, (int, float)):
-                    score_type = type(value).__name__
-                elif isinstance(value, str):
-                    # Handle enum values (they're strings like "1", "2", etc.)
-                    score_type = "str"
-                else:
-                    logger.warning(
-                        f"Not implemented score type: {type(value)} for value: {value}; excluding it from analysis."
-                    )
-                    continue  # Skip unknown types
-
-                entries.append(
-                    ScoreEntry(
-                        score=value,
-                        score_type=score_type,
-                        file_path=file_path,
-                        exercise_id=exercise_id,
-                        metric_id=field_name,
-                        technique_id="expert/kortemeyer",
-                        date=date,
-                        answer_type=answer_type,
-                        run_timestamp="",
-                    )
-                )
-
-        tqdm.write(f"Processed {len(entries)} total human annotation entries")
-        return entries
-    except Exception as e:
-        tqdm.write(f"Error processing human annotations file: {str(e)}")
-        import traceback
-
-        tqdm.write(traceback.format_exc())
-        return []
-
-
-def find_result_files(run_dir: Path) -> List[str]:
-    """Find all JSON result files in the given run directory.
-
-    Args:
-        run_dir: Path to the run directory (output/results/YYYY-MM-DD_HH-MM-SS/)
-
-    Returns:
-        List of paths to JSON result files
-    """
-    result_files = []
-
-    # First count total files for progress bar
-    total_files = sum(len(files) for _, _, files in os.walk(run_dir))
-
-    with tqdm(total=total_files, desc="Discovering result files") as pbar:
-        for root, _, files in os.walk(run_dir):
-            for file in files:
-                pbar.update(1)
-                if file.endswith(".json") and not file.endswith(".json:Zone.Identifier"):
-                    result_files.append(os.path.join(root, file))
-
-    return result_files
-
-
-def extract_scores(
-    file_path: str, dataset: Dataset, exercise_cache: Dict[str, Tuple[str, str]], run_timestamp: str
-) -> List[ScoreEntry]:
-    """Extract scores and metadata from a result file.
-
-    Args:
-        file_path: Path to the result file
-        dataset: Dataset instance to look up exercise details
-        exercise_cache: Cache of exercise data (date, answer_type) by exercise_id
-        run_timestamp: Timestamp of the evaluation run
-    """
-    try:
-        with open(file_path, "r", encoding="utf-8") as f:
-            data = json.load(f)
-
-        scores = []
-        for evaluation in data.get("evaluations", []):
-            score = evaluation.get("score")
-            if score is not None:
-                exercise_id = evaluation.get("exercise_id", "")
-                technique_id = evaluation.get("technique_id", "")
-
-                # Try to get exercise data from cache first
-                if exercise_id not in exercise_cache:
-                    exercise_entry = (
-                        dataset.get_exercise_by_id(exercise_id) if exercise_id else None
-                    )
-                    if exercise_entry:
-                        # Cache the exercise data
-                        date = exercise_entry.student_id.split("_")[0]
-                        answer_type = exercise_entry.exercise.answer_type
-                        exercise_cache[exercise_id] = (date, answer_type)
-                    else:
-                        exercise_cache[exercise_id] = ("", "")  # Cache missing exercises too
-
-                # Get data from cache
-                date, answer_type = exercise_cache[exercise_id]
-                if date and answer_type:  # Only create entry if we have valid exercise data
-                    # Determine the exact type of the score
-                    score_type = type(score).__name__
-
-                    # Extract latency for LLM techniques
-                    latency = None
-                    eval_details = evaluation.get("evaluation_details", {})
-                    latency = (
-                        eval_details.get("duration")
-                        if eval_details.get("duration") is not None
-                        else eval_details.get("evaluation_duration")
-                    )
-
-                    # Prepend run timestamp to technique_id
-                    full_technique_id = f"{run_timestamp}/{technique_id}"
-
-                    scores.append(
-                        ScoreEntry(
-                            score=score,
-                            score_type=score_type,
-                            file_path=file_path,
-                            exercise_id=exercise_id,
-                            metric_id=evaluation.get("metric_id", ""),
-                            technique_id=full_technique_id,
-                            date=date,
-                            answer_type=answer_type,
-                            latency=latency,
-                            run_timestamp=run_timestamp,
-                        )
-                    )
-        return scores
-    except (json.JSONDecodeError, KeyError, TypeError) as e:
-        tqdm.write(f"Error processing {file_path}: {str(e)}")
-        return []
-
-
-def process_result_files(result_files: List[str], run_timestamp: str) -> List[ScoreEntry]:
-    """Process all result files and extract scores.
-
-    Args:
-        result_files: List of paths to result files
-        run_timestamp: Timestamp of the evaluation run
-
-    Returns:
-        List of ScoreEntry objects
-    """
-    # Load dataset once for all files
-    dataset = Dataset.load()
-
-    # Initialize exercise cache
-    exercise_cache: Dict[str, Tuple[str, str]] = {}
-
-    all_scores = []
-    with tqdm(total=len(result_files), desc="Processing result files") as pbar:
-        for file_path in result_files:
-            scores = extract_scores(file_path, dataset, exercise_cache, run_timestamp)
-            all_scores.extend(scores)
-            pbar.update(1)
-
-            # Show current progress in the description
-            pbar.set_postfix(
-                {"Total scores": len(all_scores), "Unique exercises": len(exercise_cache)}
-            )
-
-    return all_scores
-
-
-def normalize_score(score: Any, metric_id: Optional[str] = None) -> Union[float, str, bool]:
-    """Normalize a score value for comparison.
-
-    Args:
-        score: The score value to normalize
-        metric_id: Optional metric ID to determine the expected type
-
-    Returns:
-        Normalized score value as float, str, or bool
-    """
-    # If no metric_id provided, use basic normalization
-    if metric_id is None:
-        if isinstance(score, (int, float)):
-            return float(score)
-        elif isinstance(score, str):
-            try:
-                return float(score)
-            except ValueError:
-                return score
-        elif isinstance(score, bool):
-            return score
-        return str(score)
-
-    # Get expected type from metric type mapping
-    expected_type = METRIC_TYPE_MAPPING.get(metric_id)
-    if expected_type is None:
-        # If metric_id not found in mapping, use basic normalization
-        return normalize_score(score)
-
-    # Handle boolean metrics
-    if expected_type == bool:
-        try:
-            return validate_strict_bool(score)
-        except ValueError:
-            return False  # Return False for invalid boolean values
-
-    # Handle MetricEnum subclasses
-    if isinstance(expected_type, type) and issubclass(expected_type, MetricEnum):
-        try:
-            # Use the MetricEnum's normalization logic
-            normalized = expected_type._normalize_value(score)
-            return normalized
-        except Exception:
-            return str(score)
-
-    # Fallback to basic normalization
-    return normalize_score(score)
-
-
-def scores_match(
-    score1: Any, score2: Any, epsilon: float = 1e-6, metric_id: Optional[str] = None
-) -> bool:
-    """Compare two scores for equality, handling different types appropriately."""
-    norm1 = normalize_score(score1, metric_id)
-    norm2 = normalize_score(score2, metric_id)
-
-    # Check if both values are of the same type
-    if not (isinstance(norm1, type(norm2)) and isinstance(norm2, type(norm1))):
-        return False
-
-    if isinstance(norm1, float) and isinstance(norm2, float):
-        return abs(norm1 - norm2) < epsilon
-
-    return norm1 == norm2
 
 
 def calculate_agreement(
@@ -359,8 +66,8 @@ def calculate_agreement(
         Tuple of (agreement_percentage, total_comparisons)
     """
     # Create dictionary of scores by exercise_id for quick lookup
-    scores1 = {e.exercise_id: e.score for e in entries1}
-    scores2 = {e.exercise_id: e.score for e in entries2}
+    scores1 = {e.exercise_id: e.raw_score for e in entries1}
+    scores2 = {e.exercise_id: e.raw_score for e in entries2}
 
     # Get metric_id from first entry (all entries in a list should have the same metric_id)
     metric_id = entries1[0].metric_id if entries1 else None
@@ -425,12 +132,12 @@ def calculate_boolean_metrics(
 
     # First normalize all scores and filter out non-boolean values
     for entry in entries1:
-        score = normalize_score(entry.score, entry.metric_id)
+        score = normalize_score(entry.raw_score, entry.metric_id)
         if score in (True, False):  # Only accept actual boolean values
             scores1[entry.exercise_id] = score
 
     for entry in entries2:
-        score = normalize_score(entry.score, entry.metric_id)
+        score = normalize_score(entry.raw_score, entry.metric_id)
         if score in (True, False):  # Only accept actual boolean values
             scores2[entry.exercise_id] = score
 
@@ -497,8 +204,8 @@ def calculate_enum_metrics(
         Tuple of (macro_precision, macro_recall, macro_f1)
     """
     # Create dictionary of normalized scores by exercise_id for quick lookup
-    scores1 = {e.exercise_id: normalize_score(e.score, e.metric_id) for e in entries1}
-    scores2 = {e.exercise_id: normalize_score(e.score, e.metric_id) for e in entries2}
+    scores1 = {e.exercise_id: normalize_score(e.raw_score, e.metric_id) for e in entries1}
+    scores2 = {e.exercise_id: normalize_score(e.raw_score, e.metric_id) for e in entries2}
 
     # Find common exercise IDs
     common_ids = set(scores1.keys()) & set(scores2.keys())
@@ -624,7 +331,7 @@ def analyze_scores(scores: List[ScoreEntry]) -> Dict:
         filtered_entries = [e for e in entries if e.answer_type in valid_answer_types]
 
         # Get all scores from filtered entries
-        score_values = [e.score for e in filtered_entries]
+        score_values = [e.raw_score for e in filtered_entries]
 
         # Initialize stats
         stats = {
@@ -707,7 +414,7 @@ def analyze_scores(scores: List[ScoreEntry]) -> Dict:
 
                         # Calculate agreement by specific score within this answer type
                         stats["agreements"]["by_answer_type"][atype]["scores"] = {}
-                        expert_scores_of_type = {e.score for e in expert_entries_of_type}
+                        expert_scores_of_type = {e.raw_score for e in expert_entries_of_type}
                         for score in expert_scores_of_type:
                             entries_of_score = [
                                 e
@@ -716,11 +423,11 @@ def analyze_scores(scores: List[ScoreEntry]) -> Dict:
                                 in {
                                     ex.exercise_id
                                     for ex in expert_entries_of_type
-                                    if ex.score == score
+                                    if ex.raw_score == score
                                 }
                             ]
                             expert_entries_of_score = [
-                                e for e in expert_entries_of_type if e.score == score
+                                e for e in expert_entries_of_type if e.raw_score == score
                             ]
                             if entries_of_score and expert_entries_of_score:
                                 agreement_pct, total = calculate_agreement(
@@ -749,7 +456,7 @@ def analyze_scores(scores: List[ScoreEntry]) -> Dict:
                 # Calculate agreement by value (using filtered entries)
                 stats["agreements"]["by_value"] = {}
                 for value in set(score_values):
-                    entries_of_value = [e for e in filtered_entries if e.score == value]
+                    entries_of_value = [e for e in filtered_entries if e.raw_score == value]
                     expert_entries_for_exercises = [
                         e
                         for e in filtered_expert_entries
@@ -915,7 +622,7 @@ def generate_markdown_report(results: Dict, timestamps: List[str], num_examples:
                 # Group entries by their raw score value (no normalization)
                 entries_by_value = defaultdict(list)
                 for entry in type_entries:
-                    entries_by_value[entry.score].append(entry)
+                    entries_by_value[entry.raw_score].append(entry)
 
                 md.append(f"\n##### {score_type} ({len(type_entries)} total)\n")
 
@@ -932,8 +639,8 @@ def generate_markdown_report(results: Dict, timestamps: List[str], num_examples:
                 # Group entries by score (using raw scores)
                 score_entries_map = defaultdict(list)
                 for entry in filtered_entries:  # Use filtered entries
-                    if entry.score is not None:
-                        score_entries_map[entry.score].append(entry)  # Use raw score directly
+                    if entry.raw_score is not None:
+                        score_entries_map[entry.raw_score].append(entry)  # Use raw score directly
 
                 # Print scores and their occurrences
                 for score, score_entries in sorted(score_entries_map.items()):
@@ -982,8 +689,10 @@ def generate_markdown_report(results: Dict, timestamps: List[str], num_examples:
                     # Group entries by score within this answer type (using raw scores)
                     score_entries_map = defaultdict(list)
                     for entry in type_entries:
-                        if entry.score is not None:
-                            score_entries_map[entry.score].append(entry)  # Use raw score directly
+                        if entry.raw_score is not None:
+                            score_entries_map[entry.raw_score].append(
+                                entry
+                            )  # Use raw score directly
 
                     # Print scores and their occurrences for this answer type
                     for score, score_entries in sorted(score_entries_map.items()):
@@ -1021,8 +730,10 @@ def generate_markdown_report(results: Dict, timestamps: List[str], num_examples:
                     # Group entries by score within this date (using raw scores)
                     score_entries_map = defaultdict(list)
                     for entry in date_entries:
-                        if entry.score is not None:
-                            score_entries_map[entry.score].append(entry)  # Use raw score directly
+                        if entry.raw_score is not None:
+                            score_entries_map[entry.raw_score].append(
+                                entry
+                            )  # Use raw score directly
 
                     # Print scores and their occurrences for this date
                     for score, score_entries in sorted(score_entries_map.items()):
@@ -1120,7 +831,7 @@ Notes:
         expert_answer_types = {e.answer_type for e in expert_entries if e.answer_type}
 
         # Collect all unique scores from expert entries
-        all_expert_scores = {e.score for e in expert_entries if e.score is not None}
+        all_expert_scores = {e.raw_score for e in expert_entries if e.raw_score is not None}
 
         # Get all techniques for this metric with their agreement stats
         technique_agreements = []
@@ -1164,7 +875,9 @@ Notes:
                     for score in all_expert_scores:
                         # Get filtered entries for this score from both techniques
                         expert_entries_of_score = [
-                            e for e in expert_stats.get("filtered_entries", []) if e.score == score
+                            e
+                            for e in expert_stats.get("filtered_entries", [])
+                            if e.raw_score == score
                         ]
                         technique_entries = stats.get("filtered_entries", [])
                         technique_entries_for_exercises = [
@@ -1219,7 +932,9 @@ Notes:
             for atype in sorted(expert_answer_types):
                 header.append(f"Type {atype}")
                 # Add score columns for this type
-                expert_scores_of_type = {e.score for e in expert_entries if e.answer_type == atype}
+                expert_scores_of_type = {
+                    e.raw_score for e in expert_entries if e.answer_type == atype
+                }
                 for score in sorted(expert_scores_of_type):
                     score_str = f"{score:.1f}" if isinstance(score, float) else str(score)
                     header.append(f"{atype} Score {score_str}")
@@ -1269,7 +984,7 @@ Notes:
 
                     # Add score agreements for this type
                     expert_scores_of_type = {
-                        e.score for e in expert_entries if e.answer_type == atype
+                        e.raw_score for e in expert_entries if e.answer_type == atype
                     }
                     for score in sorted(expert_scores_of_type):
                         score_pct = agreement["score_agreements_by_type"].get(atype, {}).get(score)

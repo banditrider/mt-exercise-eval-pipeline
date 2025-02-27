@@ -57,3 +57,4 @@
     - [ ] Also, grouping by exercise is not necessary and the progress bar should show progress for each individual task.
     - [ ] No exercise validation at this place. Do this while collecting tasks.
 - [ ] Continue task functionality; use planned_tasks.txt if available for diff with successful_tasks.jsonl
+- [ ] Correlation between user study data and averages of exert evals per study date.
