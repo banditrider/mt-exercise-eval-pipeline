@@ -1,0 +1,428 @@
+{
+  "fields": [
+    {
+      "question_id": "student_id",
+      "question_de": "Studenten-ID",
+      "question_en": "Student ID",
+      "field_type": "free_text"
+    },
+    {
+      "question_id": "seat_number",
+      "question_de": "Platznummer",
+      "question_en": "Seat Number",
+      "field_type": "free_text"
+    },
+    {
+      "question_id": "study_date",
+      "question_de": "Studiendatum",
+      "question_en": "Study Date",
+      "field_type": "free_text"
+    },
+    {
+      "question_id": "chatbot_usefulness_preparation",
+      "question_de": "Wie nützlich war der Chatbot für Ihre Vorbereitung auf die Miniprüfung?",
+      "question_en": "How useful was the chatbot for your preparation for the mini-exam?",
+      "field_type": "categorical",
+      "allowed_values_de": [
+        "Sehr nützlich",
+        "Nützlich",
+        "Eher nützlich",
+        "Weniger nützlich",
+        "Nicht nützlich"
+      ],
+      "allowed_values_mapping_en": {
+        "Sehr nützlich": "Very useful",
+        "Nützlich": "Useful",
+        "Eher nützlich": "Rather useful",
+        "Weniger nützlich": "Less useful",
+        "Nicht nützlich": "Not useful"
+      }
+    },
+    {
+      "question_id": "explanation_rating_preparation",
+      "question_de": "Bitte erklären Sie, warum Sie diese Bewertung gewählt haben.",
+      "question_en": "Please explain why you chose this rating.",
+      "field_type": "free_text"
+    },
+    {
+      "question_id": "auto_exercise_usefulness",
+      "question_de": "Wie nützlich fanden Sie die automatische Erstellung von Übungsaufgaben?",
+      "question_en": "How useful did you find the automatic generation of practice exercises?",
+      "field_type": "categorical",
+      "allowed_values_de": [
+        "Sehr nützlich",
+        "Nützlich",
+        "Eher nützlich",
+        "Weniger nützlich",
+        "Nicht nützlich"
+      ],
+      "allowed_values_mapping_en": {
+        "Sehr nützlich": "Very useful",
+        "Nützlich": "Useful",
+        "Eher nützlich": "Rather useful",
+        "Weniger nützlich": "Less useful",
+        "Nicht nützlich": "Not useful"
+      }
+    },
+    {
+      "question_id": "auto_exercise_meets_expectations",
+      "question_de": "Hat die automatische Erstellung von Übungsaufgaben Ihren Erwartungen entsprochen?",
+      "question_en": "Did the automatic generation of practice exercises meet your expectations?",
+      "field_type": "categorical",
+      "allowed_values_de": [
+        "Ja",
+        "Teilweise",
+        "Nein"
+      ],
+      "allowed_values_mapping_en": {
+        "Ja": "Yes",
+        "Teilweise": "Partially",
+        "Nein": "No"
+      }
+    },
+    {
+      "question_id": "auto_exercise_expectations_explanation",
+      "question_de": "Bitte erklären Sie kurz, was bei der Erstellung der Übungsaufgaben Ihren Erwartungen entsprochen und was Ihren Erwartungen nicht entsprochen hat.",
+      "question_en": "Please briefly explain what aspects of the generation of practice exercises met your expectations and what did not.",
+      "field_type": "free_text"
+    },
+    {
+      "question_id": "auto_exercise_functionality",
+      "question_de": "Was hat bei der automatischen Erstellung der Übungsaufgaben gut funktioniert, und was nicht?",
+      "question_en": "What worked well and what did not in the automatic generation of practice exercises?",
+      "field_type": "free_text"
+    },
+    {
+      "question_id": "chatbot_main_usage",
+      "question_de": "Wofür haben Sie den Chatbot hauptsächlich verwendet? (z.B. Verständnisfragen klären, Übungsaufgaben lösen, Zusammenfassungen erstellen)",
+      "question_en": "What did you mainly use the chatbot for? (e.g., clarifying conceptual questions, solving practice exercises, creating summaries)",
+      "field_type": "free_text"
+    },
+    {
+      "question_id": "other_study_materials_usage",
+      "question_de": "Wofür haben Sie andere Studienmaterialien verwendet? Bitte konkretisieren Sie.",
+      "question_en": "For what purposes did you use other study materials? Please specify.",
+      "field_type": "free_text"
+    },
+    {
+      "question_id": "chatbot_usage_role",
+      "question_de": "Haben Sie den Chatbot eher als Ergänzung oder als Hauptressource genutzt?",
+      "question_en": "Did you use the chatbot primarily as a supplement or as the main resource?",
+      "field_type": "categorical",
+      "allowed_values_de": [
+        "Hauptressource",
+        "Ergänzung"
+      ],
+      "allowed_values_mapping_en": {
+        "Hauptressource": "Main resource",
+        "Ergänzung": "Supplement"
+      }
+    },
+    {
+      "question_id": "chatbot_usage_role_explanation",
+      "question_de": "Bitte erläutern Sie Ihre Auswahl kurz.",
+      "question_en": "Please briefly explain your choice.",
+      "field_type": "free_text"
+    },
+    {
+      "question_id": "chatbot_integration",
+      "question_de": "Wie gut ließ sich der Chatbot in Ihren bestehenden Lernprozess integrieren?",
+      "question_en": "How well did the chatbot integrate into your existing learning process?",
+      "field_type": "categorical",
+      "allowed_values_de": [
+        "Sehr gut",
+        "Gut",
+        "Neutral",
+        "Schlecht"
+      ],
+      "allowed_values_mapping_en": {
+        "Sehr gut": "Very good",
+        "Gut": "Good",
+        "Neutral": "Neutral",
+        "Schlecht": "Poor"
+      }
+    },
+    {
+      "question_id": "chatbot_usability",
+      "question_de": "Wie bewerten Sie die Benutzerfreundlichkeit des Chatbots?",
+      "question_en": "How do you rate the user-friendliness of the chatbot?",
+      "field_type": "categorical",
+      "allowed_values_de": [
+        "Sehr benutzerfreundlich",
+        "Benutzerfreundlich",
+        "Neutral",
+        "Eher schwierig zu bedienen",
+        "Schlecht"
+      ],
+      "allowed_values_mapping_en": {
+        "Sehr benutzerfreundlich": "Very user-friendly",
+        "Benutzerfreundlich": "User-friendly",
+        "Neutral": "Neutral",
+        "Eher schwierig zu bedienen": "Somewhat difficult to use",
+        "Schlecht": "Poor"
+      }
+    },
+    {
+      "question_id": "chatbot_response_time",
+      "question_de": "Wie empfanden Sie die Wartezeit bis zur Antwort des Chatbots?",
+      "question_en": "How did you perceive the waiting time for the chatbot's response?",
+      "field_type": "categorical",
+      "allowed_values_de": [
+        "Kaum wahrgenommen",
+        "Wahrgenommen, aber nicht störend",
+        "Etwas störend, aber akzeptabel",
+        "Zu lang, um nützlich zu sein"
+      ],
+      "allowed_values_mapping_en": {
+        "Kaum wahrgenommen": "Hardly noticed",
+        "Wahrgenommen, aber nicht störend": "Noticed, but not disruptive",
+        "Etwas störend, aber akzeptabel": "Somewhat disruptive, but acceptable",
+        "Zu lang, um nützlich zu sein": "Too long to be useful"
+      }
+    },
+    {
+      "question_id": "response_time_suggestions",
+      "question_de": "Haben Sie Vorschläge, wie die Antwortzeiten für Sie angenehmer gestaltet werden könnten?",
+      "question_en": "Do you have any suggestions on how the response times could be made more pleasant for you?",
+      "field_type": "free_text"
+    },
+    {
+      "question_id": "chatbot_answer_quality",
+      "question_de": "Wie bewerten Sie die Qualität der vom Chatbot generierten Antworten?",
+      "question_en": "How do you rate the quality of the responses generated by the chatbot?",
+      "field_type": "categorical",
+      "allowed_values_de": [
+        "Sehr hoch",
+        "Hoch",
+        "Mittelmäßig",
+        "Niedrig",
+        "Schlecht"
+      ],
+      "allowed_values_mapping_en": {
+        "Sehr hoch": "Very high",
+        "Hoch": "High",
+        "Mittelmäßig": "Moderate",
+        "Niedrig": "Low",
+        "Schlecht": "Poor"
+      }
+    },
+    {
+      "question_id": "chatbot_explanation_clarity",
+      "question_de": "Wie verständlich waren die Erklärungen des Chatbots?",
+      "question_en": "How understandable were the explanations provided by the chatbot?",
+      "field_type": "categorical",
+      "allowed_values_de": [
+        "Sehr verständlich",
+        "Verständlich",
+        "Neutral",
+        "Eher schwer verständlich",
+        "Schlecht"
+      ],
+      "allowed_values_mapping_en": {
+        "Sehr verständlich": "Very understandable",
+        "Verständlich": "Understandable",
+        "Neutral": "Neutral",
+        "Eher schwer verständlich": "Somewhat difficult to understand",
+        "Schlecht": "Poor"
+      }
+    },
+    {
+      "question_id": "chatbot_information_trustworthiness",
+      "question_de": "Wie vertrauenswürdig empfanden Sie die Informationen des Chatbots?",
+      "question_en": "How trustworthy did you find the information provided by the chatbot?",
+      "field_type": "categorical",
+      "allowed_values_de": [
+        "Sehr vertrauenswürdig",
+        "Vertrauenswürdig",
+        "Neutral",
+        "Eher nicht vertrauenswürdig",
+        "Schlecht"
+      ],
+      "allowed_values_mapping_en": {
+        "Sehr vertrauenswürdig": "Very trustworthy",
+        "Vertrauenswürdig": "Trustworthy",
+        "Neutral": "Neutral",
+        "Eher nicht vertrauenswürdig": "Somewhat untrustworthy",
+        "Schlecht": "Poor"
+      }
+    },
+    {
+      "question_id": "learning_efficiency",
+      "question_de": "Wie effizient war das Lernen mit dem Chatbot im Vergleich zu traditionellen Methoden?",
+      "question_en": "How efficient was learning with the chatbot compared to traditional methods?",
+      "field_type": "categorical",
+      "allowed_values_de": [
+        "Effizienter",
+        "Weniger effizient",
+        "Etwa gleich",
+        "Verringert"
+      ],
+      "allowed_values_mapping_en": {
+        "Effizienter": "More efficient",
+        "Weniger effizient": "Less efficient",
+        "Etwa gleich": "About the same",
+        "Verringert": "Reduced"
+      }
+    },
+    {
+      "question_id": "motivation_change",
+      "question_de": "Wie hat die Nutzung des Chatbots Ihre Motivation zum Lernen beeinflusst?",
+      "question_en": "How did the use of the chatbot affect your motivation to learn?",
+      "field_type": "categorical",
+      "allowed_values_de": [
+        "Erhöht",
+        "Stark erhöht",
+        "Nicht beeinflusst",
+        "Verringert"
+      ],
+      "allowed_values_mapping_en": {
+        "Erhöht": "Increased",
+        "Stark erhöht": "Greatly increased",
+        "Nicht beeinflusst": "Not affected",
+        "Verringert": "Decreased"
+      }
+    },
+    {
+      "question_id": "individual_needs",
+      "question_de": "Wie gut konnte der Chatbot auf Ihre individuellen Lernbedürfnisse eingehen?",
+      "question_en": "How well was the chatbot able to address your individual learning needs?",
+      "field_type": "categorical",
+      "allowed_values_de": [
+        "Sehr gut",
+        "Gut",
+        "Mittelmäßig",
+        "Schlecht"
+      ],
+      "allowed_values_mapping_en": {
+        "Sehr gut": "Very well",
+        "Gut": "Well",
+        "Mittelmäßig": "Moderately",
+        "Schlecht": "Poorly"
+      }
+    },
+    {
+      "question_id": "chatbot_limitations",
+      "question_de": "Welche Limitationen sind Ihnen am Chatbot aufgefallen? (z.B. Fachwissen, Interaktivität, Benutzerfreundlichkeit)",
+      "question_en": "What limitations did you notice in the chatbot? (e.g., subject knowledge, interactivity, user-friendliness)",
+      "field_type": "free_text"
+    },
+    {
+      "question_id": "improvement_suggestions",
+      "question_de": "Welche konkreten Veränderungen würden Sie am Chatbot und/oder der Übungsgenerierung vornehmen, um ihn für Sie besonders nützlich zu machen? Bitte schreiben Sie alle Ihre Ideen auf.",
+      "question_en": "What specific changes would you make to the chatbot and/or the exercise generation to make it particularly useful for you? Please list all your ideas.",
+      "field_type": "free_text"
+    },
+    {
+      "question_id": "primary_improvement",
+      "question_de": "Wenn Sie eine einzige Ihrer Ideen zur Umsetzung auswählen könnten, welche wäre das?",
+      "question_en": "If you could choose only one of your ideas for implementation, which one would it be?",
+      "field_type": "free_text"
+    },
+    {
+      "question_id": "chatbots_usage_frequency",
+      "question_de": "Wie oft hast du Chatbots (z.B. ChatGPT, Perplexity oder Claude) im Alltag schon verwendet?",
+      "question_en": "How often have you used chatbots (e.g., ChatGPT, Perplexity, or Claude) in everyday life?",
+      "field_type": "categorical",
+      "allowed_values_de": [
+        "Fast täglich",
+        "Täglich",
+        "Wöchentlich",
+        "Monatlich",
+        "Seltener"
+      ],
+      "allowed_values_mapping_en": {
+        "Fast täglich": "Almost daily",
+        "Täglich": "Daily",
+        "Wöchentlich": "Weekly",
+        "Monatlich": "Monthly",
+        "Seltener": "Less often"
+      }
+    },
+    {
+      "question_id": "used_chatbots_before_study",
+      "question_de": "Hast du Chatbots bereits vor dieser Studie zur Prüfungsvorbereitung genutzt?",
+      "question_en": "Had you used chatbots for exam preparation before this study?",
+      "field_type": "categorical",
+      "allowed_values_de": [
+        "Ja",
+        "Nein"
+      ],
+      "allowed_values_mapping_en": {
+        "Ja": "Yes",
+        "Nein": "No"
+      }
+    },
+    {
+      "question_id": "chatbot_helpful_before",
+      "question_de": "War die Nutzung von Chatbots zur Prüfungsvorbereitung VOR dieser Studie hilfreich?",
+      "question_en": "Was the use of chatbots for exam preparation helpful before this study?",
+      "field_type": "categorical",
+      "allowed_values_de": [
+        "Ja",
+        "Nein"
+      ],
+      "allowed_values_mapping_en": {
+        "Ja": "Yes",
+        "Nein": "No"
+      }
+    },
+    {
+      "question_id": "advantage_our_chatbot",
+      "question_de": "Siehen Sie Vorteile in der Nutzung unseres Chatbots zur Prüfungsvorbereitung im Vergleich zu Chatbots, welche Sie vor dieser Studie genutzt haben?",
+      "question_en": "Do you see advantages in using our chatbot for exam preparation compared to chatbots you used before this study?",
+      "field_type": "categorical",
+      "allowed_values_de": [
+        "Ja",
+        "Nein"
+      ],
+      "allowed_values_mapping_en": {
+        "Ja": "Yes",
+        "Nein": "No"
+      }
+    },
+    {
+      "question_id": "added_value",
+      "question_de": "Welchen Mehrwert sehen Sie in der Nutzung unseres Chatbots für die Prüfungsvorbereitung? Wenn der Chatbot keinen Mehrwert für Sie hatte, was war der Grund dafür?",
+      "question_en": "What added value do you see in using our chatbot for exam preparation? If the chatbot did not add value for you, what was the reason?",
+      "field_type": "free_text"
+    },
+    {
+      "question_id": "future_use",
+      "question_de": "Würden Sie den Chatbot in Zukunft wieder für die Prüfungsvorbereitung nutzen?",
+      "question_en": "Would you use the chatbot again in the future for exam preparation?",
+      "field_type": "categorical",
+      "allowed_values_de": [
+        "Ja",
+        "Wahrscheinlich ja",
+        "Vielleicht",
+        "Wahrscheinlich nicht",
+        "Nein"
+      ],
+      "allowed_values_mapping_en": {
+        "Ja": "Yes",
+        "Wahrscheinlich ja": "Probably yes",
+        "Vielleicht": "Maybe",
+        "Wahrscheinlich nicht": "Probably not",
+        "Nein": "No"
+      }
+    },
+    {
+      "question_id": "unexpected_experiences",
+      "question_de": "Gab es Überraschungen oder unerwartete Erfahrungen bei der Nutzung des Chatbots? Wenn ja, welche?",
+      "question_en": "Were there any surprises or unexpected experiences when using the chatbot? If yes, what were they?",
+      "field_type": "free_text"
+    },
+    {
+      "question_id": "general_comments",
+      "question_de": "Was sind Ihre generellen Kommentare zu diesen Technologien zum Zweck von Physiklernen?",
+      "question_en": "What are your general comments on these technologies for the purpose of learning physics?",
+      "field_type": "free_text"
+    },
+    {
+      "question_id": "additional_comments",
+      "question_de": "Möchten Sie uns sonst noch etwas mitteilen?",
+      "question_en": "Would you like to share anything else with us?",
+      "field_type": "free_text"
+    }
+  ]
+}
