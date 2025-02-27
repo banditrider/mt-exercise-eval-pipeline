@@ -9,7 +9,7 @@ evaluation:
     max_exercises_to_evaluate: -1 # -1: evaluate all in dataset
     only_eval_metrics: [] # [task-is-clear] # [realistic-data-used, asks-for-exactly-one-solution, measurement-unit-is-clearly-stated, asks-for-numerical-answer-only] # [task-is-clear] if specified, only evaluate these metrics
     max_simultaneous_evaluations: 80
-    eval_config_file: "eval_config_005_v002_prompts.yaml" #  "eval_config_003_only_exercise_used.yaml"  Default evaluation config file (relative to data directory)
+    eval_config_file: eval_config_005_v002_prompts.yaml # eval_config_005_v002_prompts.yaml" #  "eval_config_003_only_exercise_used.yaml"  Default evaluation config file (relative to data directory)
   aggregation:
     run_folders:  # List of run folders to aggregate from output/results/
       - 2025-02-19_01-01-12 # clarity (gpt-4o-mini + gpt-4o)

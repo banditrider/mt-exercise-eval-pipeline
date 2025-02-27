@@ -158,3 +158,11 @@ class EvaluationConfig(BaseModel):
         }
 
         return self.model_copy(update={"method_evaluation_configs": filtered_methods})
+
+    def get_all_metrics_present(self) -> List[str]:
+        """Get a sorted list of all metrics present in this config.
+
+        Returns:
+            Sorted list of metric IDs
+        """
+        return sorted(list(self.metrics))

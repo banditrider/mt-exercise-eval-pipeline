@@ -39,6 +39,7 @@ analyze = "src.scripts.analyze_annotations:main"
 generate-report = "src.scripts.generate_report:main"
 test-pipeline = "src.scripts.run_pipeline_test:main"
 analyze-scores = "src.scripts.analyze_scores:main"
+continue-eval = "src.run_eval_continue:main"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.0.0"

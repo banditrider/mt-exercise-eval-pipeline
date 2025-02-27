@@ -30,6 +30,12 @@ from src.utils.task_models import EvaluationTask, TaskStatus
 logger = logging.getLogger(__name__)
 
 
+class DuplicateTaskError(Exception):
+    """Raised when attempting to submit a task with an ID that already exists."""
+
+    pass
+
+
 class TaskManager:
     """Manager for handling evaluation tasks.
 
@@ -50,6 +56,7 @@ class TaskManager:
         self.tasks: Dict[str, EvaluationTask] = {}
         self.processing = False
         max_simultaneous = getattr(config.evaluation.run, "max_simultaneous_evaluations", 20)
+        logger.info(f"Setting max simultaneous evaluations to {max_simultaneous}")
         self.task_semaphore = asyncio.Semaphore(max_simultaneous)
         self.completed_task_ids: Set[str] = set()
         self.active_task_ids: Set[str] = set()
@@ -60,7 +67,15 @@ class TaskManager:
 
         Args:
             task: Task to submit
+
+        Raises:
+            DuplicateTaskError: If a task with the same ID already exists
         """
+        if task.task_id in self.tasks:
+            error_msg = f"Task with ID {task.task_id} already exists"
+            logger.error(error_msg)
+            raise DuplicateTaskError(error_msg)
+
         self.tasks[task.task_id] = task
         logger.debug(f"Submitted task {task.task_id}")
 

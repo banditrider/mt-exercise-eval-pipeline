@@ -8,13 +8,14 @@ LLM-based evaluation framework for physics exercises generated with LLM chatbots
 2. [Installation](#installation)
 3. [Using the Pipeline](#using-the-pipeline)
    - [Run Evaluation](#1-run-evaluation)
-   - [Aggregate Results](#2-aggregate-results)
-   - [Run Analysis](#3-run-analysis)
-   - [Generate Reports](#4-generate-reports)
+   - [Continue Evaluation](#2-continue-evaluation)
+   - [Aggregate Results](#3-aggregate-results)
+   - [Run Analysis](#4-run-analysis)
+   - [Generate Reports](#5-generate-reports)
 4. [Project Structure](#project-structure)
 5. [Configuration](#configuration)
-   - [YAML Configuration](#yaml-configuration-configconfigyaml)
-   - [Environment Variables](#environment-variables-env)
+   - [Configuration Files](#configuration-files)
+   - [Evaluation Configuration](#evaluation-configuration)
    - [Using Configuration in Code](#using-configuration-in-code)
 6. [Extending the Code](#extending-the-code)
    - [Adding Analysis Steps](#adding-new-analysis-steps)
@@ -58,7 +59,7 @@ Makefile  # Common development commands
 setup.cfg  # Tool configurations
 
 # Tools
-- Python 3.13
+- Python 3.11+
 - Poetry for dependency management
 - pytest for testing
 - black+isort+flake8 for code quality
@@ -158,29 +159,55 @@ Run the evaluation pipeline to process exercises:
 
 ```bash
 # Run with default configuration
-python src/run_eval.py
+poetry run evaluate
 
 # Run with specific config and limits
-python src/run_eval.py --eval-config data/eval_configs/your_config.yaml --max-exercises 10 --metrics task-is-clear bias-free-language
+poetry run evaluate --eval-config data/eval_configs/your_config.yaml --max-exercises 10 --metrics task-is-clear bias-free-language
 ```
 
 Configuration is managed in `config/config.yaml` and evaluation-specific configs in `data/eval_configs/`.
 
-## API Support
+### 2. Continue Evaluation
 
-The evaluation pipeline supports live API calls for model evaluations.
+The framework supports continuing evaluation from a previous run, which is useful for:
+- Resuming after interruptions
+- Re-running failed tasks
+- Adding new metrics to existing evaluations
 
-### 2. Aggregate Results
+```bash
+# Continue evaluation from a previous run
+poetry run continue-eval results_folder_name
+
+# Example: Continue from run at 2024-03-15_14-30-00
+poetry run continue-eval 2024-03-15_14-30-00
+```
+
+The continue-eval command will:
+1. Load the configuration from the previous run
+2. Compare with current configuration
+3. Calculate which tasks need to be rerun
+4. Create a new results folder with timestamp and "rerun" suffix
+5. Process only the necessary tasks
+6. Track successful, failed, and skipped tasks separately
+
+Features:
+- Preserves successful results from previous run
+- Creates a new results folder for the continuation
+- Validates configuration compatibility
+- Shows detailed progress with success rates
+- Maintains complete error tracking
+
+### 3. Aggregate Results
 
 After running evaluations, aggregate the results:
 
 ```bash
-python -m src.utils.annotation_aggregator
+poetry run aggregate
 ```
 
 This combines results from multiple evaluation runs and expert annotations into a single file.
 
-### 3. Run Analysis
+### 4. Run Analysis
 
 Analyze the aggregated results:
 
@@ -194,7 +221,7 @@ This runs various statistical analyses including:
 - Classification metrics
 - Advanced statistical measures
 
-### 4. Generate Reports
+### 5. Generate Reports
 
 *Coming Soon*: The reporting system is currently under development.
 
@@ -224,40 +251,58 @@ exercise-eval/
 └── README.md
 ```
 
-## Configuration
+## Available Commands
 
-The project uses a simple and flexible configuration system combining YAML files and environment variables.
+The project provides several Poetry scripts for common tasks:
 
-### YAML Configuration (`config/config.yaml`)
+```bash
+# Evaluation Commands
+poetry run evaluate              # Run evaluation pipeline
+poetry run continue-eval        # Continue from previous evaluation
+poetry run aggregate           # Aggregate evaluation results
+poetry run analyze            # Run analysis on results
+poetry run generate-report    # Generate evaluation report
 
-All configuration is managed in a single YAML file. Example:
-```yaml
-project:
-  name: "Exercise Evaluation Framework"
-  version: "0.1.0"
+# Testing Commands
+poetry run test-models        # Test basic model chat functionality
+poetry run test-structured    # Test structured chat models
+poetry run test-pipeline     # Run complete pipeline test
 
-models:
-  default:
-    temperature: 0.7
-    max_tokens: 2000
-    model: "gpt-4"
-
-api:
-  base_url: "https://api.openai.com/v1"
-  timeout: 30
-  key: ${OPENAI_API_KEY}  # Uses environment variable
-
-output:
-  base_dir: "output"
-  file_format: "json"
-
-logging:
-  level: "INFO"
+# Analysis Commands
+poetry run analyze-scores    # Analyze evaluation scores
+poetry run generate-random-annotations  # Generate random annotations for testing
 ```
 
-### Environment Variables (`.env`)
+Each command supports various options. Use `--help` for details:
+```bash
+poetry run evaluate --help
+poetry run continue-eval --help
+# etc.
+```
 
-Sensitive information and environment-specific settings are stored in the `.env` file:
+## Configuration
+
+The project uses a comprehensive configuration system combining YAML files and environment variables.
+
+### Configuration Files
+
+1. **Main Configuration** (`config/config.yaml`):
+   - Project settings
+   - Model configurations
+   - API settings
+   - Output and logging preferences
+
+2. **Evaluation Configs** (`data/eval_configs/`):
+   - Metric definitions
+   - Evaluation techniques
+   - Run-specific settings
+
+3. **Technique Configs** (`data/technique_configs/`):
+   - Method-specific configurations
+   - Model mappings
+   - Prompt configurations
+
+4. **Environment Variables** (`.env`):
 ```ini
 # Required API Keys
 OPENAI_API_KEY=your-actual-openai-api-key
@@ -267,12 +312,34 @@ ANTHROPIC_API_KEY=your-actual-anthropic-api-key
 OPENAI_ORG_ID=your-org-id
 ```
 
+### Evaluation Configuration
+
+Evaluation configs specify which metrics to evaluate and how:
+
+```yaml
+version: 003
+metrics_file_name: metrics_002
+run_output_folder_path: output/eval_runs
+
+metrics:
+  task-is-clear:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini
+  task-is-solvable:
+    eval_techniques:
+      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini
+```
+
+Technique IDs follow the format:
+- `method/prompt-type/version/model`
+- Example: `llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini`
+
 ### Using Configuration in Code
 
-The configuration system uses a custom `DotDict` class that provides both dot notation and dictionary-style access to configuration values:
+The configuration system provides both dot notation and dictionary-style access:
 
 ```python
-from exercise_eval.config import config
+from src.config import config
 
 # Dot notation (recommended)
 print(config.project.name)
@@ -282,51 +349,17 @@ print(config.models.default.temperature)
 print(config["project"]["name"])
 print(config["models"]["default"]["temperature"])
 
-# Accessing model configurations
-for model_name in config.models.available_models.keys():
-    model_config = config.models.available_models[model_name]
-    print(f"Model: {model_name}")
-    print(f"  Type: {model_config.model_type}")
-    print(f"  API Version: {model_config.api_version}")
-
 # Using get() with default values
 debug_level = config.logging.console.get("level", "INFO")
 
-# Converting to regular dictionary if needed
-config_dict = config.to_dict()
-
-# Iterating over configuration sections
-for section, settings in config.items():
-    print(f"Section: {section}")
-    for key, value in settings.items():
-        print(f"  {key}: {value}")
-
-# Checking for existence of configuration options
+# Checking for existence
 if hasattr(config.models, "custom_settings"):
     custom_settings = config.models.custom_settings
-else:
-    custom_settings = {}
-
-# Getting all available models
-available_models = list(config.models.available_models.keys())
-
-# Working with nested configurations
-api_config = config.apis.azure_openai
-print(f"API Base URL: {api_config.base_url}")
-print(f"API Timeout: {api_config.timeout}")
 ```
 
-The configuration system automatically:
-- Loads values from `config/config.yaml`
-- Substitutes environment variables (e.g., `${OPENAI_API_KEY}` becomes the actual key from `.env`)
-- Provides nested access to all configuration values
-- Supports dictionary-like operations (keys(), values(), items(), get())
-- Allows iteration over configuration sections
-- Maintains type hints and IDE autocompletion support
+### Best Practices
 
-#### Best Practices
-
-1. **Prefer Dot Notation**:
+1. **Use Dot Notation**:
    ```python
    # Good: Clear and concise
    model_type = config.models.default.model_type
@@ -335,203 +368,142 @@ The configuration system automatically:
    model_type = config["models"]["default"]["model_type"]
    ```
 
-2. **Use get() for Optional Values**:
+2. **Handle Optional Values**:
    ```python
-   # Good: Provides default value if key doesn't exist
+   # Good: Provides default value
    timeout = config.api.get("timeout", 30)
 
    # Avoid: May raise AttributeError
    timeout = config.api.timeout
    ```
 
-3. **Check for Existence**:
-   ```python
-   # Good: Safe checking for optional sections
-   if hasattr(config.models, "experimental"):
-       experimental_config = config.models.experimental
-   ```
-
-4. **Type Safety**:
-   ```python
-   # The configuration system preserves types from YAML
-   temperature: float = config.models.default.temperature
-   max_tokens: int = config.models.default.max_tokens
-   model_name: str = config.models.default.model
-   ```
-
-5. **Working with Lists/Dictionaries**:
-   ```python
-   # Iterating over models
-   for model_name, model_config in config.models.available_models.items():
-       if model_config.model_type == "chat":
-           print(f"{model_name} is a chat model")
-   ```
-
-6. **Converting to Dictionary**:
-   ```python
-   # When you need a regular dictionary (e.g., for serialization)
-   config_dict = config.to_dict()
-   import json
-   json.dumps(config_dict)
-   ```
-
-### Adding New Configuration
-
-To add new configuration options:
-
-1. Simply add them to `config/config.yaml`:
-   ```yaml
-   new_feature:
-     setting1: value1
-     setting2: value2
-   ```
-
-2. Use them in your code:
-   ```python
-   from exercise_eval import config
-
-   value = config.new_feature.setting1
-   ```
-
-### Environment Variable Substitution
-
-Use environment variables in `config.yaml` with `${VAR_NAME}` syntax:
-```yaml
-api:
-  key: ${OPENAI_API_KEY}  # Will be replaced with value from .env
-```
-
-### Evaluation Method Configuration
-
-Each evaluation method can be configured through the evaluation config files in `data/eval_configs/`. The technique ID format is method-specific. For example, the LLM-as-a-judge method uses:
-
-```yaml
-metrics:
-  task-is-clear:
-    eval_techniques:
-      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini
-      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o
-```
-
-The technique ID format is:
-- `method_name/prompt_type/prompt_version/model`
-- Example: `llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini`
+3. **Configuration Updates**:
+   - Add new settings to appropriate config files
+   - Document changes in comments
+   - Use version numbers for breaking changes
+   - Keep environment variables in `.env`
 
 ## Evaluation System
 
 The project includes a comprehensive evaluation system for assessing programming exercises:
 
-### Evaluation Configuration
+### Task Management
 
-Evaluation is configured through YAML files in `data/eval_configs/`. Each config file specifies:
-- The metrics to evaluate
-- The evaluation techniques to use for each metric
-- Output paths and other settings
+The evaluation system uses a task-based approach for processing evaluations:
 
-Example evaluation config (`data/eval_configs/eval_config_003_only_exercise_used.yaml`):
-```yaml
-version: 003
-metrics_file_name: metrics_002
-run_output_folder_path: output/eval_runs
+1. **Task Creation**: Each evaluation technique creates tasks with unique IDs
+2. **Task Processing**: Tasks are processed asynchronously in batches
+3. **Result Aggregation**: Results are grouped by exercise and metric
+4. **Progress Tracking**: Real-time progress updates with success rates
 
-metric_methods:
-  task-is-clear:
-    eval_techniques:
-      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini
-  task-is-solvable:
-    eval_techniques:
-      - llm-as-a-judge/exercise-only-categorical/v001/gpt-4o-mini
+Features:
+- Duplicate task detection
+- Automatic task resumption
+- Detailed error tracking
+- Progress visualization
+- Task status persistence
+
+### Evaluation Flow
+
+1. **Configuration Loading**:
+   ```python
+   from src.config import config
+   from src.schemas.evaluation_schema import EvaluationConfig
+
+   # Load evaluation config
+   eval_config = EvaluationConfig.from_file("data/eval_configs/your_config.yaml")
+   ```
+
+2. **Task Creation**:
+   ```python
+   # Tasks are created for each exercise and metric
+   task_ids = create_evaluation_tasks(
+       exercises=exercises,
+       metrics=eval_config.metrics,
+       technique_configs=technique_configs
+   )
+   ```
+
+3. **Task Processing**:
+   ```python
+   # Process tasks with progress tracking
+   results = await task_manager.process_tasks(
+       task_ids=task_ids,
+       show_progress=True
+   )
+   ```
+
+4. **Result Handling**:
+   ```python
+   # Results are automatically grouped and saved
+   output = EvaluationOutput(
+       results=results,
+       metadata=run_metadata,
+       errors=error_list
+   )
+   ```
+
+### Output Structure
+
+Results are organized in the `output/` directory:
+```
+output/
+├── eval_runs/
+│   ├── 2024-03-15_14-30-00/
+│   │   ├── results.json       # Evaluation results
+│   │   ├── failed_tasks.json  # Failed task details
+│   │   └── metadata.json      # Run information
+│   └── 2024-03-15_14-30-00_rerun/  # Continuation run
+├── aggregated/
+│   └── combined_results.json  # Aggregated results
+└── analysis/
+    └── analysis_results.json  # Analysis output
 ```
 
-Each technique ID follows the format: `method/prompt-type/version/model`, for example:
-- `llm-as-a-judge`: The evaluation method
-- `exercise-only-categorical`: Type of prompt to use
-- `v001`: Version of the prompt
-- `gpt-4o-mini`: Model to use for evaluation
+### Error Handling
 
-### Versioned Metrics (`data/metric_versions/`)
+The system provides comprehensive error handling:
 
-Metrics are versioned and stored in JSON format:
-```json
-{
-  "version": "002",
-  "metrics": [
-    {
-      "metric_id": "task-is-clear",
-      "human_metric": "Clarity",
-      "definition": "Indicates whether the task is formulated clearly...",
-      "rating": "1: This is the case\n0: Student does not clearly know what they have to do.",
-      "category": "Clarity and Specificity",
-      "control_type": "checkbox"
-    }
-    // ... other metrics
-  ]
-}
-```
+1. **Task-Level Errors**:
+   - Invalid input validation
+   - API failures
+   - Timeout issues
+   - Model errors
 
-### Technique Configuration
+2. **Run-Level Errors**:
+   - Configuration issues
+   - File system errors
+   - Resource constraints
 
-The technique configuration file (`data/technique_configs/technique_config_001.yaml`) defines the evaluation techniques that can be used to evaluate exercises. Each technique has a unique identifier and configuration:
+3. **Error Tracking**:
+   - Detailed error messages
+   - Stack traces for debugging
+   - Error categorization
+   - Failed task logging
 
-```yaml
-techniques:
-  llm-as-a-judge/exercise-only-categorical:
-    method: llm-as-a-judge
-    config:
-      models:
-        - gpt-4-1106-preview
-      prompt_id: exercise-only-categorical
-```
+### Continuing Evaluation
 
-The configuration includes:
-- `method`: The evaluation method to use (e.g., `llm-as-a-judge`)
-- `config`: Configuration specific to the evaluation method
-  - `models`: List of models to use for evaluation
-  - `prompt_id`: ID of the prompt template to use
+The `continue-eval` command provides several features:
 
-### Using the Evaluation System
+1. **Task Recovery**:
+   - Loads previous task states
+   - Identifies incomplete tasks
+   - Preserves successful results
 
-```python
-from src.run_eval import evaluate_exercise
+2. **Configuration Validation**:
+   - Checks metric compatibility
+   - Validates technique configs
+   - Ensures data consistency
 
-# Evaluate an exercise
-result = evaluate_exercise(
-    exercise="Write a function that calculates the factorial of a number recursively.",
-    solution="def factorial(n): return 1 if n <= 1 else n * factorial(n-1)",
-    prompt_name="llm_as_a_judge/evaluate_exercise",
-    version=1  # Optional version number
-)
+3. **Progress Management**:
+   - Shows completion percentage
+   - Tracks success/failure rates
+   - Estimates remaining time
 
-# The result will be either a string or a structured output (BaseModel)
-if isinstance(result, BaseModel):
-    print(f"Score: {result.score}/10")
-    print(f"Feedback: {result.feedback}")
-    if hasattr(result, "errors"):
-        print(f"Errors: {result.errors}")
-    if hasattr(result, "suggestions"):
-        print(f"Suggestions: {result.suggestions}")
-```
-
-### Model Support
-
-The evaluation system supports various model types:
-- Chat models (e.g., GPT-4)
-- Reasoning chat models (e.g., Claude)
-- Embedding models
-- Image models (for future use)
-
-Each model can be configured with specific parameters:
-```yaml
-gpt-4o:
-  deployment_name: "Ethel_4o"
-  api_version: "2024-10-21"
-  model_type: "chat"
-  supports_streaming: true
-  supports_temperature_setting: true
-  supports_structured_output: true
-  supports_max_tokens: true
-  max_tokens_param_location: "directly_in_model_call"
-```
+4. **Result Integration**:
+   - Merges new results
+   - Updates run metadata
+   - Maintains error logs
 
 ## Development
 

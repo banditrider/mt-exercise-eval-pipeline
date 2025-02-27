@@ -5,7 +5,7 @@ import json
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import Any, Dict, Optional, Union
+from typing import Any, Dict, List, Optional, Union
 
 import aiofiles  # type: ignore[import-untyped]
 import yaml
@@ -67,23 +67,29 @@ class OutputWriter:
     writing of evaluation results in an asynchronous, thread-safe manner.
     """
 
-    def __init__(self, lock_timeout: float = 30.0, max_retries: int = 3):
+    def __init__(
+        self, lock_timeout: float = 30.0, max_retries: int = 3, is_continuation: bool = False
+    ):
         """Initialize the output writer.
 
         Args:
             lock_timeout: Maximum time in seconds to wait for a file lock
             max_retries: Maximum number of times to retry a failed write
+            is_continuation: Whether this is a continuation run
         """
-        self.timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        self.timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")  # Default timestamp
+        self.file_prefix = ""
         self.run_dir: Optional[Path] = None
         self._file_locks: Dict[str, asyncio.Lock] = {}
         self.lock_timeout = lock_timeout
         self.max_retries = max_retries
+        self.is_continuation = is_continuation
 
     async def initialize(self) -> None:
         """Initialize the output directory structure."""
         output_dir = get_output_dir()
-        self.run_dir = output_dir / "results" / self.timestamp
+        if not self.run_dir:  # Only set run_dir if it hasn't been set manually
+            self.run_dir = output_dir / "results" / self.timestamp
         await ensure_directory(self.run_dir)
         logger.debug(f"Created output directory: {self.run_dir}")
 
@@ -214,7 +220,7 @@ class OutputWriter:
         if not self.run_dir:
             raise RuntimeError("Output writer not initialized")
 
-        filepath = self.run_dir / "failed_tasks.jsonl"
+        filepath = self.run_dir / self.construct_filename("failed_tasks.jsonl")
         await self.append_jsonl(filepath, entry.model_dump())
 
     async def append_successful_task(self, entry: SuccessfulTaskEntry) -> None:
@@ -226,7 +232,7 @@ class OutputWriter:
         if not self.run_dir:
             raise RuntimeError("Output writer not initialized")
 
-        filepath = self.run_dir / "successful_tasks.jsonl"
+        filepath = self.run_dir / self.construct_filename("successful_tasks.jsonl")
         await self.append_jsonl(filepath, entry.model_dump())
 
     async def append_skipped_task(self, entry: SkippedTaskEntry) -> None:
@@ -238,7 +244,7 @@ class OutputWriter:
         if not self.run_dir:
             raise RuntimeError("Output writer not initialized")
 
-        filepath = self.run_dir / "skipped_tasks.jsonl"
+        filepath = self.run_dir / self.construct_filename("skipped_tasks.jsonl")
         await self.append_jsonl(filepath, entry.model_dump())
 
     async def write_run_config(self, config_dict: Dict[str, Any]) -> None:
@@ -250,7 +256,7 @@ class OutputWriter:
         if not self.run_dir:
             raise RuntimeError("Output writer not initialized")
 
-        config_file = self.run_dir / "config.json"
+        config_file = self.run_dir / self.construct_filename("config.json")
         await ensure_directory(self.run_dir)
 
         try:
@@ -345,3 +351,48 @@ class OutputWriter:
                 if acquired:
                     lock.release()
                     logger.debug(f"Released lock for {result_file}")
+
+    def construct_filename(self, filename: str) -> str:
+        """Construct a filename with the file prefix.
+
+        Args:
+            filename: The filename to construct
+        """
+        return f"{self.file_prefix}{filename}"
+
+    async def write_evaluation_stats(self, stats_data: Dict[str, Any]) -> None:
+        """Write evaluation stats to a file.
+
+        Args:
+            stats_data: Evaluation stats to write
+        """
+        if not self.run_dir:
+            raise RuntimeError("Output writer not initialized")
+
+        stats_file = self.run_dir / self.construct_filename("evaluation_stats.json")
+
+        try:
+            async with aiofiles.open(stats_file, "w") as f:
+                await f.write(self._serialize_data(stats_data))
+            logger.debug(f"Wrote evaluation stats to {stats_file}")
+        except Exception as e:
+            logger.error(f"Error writing evaluation stats: {e}")
+            raise
+
+    async def write_task_ids(self, task_ids: List[str]) -> None:
+        """Write task IDs to a file.
+
+        Args:
+            task_ids: List of task IDs to write
+        """
+        if not self.run_dir:
+            raise RuntimeError("Output writer not initialized")
+
+        task_ids_file = self.run_dir / self.construct_filename("planned_tasks.txt")
+        try:
+            async with aiofiles.open(task_ids_file, "w") as f:
+                await f.write("\n".join(task_ids))
+            logger.debug(f"Wrote planned task IDs to {task_ids_file}")
+        except Exception as e:
+            logger.error(f"Error writing task IDs: {e}")
+            raise

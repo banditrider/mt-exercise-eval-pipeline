@@ -290,7 +290,7 @@ def format_prompt(prompt: Prompt, **kwargs: Any) -> str:
 
     extra_vars = set(kwargs.keys()) - set(prompt.config.input_schema.field_definitions.keys())
     if extra_vars:
-        logger.warning(f"Extra variables provided but not used in template: {extra_vars}")
+        logger.debug(f"Extra variables provided but not used in template: {extra_vars}")
 
     # Convert None values to empty strings
     kwargs = {k: "" if v is None else v for k, v in kwargs.items()}

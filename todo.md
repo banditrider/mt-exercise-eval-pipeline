@@ -5,8 +5,8 @@
 - [x] Implement Metric: Simple solution verification (LLM returns directly if solution is correct or not)
     - [x] Implement solution checking for numerical exercises with o3-mini
     - [x] Implement solution checking for radiobutton exercises with o3-mini
-- [ ] Fix problematic evaluation of metrics
-    - [ ] Expected Bloom level:
+- [x] Fix problematic evaluation of metrics
+    - [x] Expected Bloom level:
         - [x] Fix prompt template to use string type score -> v002 prompts
         - [x] Update metric definition to clearly state that the Bloom level refers to what kind of Bloom level is needed for SOLVING the generated exercise according the the chat hsitory, not what cognitive level is required in GENERATING the exercise. + Fixed by fixing rating type as str for reasoning prompt; and included the rating scale in the prompt (was missing/unhelpful before)
         - [x] expected-bloom-level/expert/kortemeyer	236	(2-4) available - other nAs? -> Included now
@@ -15,26 +15,29 @@
     - [x] expected-student-difficulty-level: Why only 186 samples? Invalids/nAs? -> nAs were excluded from loading human dfataset; str and numeric_str were differentiated
     - [ ] llm-solution-is-correct: Check discrepancies - are those the exercises with missing solutions?
     - [x] For all metrics and prompts: Add metric definition to prompt v002 (was missing before)
-- [ ] Rerun skipped tasks
+- [ ] Rerun skipped & failed tasks
+    - [x] Build a continuation functionality (based on successful_tasks.jsonl - diff with full task list - calculated in the beginning)
+    - [ ] Rerun and skipped and failed tasks
+    - [ ] Merge them into the original run folders
+
 - [ ] Include Overall Precision/Recall in Agreement Report; Sort by f1
 - [ ] Evaluate student feedback - avg
-- [ ] Rerunning failed tasks
 
 
 # Should
-
+- [ ] Rerun ecpexted bloom levels and difficulty levels with more aggressive 'na' instructions (should more aggressively vote for nA).
 - [ ] Implement Missing Metrics
     - [ ] Calculate gap metrics
     - [ ] Include llm-solution-generated
-- [ ] More sophisticated solution verification: LLM solves task, check for solution correctness comes afterwards. Especially for MCQ exercises.
-- [ ] Calculate and analyze gap metrics
 - [x] Get reasoning versions of exercise only prompts to work
-- [ ] Metric eval improvements
-    - [ ] Solution generation: Improve instructions for mcq exercises.
+
 
 # Want
-
-
+- [ ] Metric eval improvements
+    - [ ] Solution generation: Improve instructions for mcq exercises.
+- [ ] More sophisticated solution verification: LLM solves task, check for solution correctness comes afterwards. Especially for MCQ exercises.
+- [ ] Rebuild aggregation to create individual score entries in one file (similar to current analyze score implementation)
+- [ ] Fix: evaluation_stats.json in output runs
 
 
 # Won't
@@ -46,3 +49,11 @@
 19:58:01 - WARNING - exercise_eval.src.utils.evaluation - run_evaluation -   - numerical: 20 exercises skipped
 19:58:01 - WARNING - exercise_eval.src.utils.evaluation - run_evaluation -   - radio_button: 15 exercises skipped
 ```
+
+- [ ] Make sure run evaluation paramterers passed via cmd line are handled correctly - or just remove the config via command line
+- [ ] Refactor run_evaluation_with_task_ids in evaluation.py:
+    - [ ] Split up run_evaluation_with_task_ids into multiple functions and wrap different loops with different progrss bars.
+    - [ ] Currently, the big progress bar includes also data prep which is not necessary.
+    - [ ] Also, grouping by exercise is not necessary and the progress bar should show progress for each individual task.
+    - [ ] No exercise validation at this place. Do this while collecting tasks.
+- [ ] Continue task functionality; use planned_tasks.txt if available for diff with successful_tasks.jsonl
