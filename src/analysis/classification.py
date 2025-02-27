@@ -573,7 +573,9 @@ class ClassificationAnalysis(AnalysisStep[ClassificationResult]):
                     valid_numeric_values = set()
                     if hasattr(metric_type, "get_valid_annotation_values"):
                         valid_numeric_values = {
-                            val for val in metric_type.get_valid_annotation_values() if val.isdigit()
+                            val
+                            for val in metric_type.get_valid_annotation_values()
+                            if val.isdigit()
                         }
 
                     # Log warning if no valid numeric values were found
