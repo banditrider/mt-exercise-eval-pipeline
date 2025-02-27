@@ -29,6 +29,7 @@ import json
 import logging
 import os
 from collections import defaultdict
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, NamedTuple, Optional, Set, Tuple, Union
 
@@ -37,7 +38,14 @@ from tqdm.auto import tqdm
 
 from src.schemas.dataset_schema import Dataset
 from src.schemas.metric_config_schema import MetricsConfig
-from src.schemas.metrics_schema import METRIC_TYPE_MAPPING, MetricEnum, validate_strict_bool
+from src.schemas.metrics_schema import (
+    METRIC_TYPE_MAPPING,
+    BloomLevel,
+    DifficultyLevel,
+    ExerciseRelevance,
+    MetricEnum,
+    validate_strict_bool,
+)
 from src.utils.logger import get_logger
 from src.utils.paths import get_output_dir, get_run_dir
 
@@ -369,6 +377,214 @@ def calculate_agreement(
     return (matches / len(common_ids) * 100), len(common_ids)
 
 
+def calculate_precision_recall_f1(
+    true_positives: int, false_positives: int, false_negatives: int
+) -> Tuple[float, float, float]:
+    """Calculate precision, recall, and F1 score.
+
+    Args:
+        true_positives: Number of true positives
+        false_positives: Number of false positives
+        false_negatives: Number of false negatives
+
+    Returns:
+        Tuple of (precision, recall, f1)
+    """
+    precision = (
+        true_positives / (true_positives + false_positives)
+        if (true_positives + false_positives) > 0
+        else 0.0
+    )
+    recall = (
+        true_positives / (true_positives + false_negatives)
+        if (true_positives + false_negatives) > 0
+        else 0.0
+    )
+    f1 = 2 * (precision * recall) / (precision + recall) if (precision + recall) > 0 else 0.0
+    return precision, recall, f1
+
+
+def calculate_boolean_metrics(
+    entries1: List[ScoreEntry], entries2: List[ScoreEntry]
+) -> Tuple[float, float, float]:
+    """Calculate precision, recall, and F1 score for boolean metrics.
+
+    Args:
+        entries1: First list of score entries
+        entries2: Second list of score entries (typically expert annotations)
+
+    Returns:
+        Tuple of (precision, recall, f1)
+    """
+    # Log initial counts
+    logger.info(f"Initial entries - Technique: {len(entries1)}, Expert: {len(entries2)}")
+
+    # Create dictionary of normalized scores by exercise_id for quick lookup
+    scores1 = {}
+    scores2 = {}
+
+    # First normalize all scores and filter out non-boolean values
+    for entry in entries1:
+        score = normalize_score(entry.score, entry.metric_id)
+        if score in (True, False):  # Only accept actual boolean values
+            scores1[entry.exercise_id] = score
+
+    for entry in entries2:
+        score = normalize_score(entry.score, entry.metric_id)
+        if score in (True, False):  # Only accept actual boolean values
+            scores2[entry.exercise_id] = score
+
+    logger.info(
+        f"After normalization and boolean filtering - Technique: {len(scores1)}, Expert: {len(scores2)}"
+    )
+    logger.debug(f"Technique exercise IDs: {list(scores1.keys())[:5]} ...")
+    logger.debug(f"Expert exercise IDs: {list(scores2.keys())[:5]} ...")
+
+    # Find common exercise IDs
+    common_ids = set(scores1.keys()) & set(scores2.keys())
+    if not common_ids:
+        logger.warning("No common exercise IDs found between entries")
+        return 0.0, 0.0, 0.0
+
+    logger.info(f"Found {len(common_ids)} common exercises for boolean metric")
+    logger.debug(f"Sample of common IDs: {list(common_ids)[:5]} ...")
+
+    # Count true positives, false positives, and false negatives
+    true_positives = 0
+    false_positives = 0
+    false_negatives = 0
+
+    for eid in common_ids:
+        score1 = scores1[eid]
+        score2 = scores2[eid]
+
+        if score2 is True:  # Expert says True
+            if score1 is True:
+                true_positives += 1
+            else:
+                false_negatives += 1
+        else:  # Expert says False
+            if score1 is True:
+                false_positives += 1
+
+    logger.info(f"Boolean metrics: TP={true_positives}, FP={false_positives}, FN={false_negatives}")
+    logger.info(
+        f"Expert scores - True: {sum(1 for eid in common_ids if scores2[eid] is True)}, False: {sum(1 for eid in common_ids if scores2[eid] is False)}"
+    )
+    logger.info(
+        f"Technique scores - True: {sum(1 for eid in common_ids if scores1[eid] is True)}, False: {sum(1 for eid in common_ids if scores1[eid] is False)}"
+    )
+
+    # Sample some scores for debugging
+    sample_size = min(5, len(common_ids))
+    sample_ids = list(common_ids)[:sample_size]
+    for eid in sample_ids:
+        logger.debug(f"Exercise {eid}: Expert={scores2[eid]}, Technique={scores1[eid]}")
+
+    return calculate_precision_recall_f1(true_positives, false_positives, false_negatives)
+
+
+def calculate_enum_metrics(
+    entries1: List[ScoreEntry], entries2: List[ScoreEntry]
+) -> Tuple[float, float, float]:
+    """Calculate macro-averaged precision, recall, and F1 score for enum metrics.
+
+    Args:
+        entries1: First list of score entries
+        entries2: Second list of score entries (typically expert annotations)
+
+    Returns:
+        Tuple of (macro_precision, macro_recall, macro_f1)
+    """
+    # Create dictionary of normalized scores by exercise_id for quick lookup
+    scores1 = {e.exercise_id: normalize_score(e.score, e.metric_id) for e in entries1}
+    scores2 = {e.exercise_id: normalize_score(e.score, e.metric_id) for e in entries2}
+
+    # Find common exercise IDs
+    common_ids = set(scores1.keys()) & set(scores2.keys())
+    if not common_ids:
+        logger.warning("No common exercise IDs found between entries")
+        return 0.0, 0.0, 0.0
+
+    logger.info(f"Found {len(common_ids)} common exercises for enum metric")
+
+    # Get all unique values from expert annotations (entries2)
+    expert_values = set()
+    for eid in common_ids:
+        score2 = scores2[eid]
+        if score2 is not None:
+            expert_values.add(score2)
+
+    # Remove special values like 'not_set', 'nA', 'invalid'
+    special_values = {"not_set", "nA", "invalid", None}
+    valid_values = {v for v in expert_values if str(v).lower() not in special_values}
+
+    if not valid_values:
+        logger.warning("No valid values found after filtering special values")
+        return 0.0, 0.0, 0.0
+
+    logger.info(f"Found {len(valid_values)} valid unique values: {valid_values}")
+
+    # Calculate metrics for each value
+    precisions = []
+    recalls = []
+    f1s = []
+
+    for value in valid_values:
+        # For this value, calculate true positives, false positives, and false negatives
+        true_positives = 0
+        false_positives = 0
+        false_negatives = 0
+
+        for eid in common_ids:
+            score1 = scores1[eid]
+            score2 = scores2[eid]
+
+            # Skip if either score is None or a special value
+            if (
+                score1 is None
+                or score2 is None
+                or str(score1).lower() in special_values
+                or str(score2).lower() in special_values
+            ):
+                continue
+
+            if score2 == value:  # Expert assigned this value
+                if score1 == value:
+                    true_positives += 1
+                else:
+                    false_negatives += 1
+            elif (
+                score1 == value
+            ):  # Expert assigned different value but technique assigned this value
+                false_positives += 1
+
+        logger.info(
+            f"Enum value {value}: TP={true_positives}, FP={false_positives}, FN={false_negatives}"
+        )
+
+        # Calculate metrics for this value
+        precision, recall, f1 = calculate_precision_recall_f1(
+            true_positives, false_positives, false_negatives
+        )
+        precisions.append(precision)
+        recalls.append(recall)
+        f1s.append(f1)
+
+        logger.info(f"Metrics for value {value}: P={precision:.3f}, R={recall:.3f}, F1={f1:.3f}")
+
+    # Calculate macro averages
+    macro_precision = sum(precisions) / len(precisions) if precisions else 0.0
+    macro_recall = sum(recalls) / len(recalls) if recalls else 0.0
+    macro_f1 = sum(f1s) / len(f1s) if f1s else 0.0
+
+    logger.info(
+        f"Final macro-averaged metrics: P={macro_precision:.3f}, R={macro_recall:.3f}, F1={macro_f1:.3f}"
+    )
+
+    return macro_precision, macro_recall, macro_f1
+
+
 def analyze_scores(scores: List[ScoreEntry]) -> Dict:
     """Analyze scores from evaluation results.
 
@@ -391,6 +607,9 @@ def analyze_scores(scores: List[ScoreEntry]) -> Dict:
     for key, entries in metrics_data.items():
         metric_id = key.split("/")[0]
         technique_id = key.split("/")[1]
+
+        # Normalize metric ID by replacing hyphens with underscores
+        normalized_metric_id = metric_id.replace("-", "_")
 
         # Get valid answer types for this metric
         try:
@@ -436,9 +655,37 @@ def analyze_scores(scores: List[ScoreEntry]) -> Dict:
                 agreement_pct, total_compared = calculate_agreement(
                     filtered_entries, filtered_expert_entries
                 )
+
+                # Calculate precision, recall, and F1 based on metric type
+                metric_type = METRIC_TYPE_MAPPING.get(normalized_metric_id)
+                logger.info(f"Processing metric {metric_id} with type {metric_type}")
+
+                if metric_type == bool:
+                    logger.info(f"Calculating boolean metrics for {metric_id}")
+                    precision, recall, f1 = calculate_boolean_metrics(
+                        filtered_entries, filtered_expert_entries
+                    )
+                    logger.info(
+                        f"Boolean metrics for {metric_id}: P={precision:.3f}, R={recall:.3f}, F1={f1:.3f}"
+                    )
+                elif metric_type in (BloomLevel, DifficultyLevel, ExerciseRelevance):
+                    logger.info(f"Calculating enum metrics for {metric_id}")
+                    precision, recall, f1 = calculate_enum_metrics(
+                        filtered_entries, filtered_expert_entries
+                    )
+                    logger.info(
+                        f"Enum metrics for {metric_id}: P={precision:.3f}, R={recall:.3f}, F1={f1:.3f}"
+                    )
+                else:
+                    logger.warning(f"Unknown metric type for {metric_id}: {metric_type}")
+                    precision, recall, f1 = 0.0, 0.0, 0.0
+
                 stats["agreements"]["overall"] = {
                     "percentage": agreement_pct,
                     "total_compared": total_compared,
+                    "precision": precision,
+                    "recall": recall,
+                    "f1": f1,
                 }
 
                 # Calculate agreement by answer type (only for valid types)
@@ -557,11 +804,34 @@ def normalize_id(id_str: str) -> str:
     return id_str.replace("/", "_").replace(":", "_")
 
 
-def generate_markdown_report(results: Dict, num_examples: int = 3) -> str:
+def save_markdown_report(markdown: str, timestamps: List[str]) -> Path:
+    """Save the markdown report to a file.
+
+    Args:
+        markdown: The markdown content to save
+        timestamps: List of timestamps of the evaluation runs
+
+    Returns:
+        Path to the saved markdown file
+    """
+    output_dir = get_output_dir() / "score_reports"
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    # Create current timestamp for the filename
+    current_timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    output_file = output_dir / f"{current_timestamp}_aggregated_scores.md"
+    with open(output_file, "w", encoding="utf-8") as f:
+        f.write(markdown)
+
+    return output_file
+
+
+def generate_markdown_report(results: Dict, timestamps: List[str], num_examples: int = 3) -> str:
     """Generate a markdown report of the analysis results.
 
     Args:
         results: Analysis results dictionary
+        timestamps: List of timestamps of the evaluation runs included in the analysis
         num_examples: Number of example values to show
 
     Returns:
@@ -576,6 +846,12 @@ def generate_markdown_report(results: Dict, num_examples: int = 3) -> str:
 
     # Build markdown string
     md = ["# Score Analysis Report\n"]
+
+    # Add included timestamps
+    md.append("## Included Evaluation Runs\n")
+    for timestamp in sorted(timestamps):
+        md.append(f"- `{timestamp}`\n")
+    md.append("\n")
 
     # First create the statistics table (using filtered entries)
     md.append("## Score Statistics by Metric and Technique\n")
@@ -763,7 +1039,7 @@ def generate_markdown_report(results: Dict, num_examples: int = 3) -> str:
     md.append("\n## Agreement Rankings by Metric\n")
 
     md.append(
-        """Agreement scores are calculated by comparing each technique's evaluations with expert annotations (expert/kortemeyer). The following types of agreement are calculated:
+        """Agreement scores are calculated by comparing each technique's evaluations with expert annotations (expert/kortemeyer). The following metrics are calculated:
 
 1. **Overall Agreement**: The percentage of exercises where a technique's score exactly matches the expert's score.
    - Formula: Agreement % = (number of matching scores / total number of compared exercises) × 100
@@ -771,17 +1047,31 @@ def generate_markdown_report(results: Dict, num_examples: int = 3) -> str:
    - For boolean scores: exact match required (True == True, False == False)
    - For ordinal scores (e.g., Bloom levels): exact string match required after normalization
 
-2. **Agreement by Answer Type**: Separate agreement percentages for each exercise type (numerical/radio_button):
+2. **Precision, Recall, and F1 Score**:
+   - For boolean metrics:
+     - True Positive (TP): Cases where both technique and expert say True
+     - False Positive (FP): Cases where technique says True but expert says False
+     - False Negative (FN): Cases where technique says False but expert says True
+     - Precision = TP / (TP + FP)
+     - Recall = TP / (TP + FN)
+     - F1 = 2 * (Precision * Recall) / (Precision + Recall)
+   - For enum metrics (e.g., Bloom levels):
+     - Calculated using macro-averaging
+     - For each possible value, calculate precision/recall/F1 treating it as a binary classification
+     - Final score is the average across all values
+     - Special values like 'not_set', 'nA', 'invalid' are excluded
+
+3. **Agreement by Answer Type**: Separate agreement percentages for each exercise type (numerical/radio_button):
    - Formula for each type: (matches for type / total exercises of that type) × 100
    - Only exercises with valid answer types for the metric are included
    - Example: If a metric only accepts radio_button answers, numerical exercises are filtered out
 
-3. **Agreement by Score Value**: For each expert-assigned score value:
+4. **Agreement by Score Value**: For each expert-assigned score value:
    - Formula: (matches for score S / total exercises where expert gave score S) × 100
    - Calculated separately for each answer type
    - Example: For score value 1: (number of matches where expert gave 1 / total times expert gave 1) × 100
 
-4. **Agreement by Date**: Agreement percentages for each date in student_id:
+5. **Agreement by Date**: Agreement percentages for each date in student_id:
    - Formula: (matches for date D / total exercises from date D) × 100
    - Uses filtered entries based on valid answer types
    - Helps track consistency or drift over time
@@ -846,6 +1136,11 @@ Notes:
                     overall_pct = overall_agreement.get("percentage", 0.0)
                     total_compared = overall_agreement.get("total_compared", 0)
 
+                    # Get precision, recall, and F1 scores
+                    precision = agreements["overall"].get("precision", 0.0)
+                    recall = agreements["overall"].get("recall", 0.0)
+                    f1 = agreements["overall"].get("f1", 0.0)
+
                     # Get answer type agreements and specific score agreements
                     answer_type_agreements = {}
                     score_agreements_by_type: Dict[str, Dict[str, Tuple[float, int]]] = {}
@@ -897,16 +1192,28 @@ Notes:
                             "date_agreements": date_agreements,
                             "score_agreements": score_agreements,
                             "avg_latency": stats.get("latency"),
+                            "precision": precision,
+                            "recall": recall,
+                            "f1": f1,
                         }
                     )
 
-        # Sort by overall agreement percentage in descending order
-        technique_agreements.sort(key=lambda x: x["overall_pct"], reverse=True)
+        # Sort by F1 score first, then by overall agreement percentage
+        technique_agreements.sort(key=lambda x: (x["f1"], x["overall_pct"]), reverse=True)
 
         # Create the ranking table
         if technique_agreements:
             # Add table header
-            header = ["Rank", "Technique", "Overall %", "Samples", "Avg Latency"]
+            header = [
+                "Rank",
+                "Technique",
+                "Overall %",
+                "Precision",
+                "Recall",
+                "F1",
+                "Samples",
+                "Avg Latency",
+            ]
 
             # Add answer type columns
             for atype in sorted(expert_answer_types):
@@ -936,6 +1243,9 @@ Notes:
                     str(rank),
                     agreement["technique_id"],
                     f"{agreement['overall_pct']:.1f}%<br><sub>of {agreement['total_compared']}</sub>",
+                    f"{agreement['precision']:.3f}",
+                    f"{agreement['recall']:.3f}",
+                    f"{agreement['f1']:.3f}",
                     str(agreement["total_compared"]),
                     (
                         f"{agreement['avg_latency']:.2f}s"
@@ -1000,28 +1310,6 @@ Notes:
             md.append("No agreement data available for this metric\n")
 
     return "\n".join(md)
-
-
-def save_markdown_report(markdown: str, timestamps: List[str]) -> Path:
-    """Save the markdown report to a file.
-
-    Args:
-        markdown: The markdown content to save
-        timestamps: List of timestamps of the evaluation runs
-
-    Returns:
-        Path to the saved markdown file
-    """
-    output_dir = get_output_dir() / "score_reports"
-    output_dir.mkdir(parents=True, exist_ok=True)
-
-    # Create a combined timestamp string for the filename
-    combined_timestamp = "_".join(timestamps)
-    output_file = output_dir / f"combined_{combined_timestamp}_scores.md"
-    with open(output_file, "w", encoding="utf-8") as f:
-        f.write(markdown)
-
-    return output_file
 
 
 def generate_html_report(markdown: str, timestamps: List[str]) -> Path:
@@ -1119,9 +1407,9 @@ def generate_html_report(markdown: str, timestamps: List[str]) -> Path:
     output_dir = get_output_dir() / "score_reports"
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    # Create a combined timestamp string for the filename
-    combined_timestamp = "_".join(timestamps)
-    output_file = output_dir / f"combined_{combined_timestamp}_scores.html"
+    # Create current timestamp for the filename
+    current_timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    output_file = output_dir / f"{current_timestamp}_aggregated_scores.html"
     with open(output_file, "w", encoding="utf-8") as f:
         f.write(full_html)
 
@@ -1203,7 +1491,7 @@ Examples:
     results = analyze_scores(all_scores)
 
     # Generate markdown report
-    markdown = generate_markdown_report(results, args.num_examples)
+    markdown = generate_markdown_report(results, args.timestamps, args.num_examples)
     md_file = save_markdown_report(markdown, args.timestamps)
     logger.info(f"Markdown report saved to: {md_file}")
 
