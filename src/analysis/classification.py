@@ -169,7 +169,7 @@ class ClassificationAnalysis(AnalysisStep[ClassificationResult]):
                     "confusion_matrix": [],
                     "metadata": {"error": f"Error computing binary metrics: {e}"},
                 }
-        else:
+            else:
             # Multi-class classification for ordinal metrics
             # Convert to integers for sklearn compatibility
             try:
@@ -278,20 +278,20 @@ class ClassificationAnalysis(AnalysisStep[ClassificationResult]):
                     logger.warning(
                         f"No valid pairs remained after filtering for metric {metric_id} and technique {technique_id}"
                     )
-                    return {
-                        "accuracy": 0.0,
-                        "micro_precision": 0.0,
-                        "micro_recall": 0.0,
-                        "micro_f1": 0.0,
-                        "macro_precision": 0.0,
-                        "macro_recall": 0.0,
-                        "macro_f1": 0.0,
-                        "weighted_precision": 0.0,
-                        "weighted_recall": 0.0,
-                        "weighted_f1": 0.0,
-                        "class_metrics": {},
+            return {
+                "accuracy": 0.0,
+                "micro_precision": 0.0,
+                "micro_recall": 0.0,
+                "micro_f1": 0.0,
+                "macro_precision": 0.0,
+                "macro_recall": 0.0,
+                "macro_f1": 0.0,
+                "weighted_precision": 0.0,
+                "weighted_recall": 0.0,
+                "weighted_f1": 0.0,
+                "class_metrics": {},
                         "confusion_matrix": [],
-                        "roc_auc": 0.0,
+                "roc_auc": 0.0,
                         "metadata": {
                             "warning": f"No valid pairs remained after filtering for metric {metric_id} and technique {technique_id}",
                             "total_pairs": str(len(expert_values)),
@@ -490,7 +490,7 @@ class ClassificationAnalysis(AnalysisStep[ClassificationResult]):
             "support": support_dict,
             "confusion_matrix": cm.tolist(),
             "metadata": {"labels": ["False", "True"]},
-        }
+            }
 
     def analyze(self, annotations: Annotations) -> ClassificationResult:
         """Analyze classification metrics between expert and non-expert annotations.
