@@ -99,6 +99,15 @@ class MetricsConfig(BaseModel):
         Returns:
             The metric definition if found, None otherwise
         """
+        # Replace underscores with hyphens in the metric_id
+        normalized_metric_id = metric_id.replace("_", "-")
+
+        # First try to find the metric with the normalized ID
+        for metric in self.metrics:
+            if metric.metric_id == normalized_metric_id:
+                return metric
+
+        # If not found with normalized ID, try the original ID
         for metric in self.metrics:
             if metric.metric_id == metric_id:
                 return metric

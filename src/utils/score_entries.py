@@ -3,7 +3,7 @@
 import json
 import os
 from pathlib import Path
-from typing import Any, Dict, List, NamedTuple, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 from tqdm.auto import tqdm
 
@@ -16,47 +16,10 @@ from src.schemas.metrics_schema import (
     MetricEnum,
     validate_strict_bool,
 )
+from src.schemas.score_entry_schema import ScoreEntry
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
-
-
-class ScoreEntry(NamedTuple):
-    """Represents a single score entry with its metadata."""
-
-    raw_score: Any
-    score_type: str  # Type of the score (e.g., 'int', 'float', 'str', 'bool')
-    file_path: str
-    exercise_id: str
-    metric_id: str
-    technique_id: str
-    date: str  # Date extracted from student_id
-    answer_type: str  # Type of exercise (numerical or radio_button)
-    latency: Optional[float] = None  # Latency in seconds for LLM techniques
-    run_timestamp: str = ""  # Timestamp of the evaluation run
-    normalized_score: Optional[Union[int, float, str, bool]] = (
-        None  # Normalized version of raw_score
-    )
-
-    def to_dict(self) -> Dict[str, Any]:
-        """Convert the ScoreEntry to a dictionary with named fields.
-
-        Returns:
-            Dictionary representation of the ScoreEntry
-        """
-        return {
-            "raw_score": self.raw_score,
-            "score_type": self.score_type,
-            "file_path": self.file_path,
-            "exercise_id": self.exercise_id,
-            "metric_id": self.metric_id,
-            "technique_id": self.technique_id,
-            "date": self.date,
-            "answer_type": self.answer_type,
-            "latency": self.latency,
-            "run_timestamp": self.run_timestamp,
-            "normalized_score": self.normalized_score,
-        }
 
 
 def load_human_annotations(file_path: str) -> List[ScoreEntry]:
@@ -97,6 +60,14 @@ def load_human_annotations(file_path: str) -> List[ScoreEntry]:
 
             answer_type = exercise_entry.exercise.answer_type
             date = exercise_entry.student_id.split("_")[0]
+            student_id = exercise_entry.student_id
+            ai_solution_generated = bool(exercise_entry.solution)
+            chosen = exercise_entry.chosen
+            forced_choice_with = (
+                str(exercise_entry.forced_choice_with)
+                if exercise_entry.forced_choice_with
+                else None
+            )
 
             # Get metrics from the MetricsAnnotation object
             metrics = annotation.get("metrics", {})
@@ -139,6 +110,10 @@ def load_human_annotations(file_path: str) -> List[ScoreEntry]:
                         answer_type=answer_type,
                         run_timestamp="",
                         normalized_score=normalized_value,
+                        student_id=student_id,
+                        ai_solution_generated=ai_solution_generated,
+                        chosen=chosen,
+                        forced_choice_with=forced_choice_with,
                     )
                 )
 
@@ -177,14 +152,17 @@ def find_result_files(run_dir: Path) -> List[str]:
 
 
 def extract_scores(
-    file_path: str, dataset: Dataset, exercise_cache: Dict[str, Tuple[str, str]], run_timestamp: str
+    file_path: str,
+    dataset: Dataset,
+    exercise_cache: Dict[str, Tuple[str, str, str, bool, bool, Optional[str]]],
+    run_timestamp: str,
 ) -> List[ScoreEntry]:
     """Extract scores and metadata from a result file.
 
     Args:
         file_path: Path to the result file
         dataset: Dataset instance to look up exercise details
-        exercise_cache: Cache of exercise data (date, answer_type) by exercise_id
+        exercise_cache: Cache of exercise data (date, answer_type, student_id, ai_solution_generated, chosen, forced_choice_with) by exercise_id
         run_timestamp: Timestamp of the evaluation run
     """
     try:
@@ -215,16 +193,41 @@ def extract_scores(
             # Try to get exercise data from cache first
             if exercise_id not in exercise_cache:
                 exercise_entry = dataset.get_exercise_by_id(exercise_id) if exercise_id else None
+
                 if exercise_entry:
                     # Cache the exercise data
                     date = exercise_entry.student_id.split("_")[0]
                     answer_type = exercise_entry.exercise.answer_type
-                    exercise_cache[exercise_id] = (date, answer_type)
+                    student_id = exercise_entry.student_id
+                    ai_solution_generated = bool(exercise_entry.solution)
+                    chosen = exercise_entry.chosen
+                    forced_choice_with = (
+                        str(exercise_entry.forced_choice_with)
+                        if exercise_entry.forced_choice_with
+                        else None
+                    )
+                    exercise_cache[exercise_id] = (
+                        date,
+                        answer_type,
+                        student_id,
+                        ai_solution_generated,
+                        chosen,
+                        forced_choice_with,
+                    )
                 else:
-                    exercise_cache[exercise_id] = ("", "")  # Cache missing exercises too
+                    exercise_cache[exercise_id] = (
+                        "",
+                        "",
+                        "",
+                        False,
+                        True,
+                        None,
+                    )  # Cache missing exercises too
 
             # Get data from cache
-            date, answer_type = exercise_cache[exercise_id]
+            date, answer_type, student_id, ai_solution_generated, chosen, forced_choice_with = (
+                exercise_cache[exercise_id]
+            )
             if date and answer_type:  # Only create entry if we have valid exercise data
                 try:
                     # Determine the exact type of the score
@@ -258,6 +261,10 @@ def extract_scores(
                             latency=latency,
                             run_timestamp=run_timestamp,
                             normalized_score=normalized_value,
+                            student_id=student_id,
+                            ai_solution_generated=ai_solution_generated,
+                            chosen=chosen,
+                            forced_choice_with=forced_choice_with,
                         )
                     )
                 except ValueError as e:
@@ -284,7 +291,7 @@ def process_result_files(result_files: List[str], run_timestamp: str) -> List[Sc
     dataset = Dataset.load()
 
     # Initialize exercise cache
-    exercise_cache: Dict[str, Tuple[str, str]] = {}
+    exercise_cache: Dict[str, Tuple[str, str, str, bool, bool, Optional[str]]] = {}
 
     all_scores = []
     with tqdm(total=len(result_files), desc="Processing result files") as pbar:

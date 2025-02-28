@@ -1,8 +1,9 @@
 # Must
 
-- [ ] Analysis scripts: Make sure inclusions are not 
-    - [ ]**LLM Solution is correct - filter out the ones that don't have a solution**
-- [ ] Include Student ID in Score entries for aggregation.
+
+- [x] **LLM Solution is correct - filter out the ones that don't have a solution or only apply to one answer_type** -> filtering done earlier
+- [ ] BUG: aggregator only filters by llm_solution_generated for human annotations - somehow for the others it doesn't work (ai_solution_generated seems to be set to true)
+        --> Current workaround: Separate script to filter aggregation script.
 - [x] Evaluation of metrics with multiple inputs from dataset
     - [x] Evaluation of metrics with multiple techniques
 - [x] Implement Metric: Simple solution verification (LLM returns directly if solution is correct or not)
@@ -20,15 +21,14 @@
     - [x] For all metrics and prompts: Add metric definition to prompt v002 (was missing before)
 - [ ] Rerun skipped & failed tasks
     - [x] Build a continuation functionality (based on successful_tasks.jsonl - diff with full task list - calculated in the beginning)
-    - [ ] Rerun and skipped and failed tasks
-    - [ ] Merge them into the original run folders
-
-- [ ] Include Overall Precision/Recall in Agreement Report; Sort by f1
-- [ ] Evaluate student feedback - avg
+    - [x] Rerun and skipped and failed tasks
+    - [x] Merge them into the original run folders -> only the big run with 90 failed tasks
+- [x] Evaluate student feedback - avg
 
 
 # Should
-- [ ] Rerun ecpexted bloom levels and difficulty levels with more aggressive 'na' instructions (should more aggressively vote for nA).
+- [x] Rerun ecpexted bloom levels and difficulty levels with more aggressive 'na' instructions (should more aggressively vote for nA).
+- [ ] Do anwer_type and solution_available filtering already in aggregeation, not in analysis. Only do the same job once, as early as possible.
 - [ ] Implement Missing Metrics
     - [ ] Calculate gap metrics
     - [ ] Include llm-solution-generated
@@ -36,6 +36,8 @@
 
 
 # Want
+- [ ] Include Student ID in Score entries for aggregation.
+- [ ] Analysis by study date?
 - [ ] Metric eval improvements
     - [ ] Solution generation: Improve instructions for mcq exercises.
 - [ ] More sophisticated solution verification: LLM solves task, check for solution correctness comes afterwards. Especially for MCQ exercises.
@@ -61,3 +63,4 @@
     - [ ] No exercise validation at this place. Do this while collecting tasks.
 - [ ] Continue task functionality; use planned_tasks.txt if available for diff with successful_tasks.jsonl
 - [ ] Correlation between user study data and averages of exert evals per study date.
+- [ ] Score Entry should probably be a pydantic class

@@ -25,9 +25,10 @@ evaluation:
     human_annotations_file: "human_annotation_final_sanity.json"  # Name of human annotations file in data/human/
     # only_eval_metrics: [task-is-clear, bias-free-language, bloom-level-of-exercise, contains-harmless-extra-info, contains-misleading-extra-info, contains-relatable-extra-info, distinct-misconceptions, grounded-in-textbook, includes-solution-strategy, non-partial-options, solution-not-in-problem, task-is-solvable, task-is-specific-and-complete, uniform-option-style, uses-standard-notation-concepts]  # List of metrics to include in aggregation. Set to [] to include all metrics. Accepts both dash and underscore format (e.g., "task-is-clear" or "task_is_clear").
     only_eval_metrics: []
+    metrics_file_for_lookup: "metrics_002"
   analysis:
     # aggregated_annotations_file: "2025-02-21_16-58-24_aggregated_annotations.json"  # Name of aggregated annotations file in output/aggregated_annotations/
-    aggregated_annotations_file: "2025-02-28_12-25-34_everyhting_final.json"  # Name of aggregated annotations file in output/aggregated_annotations/
+    aggregated_annotations_file: "2025-02-28_17-02-35_aggregated_annotations.json"  # Name of aggregated annotations file in output/aggregated_annotations/
     steps:
       correlation:
         expert_technique_id: "expert/kortemeyer" # Expert technique ID to use for correlation analysis, all other techniques will be correlated with this one

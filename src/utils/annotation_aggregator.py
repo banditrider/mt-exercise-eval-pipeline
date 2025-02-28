@@ -3,7 +3,7 @@
 import json
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, List, Optional, Set
+from typing import Counter, Dict, List, Optional, Set
 
 from pydantic import BaseModel
 
@@ -16,6 +16,7 @@ from src.schemas.automated_annotations_schema import (
 )
 from src.schemas.evaluation_schema import TaskResult
 from src.schemas.human_annotations_schema import HumanAnnotations
+from src.schemas.metric_config_schema import MetricsConfig
 from src.schemas.metrics_schema import METRIC_TYPE_MAPPING
 from src.utils.logger import get_logger
 from src.utils.paths import (
@@ -40,6 +41,7 @@ class AggregationMetrics(BaseModel):
     total_exercises: int = 0
     metrics_coverage: Dict[str, int] = {}
     duplicate_techniques: int = 0
+    discarded_count: Dict[str, int] = {"no_solution_generated": 0, "answer_type_not_matching": 0}
     errors: List[str] = []
 
 
@@ -62,6 +64,39 @@ class AnnotationAggregator:
             else set()
         )
 
+        # Load metrics config for answer type validation
+        metrics_file = config.evaluation.aggregation.metrics_file_for_lookup
+        logger.info(f"Using metrics file for answer type validation: {metrics_file}")
+        self.metrics_config = MetricsConfig.load(metrics_file)
+
+        # Initialize a cache for metric answer types
+        self.metric_answer_types_cache = {}
+
+        # Add counters for tracking metric ID occurrences
+        self.metric_id_counter = Counter()
+        self.metric_id_sources = {"human": Counter(), "automated": Counter()}
+
+    def _get_metric_answer_types(self, metric_id: str) -> List[str]:
+        """Get applicable answer types for a metric with caching.
+
+        Args:
+            metric_id: The identifier for the metric
+
+        Returns:
+            A list of answer types that this metric applies to
+        """
+        normalized_id = normalize_metric_id(metric_id)
+        if normalized_id not in self.metric_answer_types_cache:
+            try:
+                answer_types = self.metrics_config.get_metric_answer_types(normalized_id)
+                self.metric_answer_types_cache[normalized_id] = answer_types
+            except ValueError:
+                logger.warning(
+                    f"Metric {normalized_id} not found in config, allowing all answer types"
+                )
+                self.metric_answer_types_cache[normalized_id] = ["numerical", "radio_button"]
+        return self.metric_answer_types_cache[normalized_id]
+
     def should_include_metric(self, metric_id: str) -> bool:
         """Check if a metric should be included in the aggregation."""
         if not self.only_eval_metrics:
@@ -69,8 +104,20 @@ class AnnotationAggregator:
         normalized_metric = normalize_metric_id(metric_id)
         return normalized_metric in self.only_eval_metrics
 
-    def _add_score_entry(self, entry: ScoreEntry) -> None:
+    def _add_score_entry(self, entry: ScoreEntry, source: str = "automated") -> None:
         """Add a single score entry to the aggregated annotations."""
+        # Track the metric ID in our counter
+        orig_metric_id = entry.metric_id
+        norm_metric_id = normalize_metric_id(entry.metric_id)
+
+        # Increment counters for both original and normalized formats
+        self.metric_id_counter[orig_metric_id] += 1
+        if orig_metric_id != norm_metric_id:
+            self.metric_id_counter[norm_metric_id] += 1
+
+        # Track the source of the metric (human or automated)
+        self.metric_id_sources[source][orig_metric_id] += 1
+
         # Skip if metric should not be included
         if not self.should_include_metric(entry.metric_id):
             return
@@ -84,11 +131,52 @@ class AnnotationAggregator:
         # Get or create metrics dict for this exercise
         exercise_annotation = self.aggregated.annotations[entry.exercise_id]
         metric_id = normalize_metric_id(entry.metric_id)
+
+        # Create entry key for potential discarded annotation tracking
+        entry_key = f"{entry.exercise_id}/{metric_id}/{entry.technique_id}"
+
+        # Check for llm_solution_is_correct in both formats
+        is_llm_solution_metric = (
+            norm_metric_id == "llm_solution_is_correct"
+            or entry.metric_id == "llm-solution-is-correct"
+            or entry.metric_id == "llm_solution_is_correct"
+        )
+
+        # Filter 1: Check if llm_solution_is_correct requires an AI solution
+        # TODO: This is not working as expected. only filters for human annotations, don't know why
+        if is_llm_solution_metric and not entry.ai_solution_generated:
+            print(
+                f"Discarding {entry.exercise_id} / {entry.technique_id} / {entry.ai_solution_generated}"
+            )
+            self.aggregated.discarded_annotations["no_solution_generated"].append(entry_key)
+            self.metrics.discarded_count["no_solution_generated"] += 1
+            return
+
+        # Filter 2: Check if answer type matches metric requirements
+        valid_answer_types = self._get_metric_answer_types(metric_id)
+        if entry.answer_type not in valid_answer_types:
+            self.aggregated.discarded_annotations["answer_type_not_matching"].append(entry_key)
+            self.metrics.discarded_count["answer_type_not_matching"] += 1
+            return
+
         if metric_id not in exercise_annotation.metrics:
             exercise_annotation.metrics[metric_id] = {}
 
-        # Create technique annotation
+        # Create technique annotation with additional metadata
         technique_annotation = TechniqueAnnotation(score_entry=entry)
+
+        # Add additional metadata fields from the score entry
+        if not technique_annotation.metadata:
+            technique_annotation.metadata = {}
+
+        # Add student_id and ai_solution_generated to metadata
+        technique_annotation.metadata["student_id"] = entry.student_id
+        technique_annotation.metadata["ai_solution_generated"] = str(entry.ai_solution_generated)
+        technique_annotation.metadata["chosen"] = str(entry.chosen)
+        if entry.forced_choice_with:
+            technique_annotation.metadata["forced_choice_with"] = entry.forced_choice_with
+
+        # Store the technique annotation
         exercise_annotation.metrics[metric_id][entry.technique_id] = technique_annotation
 
         # Update metrics coverage
@@ -118,7 +206,7 @@ class AnnotationAggregator:
 
         # Add each score entry to our aggregated annotations
         for entry in score_entries:
-            self._add_score_entry(entry)
+            self._add_score_entry(entry, source="automated")
 
     def _log_metric_filtering_info(self, available_metrics: Set[str]) -> None:
         """Log information about metric filtering."""
@@ -158,16 +246,40 @@ class AnnotationAggregator:
             for metric in sorted(included_metrics):
                 logger.info(f"  - {metric}")
 
+    def get_metric_id_summary(self) -> str:
+        """Get a summary of the metric ID occurrences during aggregation."""
+        summary = []
+        summary.append(f"Total unique metric IDs processed: {len(self.metric_id_counter)}")
+
+        # Add detailed breakdown by source
+        summary.append("\nMetric IDs from human annotations:")
+        for metric_id, count in sorted(self.metric_id_sources["human"].items()):
+            summary.append(f"  - {metric_id}: {count} occurrences")
+
+        summary.append("\nMetric IDs from automated evaluations:")
+        for metric_id, count in sorted(self.metric_id_sources["automated"].items()):
+            summary.append(f"  - {metric_id}: {count} occurrences")
+
+        # Add overall counts
+        summary.append("\nOverall metric ID occurrences:")
+        for metric_id, count in sorted(self.metric_id_counter.items()):
+            summary.append(f"  - {metric_id}: {count} occurrences")
+
+        return "\n".join(summary)
+
     def aggregate(self) -> Optional[Path]:
         """Run the aggregation process."""
         try:
+            # Log that we're tracking metric IDs
+            logger.info("Starting aggregation with metric ID tracking enabled")
+
             # Load human annotations using score_entries
             human_annotations_path = get_human_annotations_path(self.human_annotations_file)
             human_score_entries = load_score_entries(str(human_annotations_path))
             if human_score_entries:
                 # Add each human score entry
                 for entry in human_score_entries:
-                    self._add_score_entry(entry)
+                    self._add_score_entry(entry, "human")
                 self.metrics.total_exercises = len({e.exercise_id for e in human_score_entries})
 
             # Log metric filtering information
@@ -185,8 +297,9 @@ class AnnotationAggregator:
             for run_folder in self.run_folders:
                 self.process_run_folder(run_folder)
 
-            # Log summary
+            # Log summary and metric ID counts
             logger.info("Aggregation complete. Summary:\n" + self.get_metrics_summary())
+            logger.info("Metric ID occurrence statistics:\n" + self.get_metric_id_summary())
 
             # Save results
             return self.save_aggregated_annotations()
@@ -204,6 +317,17 @@ class AnnotationAggregator:
             summary.append(f"  - {metric}: {count} evaluations")
         if self.metrics.duplicate_techniques:
             summary.append(f"Duplicate techniques handled: {self.metrics.duplicate_techniques}")
+
+        # Add discarded statistics
+        if self.metrics.discarded_count["no_solution_generated"] > 0:
+            summary.append(
+                f"Discarded due to no AI solution generated: {self.metrics.discarded_count['no_solution_generated']}"
+            )
+        if self.metrics.discarded_count["answer_type_not_matching"] > 0:
+            summary.append(
+                f"Discarded due to answer type not matching: {self.metrics.discarded_count['answer_type_not_matching']}"
+            )
+
         if self.metrics.errors:
             summary.append("Errors:")
             for error in self.metrics.errors:

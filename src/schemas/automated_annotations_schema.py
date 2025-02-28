@@ -18,8 +18,8 @@ from src.schemas.metrics_schema import (
     MetricValueType,
     validate_strict_bool,
 )
+from src.schemas.score_entry_schema import ScoreEntry
 from src.utils.logger import get_logger
-from src.utils.score_entries import ScoreEntry
 
 logger = get_logger(__name__)
 
@@ -34,6 +34,9 @@ class TechniqueAnnotation(BaseModel):
 
     score_entry: Optional[ScoreEntry] = None  # New field to store the full score entry
     score: Optional[Union[bool, int, float, str]] = None  # Keep for backwards compatibility
+    metadata: Dict[str, str] = Field(
+        default_factory=dict
+    )  # Additional metadata for this annotation
 
     def __init__(self, **data):
         """Initialize the TechniqueAnnotation, handling both old and new formats."""
@@ -61,7 +64,10 @@ class TechniqueAnnotation(BaseModel):
     def serialize_model(self) -> dict:
         """Custom serialization to maintain backwards compatibility and proper ScoreEntry format."""
         # Use normalized_score for the score field
-        data = {"score": self.score_entry.normalized_score if self.score_entry else self.score}
+        data = {
+            "score": self.score_entry.normalized_score if self.score_entry else self.score,
+            "metadata": self.metadata,
+        }
         if self.score_entry:
             # Use the to_dict method to convert ScoreEntry to a dictionary
             data["score_entry"] = self.score_entry.to_dict()
@@ -105,7 +111,7 @@ class ExerciseAnnotation(BaseModel):
             "metrics": self.metrics,
             "quickNotes": self.quickNotes,
             "isCompleted": self.isCompleted,
-            "last_updated": self.last_updated.isoformat() if self.last_updated else None
+            "last_updated": self.last_updated.isoformat() if self.last_updated else None,
         }
 
     def update_from_expert(
@@ -183,11 +189,17 @@ class Annotations(BaseAnnotations):
     """Container for all annotations."""
 
     annotations: Dict[str, ExerciseAnnotation] = Field(default_factory=dict)
+    discarded_annotations: Dict[str, list] = Field(
+        default_factory=lambda: {"no_solution_generated": [], "answer_type_not_matching": []}
+    )
 
     @model_serializer
     def serialize_model(self) -> dict:
         """Custom serialization to ensure proper handling of nested objects."""
-        return {"annotations": self.annotations}
+        return {
+            "annotations": self.annotations,
+            "discarded_annotations": self.discarded_annotations,
+        }
 
     @classmethod
     def from_expert_annotations(cls, file_path: str) -> "Annotations":
