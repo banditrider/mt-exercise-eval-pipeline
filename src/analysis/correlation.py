@@ -191,23 +191,27 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
             Returns:
                 List of numeric values, with None for invalid/special values
             """
-            # Get valid annotation values that are numeric
-            valid_numeric_values = set()
+            # Get all valid annotation values without filtering by isdigit()
+            valid_annotation_values = set()
             if hasattr(metric_type, 'get_valid_annotation_values'):
-                valid_numeric_values = {
-                    val for val in metric_type.get_valid_annotation_values() 
-                    if val.isdigit()
-                }
+                valid_annotation_values = metric_type.get_valid_annotation_values()
             
-            # Log warning if no valid numeric values were found
-            if not valid_numeric_values:
-                logger.warning(f"No valid numeric values found for metric type {metric_type.__name__}")
+            # Log warning if no valid values were found
+            if not valid_annotation_values:
+                logger.warning(f"No valid annotation values found for metric type {metric_type.__name__}")
             else:
-                logger.debug(f"Found {len(valid_numeric_values)} valid numeric values for {metric_type.__name__}: {valid_numeric_values}")
+                logger.debug(f"Found {len(valid_annotation_values)} valid annotation values for {metric_type.__name__}: {valid_annotation_values}")
             
             # Log the raw values being processed
             logger.debug(f"Raw values for {metric_type.__name__}: {[v.value if hasattr(v, 'value') else v for v in values[:10]]}")
             
+            # Create a mapping from all valid annotation values to indices for numerical operations
+            # This ensures we can handle non-digit values like "nA" in correlations
+            # Sort the values to ensure consistent mapping
+            sorted_values = sorted(valid_annotation_values)
+            value_to_index = {val: idx for idx, val in enumerate(sorted_values)}
+            
+            # Convert values using the mapping
             numeric_values: List[Optional[int]] = []
             for v in values:
                 # Handle both direct string values and objects with a value attribute
@@ -216,22 +220,24 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
                 else:
                     value = str(v)  # Convert to string if it's a direct value
                 
-                if value in valid_numeric_values:
-                    numeric_values.append(int(value))
+                if value in valid_annotation_values:
+                    # Use the index from our mapping for consistent numerical representation
+                    numeric_values.append(value_to_index[value])
                 else:
-                    logger.debug(f"  - Value filtered: {value} (not in {valid_numeric_values})")
+                    logger.debug(f"  - Value filtered: {value} (not in {valid_annotation_values})")
                     numeric_values.append(None)
             
             # Log conversion results
             total = len(values)
             valid = sum(1 for v in numeric_values if v is not None)
             logger.debug(f"Conversion results: {valid}/{total} valid values ({valid/total*100 if total > 0 else 0:.1f}%)")
+            logger.debug(f"Mapping used: {value_to_index}")
             
-            return numeric_values
+            return numeric_values, value_to_index
 
-        # Convert to numeric values
-        expert_numeric = to_numeric(expert_values, metric_type)
-        other_numeric = to_numeric(other_values, metric_type)
+        # Convert to numeric values and get the value mapping
+        expert_numeric, value_mapping = to_numeric(expert_values, metric_type)
+        other_numeric, _ = to_numeric(other_values, metric_type)
 
         # Filter out None values
         valid_pairs = [
@@ -252,6 +258,7 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
                     "total_pairs": str(len(expert_values)),
                     "valid_pairs": "0",
                     "warning": "No valid numeric pairs found",
+                    "value_mapping": str(value_mapping),
                 },
             }
 
@@ -259,17 +266,14 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
         expert_array = np.array(expert_valid)
         other_array = np.array(other_valid)
 
-        # Get all valid numeric values for this metric type
-        valid_metric_values = set()
+        # Get all valid annotation values for this metric type
+        valid_annotation_values = set()
         if hasattr(metric_type, 'get_valid_annotation_values'):
             try:
-                # Get only valid annotation values (excluding special values)
-                valid_metric_values = {
-                    int(val) for val in metric_type.get_valid_annotation_values() 
-                    if val.isdigit()
-                }
+                # Get all valid annotation values (no longer filtering by isdigit)
+                valid_annotation_values = metric_type.get_valid_annotation_values()
             except (ValueError, AttributeError) as e:
-                logger.debug(f"Could not parse valid annotation values for {metric_type}: {e}")
+                logger.debug(f"Could not get valid annotation values for {metric_type}: {e}")
 
         # Analyze data distribution
         metadata = {
@@ -279,11 +283,12 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
             "other_unique_values": str(sorted(set(other_valid))),
             "expert_distribution": str(dict(zip(*np.unique(expert_array, return_counts=True)))),
             "other_distribution": str(dict(zip(*np.unique(other_array, return_counts=True)))),
+            "value_mapping": str(value_mapping),
         }
 
         # Add information about all valid values for this metric type
-        if valid_metric_values:
-            metadata["valid_annotation_values"] = str(sorted(valid_metric_values))
+        if valid_annotation_values:
+            metadata["valid_annotation_values"] = str(sorted(valid_annotation_values))
 
         # Check for single value case
         unique_expert = len(set(expert_valid))
@@ -302,24 +307,28 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
             # Calculate basic agreement
             agreement = np.mean(expert_array == other_array) * 100
 
-            # For single value cases, return agreement but set correlation measures to None
+            # For single value cases, return agreement but set correlation measures to 0.0 (not None)
+            # This ensures type consistency with the TypedDict definition
+            metadata["note"] = "Correlation coefficients set to 0.0 for single value case"
+            metadata["mae_rmse_note"] = "MAE/RMSE calculations use mapped indices, not original values"
+            
+            # If values are the same, error measures are 0, otherwise calculate based on indices
+            if expert_array[0] == other_array[0]:
+                mae_value = 0.0
+                rmse_value = 0.0
+            else:
+                mae_value = float(abs(expert_array[0] - other_array[0]))
+                rmse_value = float(abs(expert_array[0] - other_array[0]))
+
             return {
-                "agreement": agreement,
-                "weighted_kappa": None,
-                "spearman": None,
-                "kendall": None,
-                "pearson": None,
-                "mae": (
-                    0.0
-                    if expert_array[0] == other_array[0]
-                    else abs(expert_array[0] - other_array[0])
-                ),
-                "rmse": (
-                    0.0
-                    if expert_array[0] == other_array[0]
-                    else abs(expert_array[0] - other_array[0])
-                ),
-                "spearman_ci": (None, None),
+                "agreement": float(agreement),
+                "weighted_kappa": 0.0,  # Changed from None to 0.0
+                "spearman": 0.0,        # Changed from None to 0.0
+                "kendall": 0.0,         # Changed from None to 0.0
+                "pearson": 0.0,         # Changed from None to 0.0
+                "mae": mae_value,
+                "rmse": rmse_value,
+                "spearman_ci": (0.0, 0.0),  # Changed from (None, None) to (0.0, 0.0)
                 "metadata": metadata,
             }
 
@@ -373,9 +382,13 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
                     spearman_ci = tuple(np.tanh(z_ci))
                 except Exception as e:
                     logger.debug(f"Could not compute Spearman CI: {e}")
-                    spearman_ci = (None, None)
+                    spearman_ci = (0.0, 0.0)
             else:
-                spearman_ci = (None, None)
+                spearman_ci = (0.0, 0.0)
+
+            # Add note about index-based calculations
+            metadata["mae_rmse_note"] = "MAE/RMSE calculations use mapped indices, not original values"
+            metadata["calculation_method"] = "Values mapped to indices for correlation calculation"
 
             return {
                 "agreement": float(agreement),
@@ -405,6 +418,7 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
                 "metadata": {
                     **metadata,
                     "error": f"Error computing correlations: {str(e)}",
+                    "mae_rmse_note": "Errors occurred, values not calculated",
                 },
             }
 

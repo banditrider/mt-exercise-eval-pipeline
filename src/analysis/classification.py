@@ -171,23 +171,20 @@ class ClassificationAnalysis(AnalysisStep[ClassificationResult]):
                 }
         else:
             # Multi-class classification for ordinal metrics
-            # Convert to integers for sklearn compatibility
             try:
-                # Get valid annotation values that are numeric
-                valid_numeric_values = set()
+                # Get all valid annotation values without filtering by isdigit()
+                valid_annotation_values = set()
                 if hasattr(metric_type, "get_valid_annotation_values"):
-                    valid_numeric_values = {
-                        val for val in metric_type.get_valid_annotation_values() if val.isdigit()
-                    }
+                    valid_annotation_values = metric_type.get_valid_annotation_values()
 
-                # Log warning if no valid numeric values were found
-                if not valid_numeric_values:
+                # Log warning if no valid values were found
+                if not valid_annotation_values:
                     logger.warning(
-                        f"No valid numeric values found for metric type {metric_type.__name__ if hasattr(metric_type, '__name__') else type(metric_type).__name__} with ID {metric_id}"
+                        f"No valid annotation values found for metric type {metric_type.__name__ if hasattr(metric_type, '__name__') else type(metric_type).__name__} with ID {metric_id}"
                     )
                 else:
                     logger.debug(
-                        f"Found {len(valid_numeric_values)} valid numeric values for {metric_type.__name__ if hasattr(metric_type, '__name__') else type(metric_type).__name__}: {valid_numeric_values}"
+                        f"Found {len(valid_annotation_values)} valid annotation values for {metric_type.__name__ if hasattr(metric_type, '__name__') else type(metric_type).__name__}: {valid_annotation_values}"
                     )
 
                 # Examine raw enum values in detail
@@ -198,14 +195,14 @@ class ClassificationAnalysis(AnalysisStep[ClassificationResult]):
                     logger.debug(f"  Expert value: type={type(exp).__name__}, repr={repr(exp)}")
                     if hasattr(exp, "value"):
                         logger.debug(
-                            f"    value: type={type(exp.value).__name__}, repr={repr(exp.value)}, isdigit={exp.value.isdigit() if isinstance(exp.value, str) else False}"
+                            f"    value: type={type(exp.value).__name__}, repr={repr(exp.value)}"
                         )
 
                     # Other value details
                     logger.debug(f"  Other value: type={type(oth).__name__}, repr={repr(oth)}")
                     if hasattr(oth, "value"):
                         logger.debug(
-                            f"    value: type={type(oth.value).__name__}, repr={repr(oth.value)}, isdigit={oth.value.isdigit() if isinstance(oth.value, str) else False}"
+                            f"    value: type={type(oth.value).__name__}, repr={repr(oth.value)}"
                         )
 
                 # Log the actual values in the data before filtering
@@ -216,8 +213,8 @@ class ClassificationAnalysis(AnalysisStep[ClassificationResult]):
                     f"Raw other values (first 10) for {metric_id}: {[str(v) + (f' ({v.value})' if hasattr(v, 'value') else '') for v in list(other_values)[:10]]}"
                 )
 
-                # Convert values, filtering to only include valid numeric annotations
-                expert_int = []
+                # Extract values from MetricEnum objects if needed
+                expert_str = []
                 expert_filtered_count = 0
                 for e in expert_values:
                     # Handle both direct string values and objects with a value attribute
@@ -226,16 +223,16 @@ class ClassificationAnalysis(AnalysisStep[ClassificationResult]):
                     else:
                         value = str(e)  # Convert to string if it's a direct value
 
-                    if value in valid_numeric_values:
-                        expert_int.append(int(value))
+                    if value in valid_annotation_values:
+                        expert_str.append(value)
                     else:
-                        expert_int.append(None)
+                        expert_str.append(None)
                         expert_filtered_count += 1
                         logger.debug(
-                            f"  - Expert value filtered: {value} (not in {valid_numeric_values})"
+                            f"  - Expert value filtered: {value} (not in {valid_annotation_values})"
                         )
 
-                other_int = []
+                other_str = []
                 other_filtered_count = 0
                 for o in other_values:
                     # Handle both direct string values and objects with a value attribute
@@ -244,13 +241,13 @@ class ClassificationAnalysis(AnalysisStep[ClassificationResult]):
                     else:
                         value = str(o)  # Convert to string if it's a direct value
 
-                    if value in valid_numeric_values:
-                        other_int.append(int(value))
+                    if value in valid_annotation_values:
+                        other_str.append(value)
                     else:
-                        other_int.append(None)
+                        other_str.append(None)
                         other_filtered_count += 1
                         logger.debug(
-                            f"  - Other value filtered: {value} (not in {valid_numeric_values})"
+                            f"  - Other value filtered: {value} (not in {valid_annotation_values})"
                         )
 
                 # Detailed filtering statistics
@@ -264,7 +261,7 @@ class ClassificationAnalysis(AnalysisStep[ClassificationResult]):
 
                 # Create valid pairs (both values are not None)
                 valid_pairs = [
-                    (e, o) for e, o in zip(expert_int, other_int) if e is not None and o is not None
+                    (e, o) for e, o in zip(expert_str, other_str) if e is not None and o is not None
                 ]
 
                 # Log information about filtering
@@ -300,44 +297,40 @@ class ClassificationAnalysis(AnalysisStep[ClassificationResult]):
                     }
 
                 expert_filtered, other_filtered = zip(*valid_pairs)
-
-                # Get unique classes from data
+                
+                # Get all unique values from the data and any other valid values
                 unique_classes = sorted(set(expert_filtered) | set(other_filtered))
-
+                
                 # Add any valid metric values that weren't in the data
-                metric_type_instance = None
-                for mt in (BloomLevel, DifficultyLevel, ExerciseRelevance):
-                    if any(isinstance(v, mt) for v in expert_values):
-                        metric_type_instance = mt
-                        break
-
-                if metric_type_instance and hasattr(
-                    metric_type_instance, "get_valid_annotation_values"
-                ):
+                if hasattr(metric_type, "get_valid_annotation_values"):
                     try:
-                        valid_annotation_values = {
-                            int(val)
-                            for val in metric_type_instance.get_valid_annotation_values()
-                            if val.isdigit()
-                        }
-                        # Add any missing valid values to unique_classes
+                        # Include all valid annotation values in unique_classes
                         unique_classes = sorted(set(unique_classes) | valid_annotation_values)
                     except (ValueError, AttributeError) as e:
-                        logger.debug(f"Could not parse valid annotation values: {e}")
+                        logger.debug(f"Could not include all valid annotation values: {e}")
 
-                # Compute confusion matrix with all classes
-                cm = confusion_matrix(expert_filtered, other_filtered, labels=unique_classes)
+                # Create a mapping from string values to integer indices for sklearn
+                # This is crucial for handling non-numeric values like "nA"
+                value_to_index = {val: idx for idx, val in enumerate(unique_classes)}
+                
+                # Convert strings to indices for sklearn
+                expert_indices = [value_to_index[val] for val in expert_filtered]
+                other_indices = [value_to_index[val] for val in other_filtered]
+                
+                # Compute confusion matrix with all classes (using indices)
+                label_indices = list(range(len(unique_classes)))
+                cm = confusion_matrix(expert_indices, other_indices, labels=label_indices)
 
                 # Compute precision, recall, F1 score for each class
                 try:
                     precision, recall, f1, support = precision_recall_fscore_support(
-                        expert_filtered, other_filtered, labels=unique_classes, zero_division=0
+                        expert_indices, other_indices, labels=label_indices, zero_division=0
                     )
 
                     # Compute accuracy
-                    accuracy = accuracy_score(expert_filtered, other_filtered)
+                    accuracy = accuracy_score(expert_indices, other_indices)
 
-                    # Format results as dictionaries
+                    # Format results as dictionaries, using string values not indices
                     by_class_precision = {
                         str(c): float(p) for c, p in zip(unique_classes, precision)
                     }
@@ -382,7 +375,11 @@ class ClassificationAnalysis(AnalysisStep[ClassificationResult]):
                         "f1": f1_dict,
                         "support": support_dict,
                         "confusion_matrix": confusion_matrix_list,
-                        "metadata": {"unique_classes": [str(c) for c in unique_classes]},
+                        "metadata": {
+                            "unique_classes": [str(c) for c in unique_classes],
+                            "calculation_method": "Values mapped to indices for classification calculation",
+                            "note": "Classification metrics use mapped indices for non-digit values like 'nA'"
+                        },
                     }
                 except Exception as e:
                     logger.warning(f"Error computing ordinal classification metrics: {e}")
@@ -498,7 +495,11 @@ class ClassificationAnalysis(AnalysisStep[ClassificationResult]):
             "f1": f1_dict,
             "support": support_dict,
             "confusion_matrix": cm.tolist(),
-            "metadata": {"labels": ["False", "True"]},
+            "metadata": {
+                "labels": ["False", "True"],
+                "calculation_method": "Binary classification using boolean values",
+                "note": "All metrics calculated directly with boolean values"
+            },
         }
 
     def analyze(self, annotations: Annotations) -> ClassificationResult:
@@ -581,162 +582,9 @@ class ClassificationAnalysis(AnalysisStep[ClassificationResult]):
                         continue
                     expert_values, other_values = zip(*pairs)
 
-                    # Get metric type for logging
-                    logger.debug(
-                        f"Processing ordinal metric: {metric_id}, type: {metric_type.__name__ if hasattr(metric_type, '__name__') else type(metric_type).__name__}"
-                    )
-
-                    # Detailed inspection of get_valid_annotation_values
-                    valid_values_raw = None
-                    if hasattr(metric_type, "get_valid_annotation_values"):
-                        try:
-                            valid_values_raw = metric_type.get_valid_annotation_values()
-                            logger.debug(
-                                f"Raw valid annotation values for {metric_id}: {valid_values_raw}"
-                            )
-                        except Exception as e:
-                            logger.error(
-                                f"Error getting valid annotation values for {metric_id}: {e}"
-                            )
-
-                    # Examine raw enum values in detail
-                    for i, (exp, oth) in enumerate(list(zip(expert_values, other_values))[:5]):
-                        logger.debug(f"Example pair {i+1} detailed inspection:")
-
-                        # Expert value details
-                        logger.debug(f"  Expert value: type={type(exp).__name__}, repr={repr(exp)}")
-                        if hasattr(exp, "value"):
-                            logger.debug(
-                                f"    value: type={type(exp.value).__name__}, repr={repr(exp.value)}, isdigit={exp.value.isdigit() if isinstance(exp.value, str) else False}"
-                            )
-
-                        # Other value details
-                        logger.debug(f"  Other value: type={type(oth).__name__}, repr={repr(oth)}")
-                        if hasattr(oth, "value"):
-                            logger.debug(
-                                f"    value: type={type(oth.value).__name__}, repr={repr(oth.value)}, isdigit={oth.value.isdigit() if isinstance(oth.value, str) else False}"
-                            )
-
-                    # Get valid annotation values that are numeric
-                    valid_numeric_values = set()
-                    if hasattr(metric_type, "get_valid_annotation_values"):
-                        valid_numeric_values = {
-                            val
-                            for val in metric_type.get_valid_annotation_values()
-                            if val.isdigit()
-                        }
-
-                    # Log warning if no valid numeric values were found
-                    if not valid_numeric_values:
-                        logger.warning(
-                            f"No valid numeric values found for metric type {metric_type.__name__ if hasattr(metric_type, '__name__') else type(metric_type).__name__} with ID {metric_id}"
-                        )
-                        logger.debug(
-                            f"Valid values that didn't pass isdigit() check: {valid_values_raw}"
-                        )
-                    else:
-                        logger.debug(
-                            f"Found {len(valid_numeric_values)} valid numeric values for {metric_type.__name__ if hasattr(metric_type, '__name__') else type(metric_type).__name__}: {valid_numeric_values}"
-                        )
-
-                    # Log the actual values in the data before filtering
-                    logger.debug(
-                        f"Raw expert values (first 10) for {metric_id}: {[str(v) + (f' ({v.value})' if hasattr(v, 'value') else '') for v in list(expert_values)[:10]]}"
-                    )
-                    logger.debug(
-                        f"Raw other values (first 10) for {metric_id}: {[str(v) + (f' ({v.value})' if hasattr(v, 'value') else '') for v in list(other_values)[:10]]}"
-                    )
-
-                    # Convert values, filtering to only include valid numeric annotations
-                    expert_int = []
-                    expert_filtered_count = 0
-                    for e in expert_values:
-                        # Handle both direct string values and objects with a value attribute
-                        if hasattr(e, "value"):
-                            value = e.value
-                        else:
-                            value = str(e)  # Convert to string if it's a direct value
-
-                        if value in valid_numeric_values:
-                            expert_int.append(int(value))
-                        else:
-                            expert_int.append(None)
-                            expert_filtered_count += 1
-                            logger.debug(
-                                f"  - Expert value filtered: {value} (not in {valid_numeric_values})"
-                            )
-
-                    other_int = []
-                    other_filtered_count = 0
-                    for o in other_values:
-                        # Handle both direct string values and objects with a value attribute
-                        if hasattr(o, "value"):
-                            value = o.value
-                        else:
-                            value = str(o)  # Convert to string if it's a direct value
-
-                        if value in valid_numeric_values:
-                            other_int.append(int(value))
-                        else:
-                            other_int.append(None)
-                            other_filtered_count += 1
-                            logger.debug(
-                                f"  - Other value filtered: {value} (not in {valid_numeric_values})"
-                            )
-
-                    # Detailed filtering statistics
-                    logger.debug(
-                        f"Conversion stats for {metric_id}/{technique_id}: "
-                        + f"Expert filtered: {expert_filtered_count}/{len(expert_values)} "
-                        + f"({expert_filtered_count/len(expert_values)*100:.1f}%), "
-                        + f"Other filtered: {other_filtered_count}/{len(other_values)} "
-                        + f"({other_filtered_count/len(other_values)*100:.1f}%)"
-                    )
-
-                    # Create valid pairs (both values are not None)
-                    valid_pairs = [
-                        (e, o)
-                        for e, o in zip(expert_int, other_int)
-                        if e is not None and o is not None
-                    ]
-
-                    # Log information about filtering
-                    logger.debug(
-                        f"After filtering: {len(valid_pairs)} valid pairs out of {len(expert_values)} total pairs "
-                        + f"({len(valid_pairs)/len(expert_values)*100 if len(expert_values) > 0 else 0:.1f}%)"
-                    )
-
-                    # If no valid pairs, skip computation and log a warning
-                    if not valid_pairs:
-                        logger.warning(
-                            f"No valid pairs remained after filtering for metric {metric_id} and technique {technique_id}"
-                        )
-                        return {
-                            "accuracy": 0.0,
-                            "micro_precision": 0.0,
-                            "micro_recall": 0.0,
-                            "micro_f1": 0.0,
-                            "macro_precision": 0.0,
-                            "macro_recall": 0.0,
-                            "macro_f1": 0.0,
-                            "weighted_precision": 0.0,
-                            "weighted_recall": 0.0,
-                            "weighted_f1": 0.0,
-                            "class_metrics": {},
-                            "confusion_matrix": [],
-                            "roc_auc": 0.0,
-                            "metadata": {
-                                "warning": f"No valid pairs remained after filtering for metric {metric_id} and technique {technique_id}",
-                                "total_pairs": str(len(expert_values)),
-                                "valid_pairs": "0",
-                            },
-                        }
-
-                    expert_filtered, other_filtered = zip(*valid_pairs)
-
                     ordinal_metrics[metric_id][technique_id] = self._compute_classification_stats(
-                        list(expert_filtered),
-                        list(other_filtered),
+                        list(expert_values),
+                        list(other_values),
                         is_binary=False,
                         metric_type=metric_type,
                         metric_id=metric_id,

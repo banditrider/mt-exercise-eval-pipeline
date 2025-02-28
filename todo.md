@@ -1,5 +1,8 @@
 # Must
 
+- [ ] Analysis scripts: Make sure inclusions are not 
+    - [ ]**LLM Solution is correct - filter out the ones that don't have a solution**
+- [ ] Include Student ID in Score entries for aggregation.
 - [x] Evaluation of metrics with multiple inputs from dataset
     - [x] Evaluation of metrics with multiple techniques
 - [x] Implement Metric: Simple solution verification (LLM returns directly if solution is correct or not)
