@@ -378,7 +378,8 @@ class ClassificationAnalysis(AnalysisStep[ClassificationResult]):
                         "metadata": {
                             "unique_classes": [str(c) for c in unique_classes],
                             "calculation_method": "Values mapped to indices for classification calculation",
-                            "note": "Classification metrics use mapped indices for non-digit values like 'nA'"
+                            "note": "Classification metrics use mapped indices for non-digit values like 'nA'",
+                            "na_handling": "'nA' values are treated as a distinct category for classification metrics"
                         },
                     }
                 except Exception as e:

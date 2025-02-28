@@ -262,10 +262,24 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
                 },
             }
 
+        # Create a second filtered list that excludes 'nA' values for correlation and error metrics
+        na_index = value_mapping.get('nA', None)
+        correlation_pairs = [(e, o) for e, o in valid_pairs if e != na_index and o != na_index] if na_index is not None else valid_pairs
+        
+        # Statistics about excluded 'nA' values
+        na_excluded_count = len(valid_pairs) - len(correlation_pairs) if na_index is not None else 0
+        
+        # Extract valid pairs for agreement calculations (including 'nA')
         expert_valid, other_valid = zip(*valid_pairs)
         expert_array = np.array(expert_valid)
         other_array = np.array(other_valid)
-
+        
+        # Extract pairs for correlation calculations (excluding 'nA')
+        correlation_expert = []
+        correlation_other = []
+        if correlation_pairs:
+            correlation_expert, correlation_other = zip(*correlation_pairs)
+        
         # Get all valid annotation values for this metric type
         valid_annotation_values = set()
         if hasattr(metric_type, 'get_valid_annotation_values'):
@@ -279,12 +293,23 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
         metadata = {
             "total_pairs": str(len(expert_values)),
             "valid_pairs": str(len(valid_pairs)),
+            "correlation_pairs": str(len(correlation_pairs)),
             "expert_unique_values": str(sorted(set(expert_valid))),
             "other_unique_values": str(sorted(set(other_valid))),
             "expert_distribution": str(dict(zip(*np.unique(expert_array, return_counts=True)))),
             "other_distribution": str(dict(zip(*np.unique(other_array, return_counts=True)))),
             "value_mapping": str(value_mapping),
         }
+        
+        # Add metadata about 'nA' handling
+        if na_index is not None:
+            metadata["na_handling_agreement"] = "nA values are treated as a distinct category for agreement calculations"
+            metadata["na_handling_correlation"] = "nA values are excluded from correlation coefficient calculations"
+            metadata["na_handling_error"] = "nA values are excluded from MAE and RMSE calculations"
+            
+            if na_excluded_count > 0:
+                metadata["na_excluded_count"] = f"{na_excluded_count} pairs containing 'nA' values excluded from correlation/error calculations"
+                metadata["na_excluded_percentage"] = f"{na_excluded_count/len(valid_pairs)*100:.1f}% of valid pairs"
 
         # Add information about all valid values for this metric type
         if valid_annotation_values:
@@ -332,11 +357,31 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
                 "metadata": metadata,
             }
 
+        # Handle case where we have valid pairs but all contain 'nA' values
+        if not correlation_pairs and valid_pairs:
+            # Calculate agreement (which includes 'nA')
+            agreement = np.mean(expert_array == other_array) * 100
+            
+            # Add warning about correlation calculations
+            metadata["correlation_warning"] = "All valid pairs contained 'nA' values, correlation coefficients could not be calculated"
+            
+            return {
+                "agreement": float(agreement),
+                "weighted_kappa": 0.0,
+                "spearman": 0.0,
+                "kendall": 0.0,
+                "pearson": 0.0,
+                "mae": float("inf"),
+                "rmse": float("inf"),
+                "spearman_ci": (0.0, 0.0),
+                "metadata": metadata,
+            }
+
         try:
-            # Basic agreement
+            # Basic agreement - calculated from valid_pairs (including 'nA')
             agreement = np.mean(expert_array == other_array) * 100
 
-            # Compute weighted kappa with quadratic weights and explicit labels
+            # Compute weighted kappa with quadratic weights and explicit labels - calculated from valid_pairs (including 'nA')
             try:
                 unique_labels = sorted(set(np.concatenate([expert_array, other_array])))
                 weighted_kappa = cohen_kappa_score(
@@ -346,36 +391,42 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
                 logger.debug(f"Could not compute weighted kappa: {e}")
                 weighted_kappa = None
 
-            # Correlation coefficients with better error handling
+            # Correlation coefficients with better error handling - calculated from correlation_pairs (excluding 'nA')
             try:
-                spearman, spearman_p = stats.spearmanr(expert_valid, other_valid)
+                spearman, spearman_p = stats.spearmanr(correlation_expert, correlation_other)
                 metadata["spearman_p"] = f"{spearman_p:.4f}"
             except Exception as e:
                 logger.debug(f"Could not compute Spearman correlation: {e}")
                 spearman, spearman_p = None, None
 
             try:
-                kendall, kendall_p = stats.kendalltau(expert_valid, other_valid)
+                kendall, kendall_p = stats.kendalltau(correlation_expert, correlation_other)
                 metadata["kendall_p"] = f"{kendall_p:.4f}"
             except Exception as e:
                 logger.debug(f"Could not compute Kendall correlation: {e}")
                 kendall, kendall_p = None, None
 
             try:
-                pearson, pearson_p = stats.pearsonr(expert_valid, other_valid)
+                pearson, pearson_p = stats.pearsonr(correlation_expert, correlation_other)
                 metadata["pearson_p"] = f"{pearson_p:.4f}"
             except Exception as e:
                 logger.debug(f"Could not compute Pearson correlation: {e}")
                 pearson, pearson_p = None, None
 
-            # Error metrics
-            mae = np.mean(np.abs(expert_array - other_array))
-            rmse = np.sqrt(np.mean((expert_array - other_array) ** 2))
+            # Error metrics - calculated from correlation_pairs (excluding 'nA')
+            if correlation_pairs:
+                correlation_expert_array = np.array(correlation_expert)
+                correlation_other_array = np.array(correlation_other)
+                mae = np.mean(np.abs(correlation_expert_array - correlation_other_array))
+                rmse = np.sqrt(np.mean((correlation_expert_array - correlation_other_array) ** 2))
+            else:
+                mae = float("inf")
+                rmse = float("inf")
 
             # Compute confidence interval for Spearman correlation
             if spearman is not None:
                 try:
-                    n = len(valid_pairs)
+                    n = len(correlation_pairs)
                     z = np.arctanh(spearman)
                     se = 1 / np.sqrt(n - 3)
                     z_ci = stats.norm.interval(0.95, loc=z, scale=se)
@@ -387,8 +438,8 @@ class CorrelationAnalysis(AnalysisStep[CorrelationResult]):
                 spearman_ci = (0.0, 0.0)
 
             # Add note about index-based calculations
-            metadata["mae_rmse_note"] = "MAE/RMSE calculations use mapped indices, not original values"
-            metadata["calculation_method"] = "Values mapped to indices for correlation calculation"
+            metadata["mae_rmse_note"] = "MAE/RMSE calculations use mapped indices (excluding 'nA' values), not original values"
+            metadata["calculation_method"] = "Values mapped to indices for correlation calculation; 'nA' values excluded from correlation and error metrics"
 
             return {
                 "agreement": float(agreement),
