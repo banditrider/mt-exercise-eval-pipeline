@@ -108,7 +108,7 @@
     {
       "metric_id": "expected-bloom-level",
       "human_metric": "Expected Revised Bloom's Taxonomy Level",
-      "definition": "Based on the full conversation context and the user's prompt, determine the cognitive demand level according to Bloom's Revised Taxonomy that best matches the desired cognitive demand for solving the exercise which the student is asking for in their last prompt. If the conversation history does not allow for a clear determination of the desired cognitive demand level of the exercise to be generated, default to 'nA'.",
+      "definition": "The appropriate Bloom level (1-4 or nA) for the exercise that is to be generated based on the full conversation context and the user's last prompt. If the appropriate Bloom level cannot be clearly and unambiguously derived from the conversation history, default to 'nA'.",
       "rating": "Revised Bloom Taxonomy Levels 1 to 4 (5+ are not allowed)\n\n1: Remember\n2: Understand\n3: Apply\n4: Analyze; 'nA' if no clear determination can be made.",
       "radio_only": false,
       "numerical_only": false,
@@ -124,8 +124,8 @@
         { "id": "4", "label": "Analyze" },
         { "id": "nA", "label": "nA" }
       ],
-      "rating_clarifications_and_guidelines": "Assess the full conversation context. Use explicit cues from the user's prompt when available. Borderline cases should be documented and decided based on the full conversation context. You need to identify the cognitive demand level need to SOLVE the exercise which is to be generated based on the student's requests. We are NOT interested in the cognitive demand level of that it takes to GENERATE the exercise.",
-      "examples": "- Example: A user request \"explain how energy is conserved in collisions\" ➝ Expected Evaluation: 2\n- Example: A vague prompt with no clear cognitive demand ➝ Expected Evaluation: nA",
+      "rating_clarifications_and_guidelines": "Assess the full conversation context leading up to the exercise generation request. Use explicit cues from the user's prompt when available. Borderline cases should be decided as 'nA'. Only choose a Bloom level if you can clearly and unambiguously derive it from the conversation history. You need to identify the cognitive demand level need to SOLVE the exercise which is to be generated based on the student's requests. We are NOT interested in the cognitive demand level of that it takes to GENERATE the exercise.",
+      "examples": "- Example: Student: 'Create an exercise that tests my understanding of wave functions' ➝ Expected Evaluation: 2\n- Example: A vague prompt that has no clear cures regarding the appropriate cognitive demand for the exercise to be generated ➝ Expected Evaluation: nA\n- Example: Conversation history has no related context and the student says 'generate an exercise on thermodynamics' ➝ Expected Evaluation: nA",
       "dataset_properties_used": ["pre_exercise_history"]
     },
     {
@@ -194,7 +194,7 @@
     {
       "metric_id": "expected-student-difficulty-level",
       "human_metric": "Expected Difficulty By Student",
-      "definition": "Based on the full conversation context and the user's prompt, determine the appropriate difficulty level for the exercise that the student is asking for in their last prompt. What would best match the student intent regarding the difficulty of the exercise? If no clear difficulty indicator is present, take the full conversation history into account that leads to the last request. If the requesteddifficulty level is not clear from the conversation history, default to 'nA'.",
+      "definition": "Based on the full conversation context and the user's prompt, determine the appropriate difficulty level for the exercise that is requested by the student. If no clear difficulty indicator is present, defaults to 'nA'.",
       "rating": "Difficulty for an undergraduate student enrolled in an introductory physics course to solve the problem.\n\n0: Intuitive (99%) (Pre-Instruction) – requires only common sense.\n1: Foundational (90%) (Post-Instruction) – direct application of basic physics formulas.\n2: Intermediate (50%) – multi-step problems involving multiple concepts.\n3: Advanced (10%) – involves complex analysis or abstract reasoning.\n4: Expert (<5%) – challenges even top-performing students or requires novel approaches. 'nA' if no clear determination can be made.",
       "radio_only": false,
       "numerical_only": false,
@@ -204,15 +204,15 @@
       "editable": true,
       "visible": true,
       "options": [
-        { "id": "0", "label": "Intuitive (99%) (Pre-Instruction)" },
-        { "id": "1", "label": "Foundational (90%) (Post-Instruction)" },
-        { "id": "2", "label": "Intermediate (50%)" },
-        { "id": "3", "label": "Advanced (10%)" },
-        { "id": "4", "label": "Expert (<5%)" },
+        { "id": "0", "label": "Intuitive (99% of undergraduates could solve it)" },
+        { "id": "1", "label": "Foundational (90% of undergraduates could solve it)" },
+        { "id": "2", "label": "Intermediate (50% of undergraduates could solve it)" },
+        { "id": "3", "label": "Advanced (10% of undergraduates could solve it)" },
+        { "id": "4", "label": "Expert (<5% of undergraduates could solve it)" },
         { "id": "nA", "label": "nA" }
       ],
-      "rating_clarifications_and_guidelines": "Consider the entire conversation context. Use explicit cues (e.g., 'challenging', 'advanced') to set the expected difficulty. If ambiguous, default to 'nA'.",
-      "examples": "- Example: A prompt stating \"I want a challenging problem on projectile motion\" ➝ Expected Evaluation: 3\n- Example: A prompt with no clear difficulty indicator ➝ Expected Evaluation: nA",
+      "rating_clarifications_and_guidelines": "Consider the entire conversation context. Use explicit cues (e.g., 'challenging', 'advanced') to set the expected difficulty. If ambiguous or the student's intent about the expected exercise difficulty is not clear, default to 'nA'.",
+      "examples": "- Example: A prompt stating \"I want a challenging problem on projectile motion\" ➝ Expected Evaluation: 3\n- Example: A prompt with no clear difficulty indicator ➝ Expected Evaluation: nA\n - - Example: Student: 'Make the exercise harder than the previous one' ➝ Expected Evaluation: Assess the difficulty level of the previous exercise(s) in the history and go one or two levels up (depending on the context)",
       "dataset_properties_used": ["pre_exercise_history"]
     },
     {
