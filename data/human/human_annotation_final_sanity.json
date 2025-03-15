@@ -6330,7 +6330,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-      "llm-solution-generated": false
+      "llm-solution-generated": true
     },
     "quickNotes": "Ice left over",
     "isCompleted": true,
@@ -6396,7 +6396,7 @@
       "distinct-misconceptions": false,
       "single-correct-option": false,
       "bias-free-language": true,
-        "llm-solution-generated": false
+      "llm-solution-generated": false
     },
     "quickNotes": "",
     "isCompleted": true,

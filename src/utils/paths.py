@@ -129,6 +129,11 @@ def get_human_annotations_path(filename: str = "random_human_annotations.json") 
     return get_human_annotations_dir() / filename
 
 
+def get_study_exit_survey_path() -> Path:
+    """Get the absolute path to the study exit survey results file."""
+    return get_human_annotations_dir() / "study_exit_survey_simplified.csv"
+
+
 def get_prompt_path(prompt_name: str, version: Optional[int] = None) -> Path:
     """Get the path to a prompt file.
 
@@ -170,3 +175,22 @@ def get_prompt_path(prompt_name: str, version: Optional[int] = None) -> Path:
     # Get latest version
     latest_version = max(int(os.path.splitext(os.path.basename(f))[0][1:]) for f in version_files)
     return prompt_dir / f"v{latest_version:03d}.prompt"
+
+
+def get_single_evals_dir() -> Path:
+    """Get the absolute path to the single evaluations output directory."""
+    return get_output_dir() / "single_evals"
+
+
+def get_human_annotations_final_path() -> Path:
+    """Get the absolute path to the final human annotations file."""
+    return get_human_annotations_dir() / "human_annotation_final_sanity.json"
+
+
+def get_exercises_by_student_path() -> Path:
+    """Get the absolute path to the exercises by student file."""
+    return get_data_dir() / "exercises_by_student.json"
+
+
+def get_exercises_by_student_metrics_path() -> Path:
+    return get_data_dir() / "exercises_by_student_metrics.json"

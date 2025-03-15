@@ -34,6 +34,7 @@
       "automated": true,
       "editable": false,
       "visible": true,
+      "is_helper_metric": true,
       "rating_mapping": {
         "true": "solution generated",
         "false": "no solution"
@@ -141,6 +142,7 @@
       "automated": true,
       "editable": false,
       "visible": false,
+      "is_helper_metric": true,
       "rating_mapping": {
         "value": "automatically calculated"
       },
@@ -161,6 +163,7 @@
       "automated": true,
       "editable": false,
       "visible": false,
+      "is_helper_metric": true,
       "rating_mapping": {
         "value": "automatically calculated"
       },
@@ -442,7 +445,7 @@
       "definition": "Evaluates whether numerical values used in the problem are realistic within real-world scenarios. Idealized values (e.g., g = 10 m/s²) are acceptable if common approximations.",
       "rating": "1: This is the case\n0: Not the case.",
       "radio_only": false,
-      "numerical_only": false,
+      "numerical_only": true,
       "short_title": "Realistic Data Used",
       "category": "Content Accuracy and Validity",
       "control_type": "checkbox",
@@ -588,6 +591,7 @@
       "control_type": "checkbox",
       "editable": true,
       "visible": true,
+      "is_helper_metric": true,
       "dataset_properties_used": ["exercise", "missing_property"]
     }
 

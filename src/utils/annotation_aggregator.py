@@ -142,20 +142,23 @@ class AnnotationAggregator:
             or entry.metric_id == "llm_solution_is_correct"
         )
 
-        # Filter 1: Check if llm_solution_is_correct requires an AI solution
-        # TODO: This is not working as expected. only filters for human annotations, don't know why
+        # Filter 1: Check if llm_solution_is_correct requires an AI solution (might already be filtered by the llm_as_a_judge method for non-expert annotations)
         if is_llm_solution_metric and not entry.ai_solution_generated:
             print(
                 f"Discarding {entry.exercise_id} / {entry.technique_id} / {entry.ai_solution_generated}"
             )
-            self.aggregated.discarded_annotations["no_solution_generated"].append(entry_key)
+            discarded_entry = {"key": entry_key, "value": entry.raw_score}
+            self.aggregated.discarded_annotations["no_solution_generated"].append(discarded_entry)
             self.metrics.discarded_count["no_solution_generated"] += 1
             return
 
         # Filter 2: Check if answer type matches metric requirements
         valid_answer_types = self._get_metric_answer_types(metric_id)
         if entry.answer_type not in valid_answer_types:
-            self.aggregated.discarded_annotations["answer_type_not_matching"].append(entry_key)
+            discarded_entry = {"key": entry_key, "value": entry.raw_score}
+            self.aggregated.discarded_annotations["answer_type_not_matching"].append(
+                discarded_entry
+            )
             self.metrics.discarded_count["answer_type_not_matching"] += 1
             return
 

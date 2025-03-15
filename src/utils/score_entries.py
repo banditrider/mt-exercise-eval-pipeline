@@ -61,7 +61,9 @@ def load_human_annotations(file_path: str) -> List[ScoreEntry]:
             answer_type = exercise_entry.exercise.answer_type
             date = exercise_entry.student_id.split("_")[0]
             student_id = exercise_entry.student_id
-            ai_solution_generated = bool(exercise_entry.solution)
+            ai_solution_generated = bool(
+                exercise_entry.solution
+            )  # The check for the solution object to be present suffices. There is 1 numerical exercise in the dataset where the unit is given as NO_SOLUTION even though a solution was generated. With this logic, we treat it correctly as a generated solution.
             chosen = exercise_entry.chosen
             forced_choice_with = (
                 str(exercise_entry.forced_choice_with)

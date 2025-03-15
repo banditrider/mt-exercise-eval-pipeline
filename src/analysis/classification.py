@@ -1,7 +1,7 @@
 """Classification metrics analysis for annotations."""
 
 import warnings
-from collections import defaultdict
+from collections import Counter, defaultdict
 from typing import Any, Dict, List, TypedDict, cast
 
 import numpy as np
@@ -80,7 +80,7 @@ class ClassificationAnalysis(AnalysisStep[ClassificationResult]):
         metric_id: str = None,
         technique_id: str = None,
     ) -> ClassificationStats:
-        """Compute classification metrics.
+        """Compute classification metrics with validation checks and detailed logging.
 
         Args:
             expert_values: List of expert values (ground truth)
@@ -93,82 +93,139 @@ class ClassificationAnalysis(AnalysisStep[ClassificationResult]):
         Returns:
             Dictionary containing classification metrics
         """
+        # Input validation
         if len(expert_values) != len(other_values):
             logger.warning(
                 f"Length mismatch: expert ({len(expert_values)}) vs other ({len(other_values)})"
             )
-            return {
-                "accuracy": 0.0,
-                "precision": {"macro": 0.0, "weighted": 0.0, "by_class": {}},
-                "recall": {"macro": 0.0, "weighted": 0.0, "by_class": {}},
-                "f1": {"macro": 0.0, "weighted": 0.0, "by_class": {}},
-                "support": {"total": 0, "by_class": {}},
-                "confusion_matrix": [],
-                "metadata": {"warning": "Length mismatch between expert and other values"},
-            }
+            return self._empty_stats("Length mismatch between expert and other values")
 
         if not expert_values:
-            return {
-                "accuracy": 0.0,
-                "precision": {"macro": 0.0, "weighted": 0.0, "by_class": {}},
-                "recall": {"macro": 0.0, "weighted": 0.0, "by_class": {}},
-                "f1": {"macro": 0.0, "weighted": 0.0, "by_class": {}},
-                "support": {"total": 0, "by_class": {}},
-                "confusion_matrix": [],
-                "metadata": {"warning": "No valid values provided"},
-            }
+            return self._empty_stats("No valid values provided")
 
-        # For binary classification, make sure we have both classes represented
+        # Log input distributions
+        expert_dist = {str(k): v for k, v in Counter(expert_values).items()}
+        other_dist = {str(k): v for k, v in Counter(other_values).items()}
+        logger.debug(
+            f"Input distributions for {metric_id}/{technique_id}:\n"
+            f"Expert: {expert_dist}\n"
+            f"Other:  {other_dist}"
+        )
+
         if is_binary:
-            # Handle potential non-boolean types
-            expert_bool = [bool(v) if v is not None else False for v in expert_values]
-            other_bool = [bool(v) if v is not None else False for v in other_values]
-
-            # Get unique classes (should be True and False for binary)
-            unique_classes = sorted(set(expert_bool) | set(other_bool))
-
-            # Compute metrics - handle edge case when only one class is present
-            if len(unique_classes) <= 1:
-                logger.info(f"Only one class present in binary data: {unique_classes}")
-                only_class = unique_classes[0] if unique_classes else None
-                accuracy = 1.0 if all(e == o for e, o in zip(expert_bool, other_bool)) else 0.0
-
-                # Create a metrics response with only the present class
-                class_metrics = {
-                    str(only_class): {"p": 1.0, "r": 1.0, "f1": 1.0, "support": len(expert_bool)}
-                }
-
-                return {
-                    "accuracy": accuracy,
-                    "precision": {"macro": 1.0, "weighted": 1.0, "by_class": class_metrics},
-                    "recall": {"macro": 1.0, "weighted": 1.0, "by_class": class_metrics},
-                    "f1": {"macro": 1.0, "weighted": 1.0, "by_class": class_metrics},
-                    "support": {
-                        "total": len(expert_bool),
-                        "by_class": {str(only_class): len(expert_bool)},
-                    },
-                    "confusion_matrix": [[len(expert_bool)]],
-                    "metadata": {"warning": "Only one class present in data"},
-                }
-
-            # Compute confusion matrix and metrics
+            # Convert to boolean and validate
             try:
+                expert_bool = [bool(v) if v is not None else False for v in expert_values]
+                other_bool = [bool(v) if v is not None else False for v in other_values]
+
+                # Sanity check the conversion
+                for i, (orig, conv) in enumerate(zip(expert_values, expert_bool)):
+                    if str(orig).lower() in ("true", "false") and bool(orig) != conv:
+                        logger.warning(
+                            f"Suspicious boolean conversion at index {i}: {orig} -> {conv}"
+                        )
+
+                # Get confusion matrix for detailed analysis
                 cm = confusion_matrix(expert_bool, other_bool, labels=[False, True])
-                classification_report = self._compute_binary_classification_report(
-                    expert_bool, other_bool
+                logger.debug(
+                    f"Confusion Matrix for {metric_id}/{technique_id}:\n"
+                    f"[[TN={cm[0,0]}, FP={cm[0,1]}],\n"
+                    f" [FN={cm[1,0]}, TP={cm[1,1]}]]"
                 )
-                return classification_report
-            except Exception as e:
-                logger.warning(f"Error computing binary classification metrics: {e}")
+
+                # Calculate per-class metrics with scikit-learn
+                precision, recall, f1, support = precision_recall_fscore_support(
+                    expert_bool,
+                    other_bool,
+                    labels=[False, True],
+                    zero_division=1,  # In case of 0 support for a class, we set the metric to 1 (default is 0 in this case, but this gives counter-intuitive results)
+                )
+
+                # Manual calculation for validation
+                tp, fp, tn, fn = cm[1, 1], cm[0, 1], cm[0, 0], cm[1, 0]
+                manual_precision = [
+                    tn / (tn + fn) if (tn + fn) > 0 else 0,  # False class
+                    tp / (tp + fp) if (tp + fp) > 0 else 0,  # True class
+                ]
+                manual_recall = [
+                    tn / (tn + fp) if (tn + fp) > 0 else 0,  # False class
+                    tp / (tp + fn) if (tp + fn) > 0 else 0,  # True class
+                ]
+                manual_f1 = [
+                    2 * (p * r) / (p + r) if (p + r) > 0 else 0
+                    for p, r in zip(manual_precision, manual_recall)
+                ]
+
+                # Compare scikit-learn with manual calculations
+                for i, label in enumerate([False, True]):
+                    logger.debug(
+                        f"Class {label} metrics comparison for {metric_id}/{technique_id}:\n"
+                        f"scikit-learn: P={precision[i]:.3f}, R={recall[i]:.3f}, F1={f1[i]:.3f}\n"
+                        f"manual calc: P={manual_precision[i]:.3f}, R={manual_recall[i]:.3f}, F1={manual_f1[i]:.3f}"
+                    )
+
+                    # Alert if there's a significant difference
+                    if any(
+                        abs(a - b) > 1e-6
+                        for a, b in [
+                            (precision[i], manual_precision[i]),
+                            (recall[i], manual_recall[i]),
+                            (f1[i], manual_f1[i]),
+                        ]
+                    ):
+                        logger.warning(
+                            f"Metric calculation mismatch for class {label} in {metric_id}/{technique_id}"
+                        )
+
+                # Calculate weighted averages
+                weights = support / support.sum()
+                weighted_precision = float(np.average(precision, weights=weights))
+                weighted_recall = float(np.average(recall, weights=weights))
+                weighted_f1 = float(np.average(f1, weights=weights))
+
+                # Calculate macro averages
+                macro_precision = float(np.mean(precision))
+                macro_recall = float(np.mean(recall))
+                macro_f1 = float(np.mean(f1))
+
+                # Log final metrics
+                logger.debug(
+                    f"Final metrics for {metric_id}/{technique_id}:\n"
+                    f"Weighted: P={weighted_precision:.3f}, R={weighted_recall:.3f}, F1={weighted_f1:.3f}\n"
+                    f"Macro: P={macro_precision:.3f}, R={macro_recall:.3f}, F1={macro_f1:.3f}"
+                )
+
                 return {
-                    "accuracy": 0.0,
-                    "precision": {"macro": 0.0, "weighted": 0.0, "by_class": {}},
-                    "recall": {"macro": 0.0, "weighted": 0.0, "by_class": {}},
-                    "f1": {"macro": 0.0, "weighted": 0.0, "by_class": {}},
-                    "support": {"total": 0, "by_class": {}},
-                    "confusion_matrix": [],
-                    "metadata": {"error": f"Error computing binary metrics: {e}"},
+                    "accuracy": float(accuracy_score(expert_bool, other_bool)),
+                    "precision": {
+                        "macro": macro_precision,
+                        "weighted": weighted_precision,
+                        "by_class": {str(c): float(p) for c, p in zip([False, True], precision)},
+                    },
+                    "recall": {
+                        "macro": macro_recall,
+                        "weighted": weighted_recall,
+                        "by_class": {str(c): float(r) for c, r in zip([False, True], recall)},
+                    },
+                    "f1": {
+                        "macro": macro_f1,
+                        "weighted": weighted_f1,
+                        "by_class": {str(c): float(f) for c, f in zip([False, True], f1)},
+                    },
+                    "support": {
+                        "total": int(support.sum()),
+                        "by_class": {str(c): int(s) for c, s in zip([False, True], support)},
+                    },
+                    "confusion_matrix": cm.tolist(),
+                    "metadata": {
+                        "calculation_method": "Binary classification with validation",
+                        "manual_validation": "Performed and logged",
+                        "distributions": {"expert": expert_dist, "other": other_dist},
+                    },
                 }
+            except Exception as e:
+                logger.error(f"Error in binary classification calculation: {e}")
+                return self._empty_stats(f"Binary classification error: {e}")
         else:
             # Multi-class classification for ordinal metrics
             try:
@@ -297,10 +354,10 @@ class ClassificationAnalysis(AnalysisStep[ClassificationResult]):
                     }
 
                 expert_filtered, other_filtered = zip(*valid_pairs)
-                
+
                 # Get all unique values from the data and any other valid values
                 unique_classes = sorted(set(expert_filtered) | set(other_filtered))
-                
+
                 # Add any valid metric values that weren't in the data
                 if hasattr(metric_type, "get_valid_annotation_values"):
                     try:
@@ -312,11 +369,11 @@ class ClassificationAnalysis(AnalysisStep[ClassificationResult]):
                 # Create a mapping from string values to integer indices for sklearn
                 # This is crucial for handling non-numeric values like "nA"
                 value_to_index = {val: idx for idx, val in enumerate(unique_classes)}
-                
+
                 # Convert strings to indices for sklearn
                 expert_indices = [value_to_index[val] for val in expert_filtered]
                 other_indices = [value_to_index[val] for val in other_filtered]
-                
+
                 # Compute confusion matrix with all classes (using indices)
                 label_indices = list(range(len(unique_classes)))
                 cm = confusion_matrix(expert_indices, other_indices, labels=label_indices)
@@ -379,7 +436,7 @@ class ClassificationAnalysis(AnalysisStep[ClassificationResult]):
                             "unique_classes": [str(c) for c in unique_classes],
                             "calculation_method": "Values mapped to indices for classification calculation",
                             "note": "Classification metrics use mapped indices for non-digit values like 'nA'",
-                            "na_handling": "'nA' values are treated as a distinct category for classification metrics"
+                            "na_handling": "'nA' values are treated as a distinct category for classification metrics",
                         },
                     }
                 except Exception as e:
@@ -412,95 +469,16 @@ class ClassificationAnalysis(AnalysisStep[ClassificationResult]):
                     "metadata": {"error": f"Error converting ordinal values: {e}"},
                 }
 
-    def _compute_binary_classification_report(
-        self, y_true: List[bool], y_pred: List[bool]
-    ) -> ClassificationStats:
-        """Compute comprehensive classification report for binary classification.
-
-        Args:
-            y_true: List of true values (ground truth)
-            y_pred: List of predicted values
-
-        Returns:
-            Dictionary containing classification metrics for binary data
-        """
-        # Convert to numpy arrays for sklearn
-        y_true_array = np.array(y_true)
-        y_pred_array = np.array(y_pred)
-
-        # Compute confusion matrix
-        cm = confusion_matrix(y_true_array, y_pred_array, labels=[False, True])
-
-        # Calculate metrics
-        accuracy = accuracy_score(y_true_array, y_pred_array)
-        precision = precision_score(y_true_array, y_pred_array, zero_division=0)
-        recall = recall_score(y_true_array, y_pred_array, zero_division=0)
-        f1 = f1_score(y_true_array, y_pred_array, zero_division=0)
-
-        # Get class-specific metrics
-        precision_by_class = {}
-        recall_by_class = {}
-        f1_by_class = {}
-        support_by_class = {}
-
-        for cls in [False, True]:
-            cls_str = str(cls)
-            y_true_cls = y_true_array == cls
-            y_pred_cls = y_pred_array == cls
-
-            # Calculate precision, recall, F1 for this class
-            tp = np.sum((y_true_array == cls) & (y_pred_array == cls))
-            fp = np.sum((y_true_array != cls) & (y_pred_array == cls))
-            fn = np.sum((y_true_array == cls) & (y_pred_array != cls))
-
-            precision_cls = tp / (tp + fp) if (tp + fp) > 0 else 0.0
-            recall_cls = tp / (tp + fn) if (tp + fn) > 0 else 0.0
-            f1_cls = (
-                2 * precision_cls * recall_cls / (precision_cls + recall_cls)
-                if (precision_cls + recall_cls) > 0
-                else 0.0
-            )
-
-            # Store in dictionaries
-            precision_by_class[cls_str] = float(precision_cls)
-            recall_by_class[cls_str] = float(recall_cls)
-            f1_by_class[cls_str] = float(f1_cls)
-            support_by_class[cls_str] = int(np.sum(y_true_array == cls))
-
-        # Format results as dictionaries
-        precision_dict = {
-            "macro": float(precision),
-            "weighted": float(precision),  # Same as macro for binary
-            "by_class": precision_by_class,
-        }
-        recall_dict = {
-            "macro": float(recall),
-            "weighted": float(recall),  # Same as macro for binary
-            "by_class": recall_by_class,
-        }
-        f1_dict = {
-            "macro": float(f1),
-            "weighted": float(f1),  # Same as macro for binary
-            "by_class": f1_by_class,
-        }
-        support_dict = {
-            "total": len(y_true),
-            "by_class": support_by_class,
-        }
-
-        # Final result
+    def _empty_stats(self, error_message: str) -> ClassificationStats:
+        """Create empty statistics with error message."""
         return {
-            "accuracy": float(accuracy),
-            "precision": precision_dict,
-            "recall": recall_dict,
-            "f1": f1_dict,
-            "support": support_dict,
-            "confusion_matrix": cm.tolist(),
-            "metadata": {
-                "labels": ["False", "True"],
-                "calculation_method": "Binary classification using boolean values",
-                "note": "All metrics calculated directly with boolean values"
-            },
+            "accuracy": 0.0,
+            "precision": {"macro": 0.0, "weighted": 0.0, "by_class": {}},
+            "recall": {"macro": 0.0, "weighted": 0.0, "by_class": {}},
+            "f1": {"macro": 0.0, "weighted": 0.0, "by_class": {}},
+            "support": {"total": 0, "by_class": {}},
+            "confusion_matrix": [],
+            "metadata": {"error": error_message},
         }
 
     def analyze(self, annotations: Annotations) -> ClassificationResult:

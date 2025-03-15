@@ -37,6 +37,10 @@ class MetricDefinition(BaseModel):
     control_type: str = Field(..., description="UI control type (checkbox, select, etc.)")
     editable: bool = Field(..., description="Whether the metric can be edited")
     visible: bool = Field(..., description="Whether the metric is visible in the UI")
+    is_helper_metric: bool = Field(
+        None,
+        description="Whether the metric is a helper metric - will be excluded from the metric sets.",
+    )
     rating_mapping: Optional[Dict[str, str]] = Field(
         None, description="Optional mapping of rating values to descriptions"
     )
@@ -60,6 +64,91 @@ class MetricsConfig(BaseModel):
 
     version: str = Field(..., description="Version identifier of the metrics file")
     metrics: List[MetricDefinition] = Field(..., description="List of metric definitions")
+
+    def __init__(self, **data):
+        super().__init__(**data)
+        # Sort metrics by metric_id when initialized
+        self.metrics.sort(key=lambda x: x.metric_id)
+
+    @property
+    def helper_metrics(self) -> set[str]:
+        """Get set of metric IDs where editable is false."""
+        return {metric.metric_id for metric in self.metrics if metric.is_helper_metric}
+
+    @property
+    def _radio_only_metrics(self) -> set[str]:
+        """Get set of metric IDs that are radio_only."""
+        return {metric.metric_id for metric in self.metrics if metric.radio_only}
+
+    @property
+    def _numerical_only_metrics(self) -> set[str]:
+        """Get set of metric IDs that are numerical_only."""
+        return {metric.metric_id for metric in self.metrics if metric.numerical_only}
+
+    @property
+    def _neither_radio_nor_numerical_metrics(self) -> set[str]:
+        """Get set of metric IDs that are neither radio_only nor numerical_only."""
+        return {
+            metric.metric_id
+            for metric in self.metrics
+            if not metric.radio_only and not metric.numerical_only
+        }
+
+    @property
+    def radio_metrics(self) -> set[str]:
+        """Get set of metric IDs that are either radio_only or have both radio_only and numerical_only as false, excluding helper metrics."""
+        return (
+            self._radio_only_metrics | self._neither_radio_nor_numerical_metrics
+        ) - self.helper_metrics
+
+    @property
+    def numerical_metrics(self) -> set[str]:
+        """Get set of metric IDs that are either numerical_only or have both radio_only and numerical_only as false, excluding helper metrics."""
+        return (
+            self._numerical_only_metrics | self._neither_radio_nor_numerical_metrics
+        ) - self.helper_metrics
+
+    @property
+    def all_metrics(self) -> set[str]:
+        """Get union of radio_metrics and numerical_metrics. This excludes helper metrics."""
+        return self.radio_metrics | self.numerical_metrics
+
+    @property
+    def mutual_metrics(self) -> set[str]:
+        """Get intersection of radio_metrics and numerical_metrics (metrics that apply to both types)."""
+        return self.radio_metrics & self.numerical_metrics
+
+    @property
+    def radio_only_metrics(self) -> set[str]:
+        """Get metrics that are only for radio button exercises (not in numerical_metrics)."""
+        return self.radio_metrics - self.numerical_metrics
+
+    @property
+    def numerical_only_metrics(self) -> set[str]:
+        """Get metrics that are only for numerical exercises (not in radio_metrics)."""
+        return self.numerical_metrics - self.radio_metrics
+
+    @property
+    def bool_metrics(self) -> set[str]:
+        """Get set of metric IDs that map to boolean type, excluding helper metrics."""
+        from src.schemas.metrics_schema import METRIC_TYPE_MAPPING
+
+        bool_metrics = {
+            metric.metric_id for metric in self.metrics if metric.control_type == "checkbox"
+        }
+        return bool_metrics - self.helper_metrics
+
+    @property
+    def categorical_metrics(self) -> set[str]:
+        """Get set of metric IDs that map to enum types (BloomLevel, DifficultyLevel, ExerciseRelevance), excluding helper metrics."""
+        from src.schemas.metrics_schema import METRIC_TYPE_MAPPING, MetricEnum
+
+        categorical_metrics = {
+            metric.metric_id
+            for metric in self.metrics
+            if metric.control_type in ["dropdown", "radio", "select"]
+        }
+        return categorical_metrics - self.helper_metrics
 
     @classmethod
     def load(cls, metrics_file_name: str) -> "MetricsConfig":
@@ -114,7 +203,7 @@ class MetricsConfig(BaseModel):
         return None
 
     def get_available_metrics(self) -> Set[str]:
-        """Get set of all available metric IDs.
+        """Get set of all available metric IDs. This includes helper metrics.
 
         Returns:
             Set of metric IDs
@@ -218,3 +307,97 @@ class MetricsConfig(BaseModel):
             raise FileNotFoundError(f"Metrics file not found: {metrics_file_name}")
         except Exception as e:
             raise ValueError(f"Error loading metrics file {metrics_file_name}: {e}")
+
+
+if __name__ == "__main__":
+    # Run with: PYTHONPATH=/root/projects/exercise-eval python src/schemas/metric_config_schema.py
+    # Load metrics configuration
+    metrics_config = MetricsConfig.load("metrics_002")
+
+    # Print all metric sets
+    print("\n=== Metric Sets ===")
+    print(f"\nHelper Metrics ({len(metrics_config.helper_metrics)}):")
+    print(sorted(metrics_config.helper_metrics))
+
+    print(f"\nRadio Metrics ({len(metrics_config.radio_metrics)}):")
+    print(sorted(metrics_config.radio_metrics))
+
+    print(f"\nNumerical Metrics ({len(metrics_config.numerical_metrics)}):")
+    print(sorted(metrics_config.numerical_metrics))
+
+    print(f"\nRadio-Only Metrics ({len(metrics_config.radio_only_metrics)}):")
+    print(sorted(metrics_config.radio_only_metrics))
+
+    print(f"\nNumerical-Only Metrics ({len(metrics_config.numerical_only_metrics)}):")
+    print(sorted(metrics_config.numerical_only_metrics))
+
+    print(f"\nMutual Metrics ({len(metrics_config.mutual_metrics)}):")
+    print(sorted(metrics_config.mutual_metrics))
+
+    print(f"\nAll Metrics ({len(metrics_config.all_metrics)}):")
+    print(sorted(metrics_config.all_metrics))
+
+    print(f"\nBoolean Metrics ({len(metrics_config.bool_metrics)}):")
+    print(sorted(metrics_config.bool_metrics))
+
+    print(f"\nCategorical Metrics ({len(metrics_config.categorical_metrics)}):")
+    print(sorted(metrics_config.categorical_metrics))
+
+    print(f"\nAll Available Metrics ({len(metrics_config.get_available_metrics())}):")
+    print(sorted(metrics_config.get_available_metrics()))
+
+    # Validation checks
+    print("\n=== Validation Checks ===")
+
+    # Check 1: All metrics should be the union of radio-only, numerical-only, and mutual metrics
+    expected_all_metrics = (
+        metrics_config.radio_only_metrics
+        | metrics_config.numerical_only_metrics
+        | metrics_config.mutual_metrics
+    )
+    print(
+        f"\n1. All metrics matches union of exclusive and mutual metrics: {metrics_config.all_metrics == expected_all_metrics}"
+    )
+
+    # Check 2: Radio metrics should be the union of radio-only and mutual metrics
+    expected_radio_metrics = metrics_config.radio_only_metrics | metrics_config.mutual_metrics
+    print(
+        f"2. Radio metrics matches union of radio-only and mutual metrics: {metrics_config.radio_metrics == expected_radio_metrics}"
+    )
+
+    # Check 3: Numerical metrics should be the union of numerical-only and mutual metrics
+    expected_numerical_metrics = (
+        metrics_config.numerical_only_metrics | metrics_config.mutual_metrics
+    )
+    print(
+        f"3. Numerical metrics matches union of numerical-only and mutual metrics: {metrics_config.numerical_metrics == expected_numerical_metrics}"
+    )
+
+    # Check 4: All available metrics should be the union of all metrics and helper metrics
+    expected_available_metrics = metrics_config.all_metrics | metrics_config.helper_metrics
+    print(
+        f"4. All available metrics matches union of all metrics and helper metrics: {metrics_config.get_available_metrics() == expected_available_metrics}"
+    )
+
+    # Check 5: No overlap between radio-only and numerical-only metrics
+    print(
+        f"5. No overlap between radio-only and numerical-only metrics: {not (metrics_config.radio_only_metrics & metrics_config.numerical_only_metrics)}"
+    )
+
+    # Check 6: No overlap between helper metrics and any other metric set
+    print(
+        f"6. No overlap between helper metrics and all metrics: {not (metrics_config.helper_metrics & metrics_config.all_metrics)}"
+    )
+
+    # Print metric counts for verification
+    print("\n=== Metric Counts ===")
+    print(f"Radio-only metrics: {len(metrics_config.radio_only_metrics)}")
+    print(f"Numerical-only metrics: {len(metrics_config.numerical_only_metrics)}")
+    print(f"Mutual metrics: {len(metrics_config.mutual_metrics)}")
+    print(f"Helper metrics: {len(metrics_config.helper_metrics)}")
+    print(f"Boolean metrics: {len(metrics_config.bool_metrics)}")
+    print(f"Categorical metrics: {len(metrics_config.categorical_metrics)}")
+    print(f"Total metrics: {len(metrics_config.get_available_metrics())}")
+    print(
+        f"Sum of components: {len(metrics_config.radio_only_metrics) + len(metrics_config.numerical_only_metrics) + len(metrics_config.mutual_metrics) + len(metrics_config.helper_metrics)}"
+    )

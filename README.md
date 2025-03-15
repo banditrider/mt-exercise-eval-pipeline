@@ -2,6 +2,68 @@
 
 LLM-based evaluation framework for physics exercises generated with LLM chatbots.
 
+## Overview
+
+### 1 - Source Data
+
+- [dataset.json](data/dataset.json): All exercises generated in user study, with conversation context
+- [human_annotation_final_sanity.json](data/human/human_annotation_final_sanity.json): Expert annotations for all exercises
+- [study_exit_survey_simplified.csv](data/human/study_exit_survey_simplified.csv): Student responses to the user study exit survey
+
+
+### 2 - LLM Evaluations
+
+We ran LLM-as-a-judge evaluations with different models for the metrics ([metrics_002.json](data/metric_versions/metrics_002.json)) on [dataset.json](data/dataset.json) with different LLMs to obtain the evaluation data. The results are aggregated in [filtered_aggregated_annotations_final.json](data/2025-06-02_21-58-50_aggregated_annotations.json) together with the expert annotations.
+
+See [Using the Pipeline](#using-the-pipeline) for instructions on how to run the LLM-as-a-judge evals.
+
+### 3 - Analysis
+
+We ran `poetry run analyze` on [filtered_aggregated_annotations_final.json](data/2025-06-02_21-58-50_aggregated_annotations.json) to obtain general statistics as well as correlation and classification scores in `output/analysis`.
+The final analysis results used in the thesis report are additionally saved in [analysis_final_filtered.json](data/2025-06-02_21-58-50_analysis.json).
+
+
+### 4 - Replicating our results
+
+1. Install this project. See [Quick Start (TLDR)](#tldr) and [Installation](#installation).
+2. To obtain our tables and final results, run the [single evaluation scripts](#single-evaluation-scripts).
+
+All results can then be found in [output/single_evals](output/single_evals).
+
+You may rerun the aggregation and analysis steps by running `poetry run aggregate` and `poetry run analyze`. After running the aggregation, you need to update the aggregation file used for analysis in `config.yaml`. For use with the single evaluation scripts afterwards, the new aggregation and analysis files need to be moved to the `/data` folders.
+
+### 5. Generate Results
+
+See [Single Evaluation Scripts](#single-evaluation-scripts).
+
+### 6. Data Validation and Verification
+
+The framework includes several verification scripts to ensure data quality and consistency:
+
+1. **Normalization Failure Analysis** (`analyze-normalization-failures`):
+   - Identifies values that failed to normalize properly during evaluation
+   - Tracks both boolean and enum metric failures
+   - Provides detailed breakdown by technique and metric
+   - Shows original values and their types that caused failures
+   - Generates summary tables with failure counts and types
+
+2. **Annotation Verification** (`verify-annotations`):
+   - Validates aggregated annotations against specific criteria
+   - Checks for data consistency and completeness
+   - Verifies metric value ranges and types
+   - Ensures proper handling of special values (invalid, not_set)
+   - Reports any anomalies or inconsistencies found
+
+These verification tools help maintain data quality and identify potential issues in the evaluation process. They can be run at any time to check the current state of the data:
+
+```bash
+# Check for normalization failures
+poetry run analyze-normalization-failures
+
+# Verify annotations
+poetry run verify-annotations path/to/annotations.json
+```
+
 ## Table of Contents
 
 1. [Quick Start (TLDR)](#tldr)
@@ -12,16 +74,20 @@ LLM-based evaluation framework for physics exercises generated with LLM chatbots
    - [Aggregate Results](#3-aggregate-results)
    - [Run Analysis](#4-run-analysis)
    - [Generate Reports](#5-generate-reports)
-4. [Project Structure](#project-structure)
-5. [Configuration](#configuration)
+4. [Single Evaluation Scripts](#single-evaluation-scripts)
+   - [Data Analysis Scripts](#data-analysis-scripts)
+   - [Statistical Analysis Scripts](#statistical-analysis-scripts)
+   - [Visualization Scripts](#visualization-scripts)
+5. [Project Structure](#project-structure)
+6. [Configuration](#configuration)
    - [Configuration Files](#configuration-files)
    - [Evaluation Configuration](#evaluation-configuration)
    - [Using Configuration in Code](#using-configuration-in-code)
-6. [Extending the Code](#extending-the-code)
+7. [Extending the Code](#extending-the-code)
    - [Adding Analysis Steps](#adding-new-analysis-steps)
    - [Adding Evaluation Methods](#adding-new-evaluation-methods)
    - [Adding Reporting Steps](#adding-new-reporting-steps)
-7. [Development](#development)
+8. [Development](#development)
    - [Poetry Commands](#common-poetry-commands)
    - [Environment Management](#environment-management)
    - [IDE Configuration](#ide-configuration)
@@ -212,7 +278,7 @@ This combines results from multiple evaluation runs and expert annotations into 
 Analyze the aggregated results:
 
 ```bash
-python -m src.analysis.analyze_annotations
+poetry run analyze
 ```
 
 This runs various statistical analyses including:
@@ -221,9 +287,107 @@ This runs various statistical analyses including:
 - Classification metrics
 - Advanced statistical measures
 
-### 5. Generate Reports
+### 5. Generate Results
 
-*Coming Soon*: The reporting system is currently under development.
+See [Single Evaluation Scripts](#single-evaluation-scripts).
+
+## Single Evaluation Scripts
+
+This repository contains standalone scripts in the `src/single_eval_scripts/` directory that were used to generate tables and graphs for thesis analysis. These scripts operate independently of the main pipeline and focus on specific analytical tasks.
+
+> **Quick Start**: You can run all single evaluation scripts in the correct order using:
+> ```bash
+> poetry run generate-results
+> ```
+>
+> Or run individual scripts using:
+> ```bash
+> poetry run results <script_name>
+> # Examples:
+> poetry run results make_graphs
+> poetry run results descriptive
+> poetry run results random_forest_analysis
+> ```
+>
+> If you run `poetry run results` without arguments, it will show usage instructions and list all available scripts.
+>
+> **Required Data Files**: These scripts require the following data files to be present:
+> - `data/dataset.json`: All exercises generated in user study
+> - `data/human/human_annotation_final_sanity.json`: Expert annotations
+> - `data/human/study_exit_survey_simplified.csv`: Student survey responses
+> - `2025-06-02_21-58-50_analysis.json`: Analysis results used for metric tables
+
+### Execution Order
+
+The scripts are designed to be run in a specific order due to dependencies between them:
+
+1. First (no dependencies):
+   - `extract.py`: Processes and extracts data from the dataset
+   - `descriptive.py`: Generates descriptive statistics
+   - `random_forest_analysis.py`: Performs random forest analysis
+   - `make_conti.py`: Creates contingency tables
+   - `count_unrealistic.py`: Analyzes unrealistic scenarios
+   - `relevant.py`: Analyzes exercise relevance metrics
+
+2. After `extract.py`:
+   - `augment_metrics.py`: Augments exercise data with metrics
+   - `ave_metrics.py`: Calculates average metrics by student
+
+3. After `descriptive.py`:
+   - `make_graphs.py`: Generates visualization graphs
+   - `correlation_graph.py`: Creates correlation visualizations
+
+4. After `ave_metrics.py`:
+   - `correl_calc_combined.py`: Calculates correlations with different significance levels
+   - `feature_correls.py`: Analyzes feature correlations
+
+### Table Generation
+
+The framework includes several scripts for generating LaTeX tables:
+
+1. **Basic Metric Tables**:
+   ```bash
+   # Generate tables with weighted averages (precision, recall, F1)
+   poetry run results make_table
+
+   # Generate tables with macro-averaged metrics
+   poetry run results make_table_macro
+   ```
+
+2. **Metric-Specific Tables**:
+   ```bash
+   # Generate tables organized by metric type
+   poetry run results make_tables_by_metric
+   ```
+
+Each script generates three versions of the table in the `output/single_evals/` directory:
+- Full table with all metrics
+- Simplified table without precision/recall
+- Simplified table with shortened model names
+
+### Data Analysis Scripts
+
+- `descriptive.py`: Generates descriptive statistics for both numerical and radio-button type exercises
+- `extract.py`: Processes and extracts data from the dataset
+- `augment_metrics.py`: Augments exercise data with human annotation metrics
+- `ave_metrics.py`: Calculates average metrics by student
+- `count_unrealistic.py`: Analyzes and counts unrealistic exercise scenarios
+- `relevant.py`: Analyzes exercise relevance metrics and calculates statistics
+
+### Statistical Analysis Scripts
+
+- `random_forest_analysis.py`: Performs random forest analysis to identify important features in exercise evaluation
+- `correl_calc_combined.py`: Calculates correlations between objective metrics and survey results with different significance levels
+- `feature_correls.py`: Analyzes correlations between different exercise features
+
+### Visualization Scripts
+
+- `make_graphs.py`: Generates various visualization graphs for the analysis
+- `correlation_graph.py`: Creates correlation visualizations
+- `make_conti.py`: Creates contingency tables and visualizations
+- `performance_gap_plot.py`: Generates gap plots between weighted and macro F1-scores for all, binary, and categorical metrics. Outputs PNGs to `output/single_evals/`.
+
+These scripts expect specific input files and generate output files used in the thesis analysis. They are designed for one-time analysis rather than continuous evaluation.
 
 ## Project Structure
 

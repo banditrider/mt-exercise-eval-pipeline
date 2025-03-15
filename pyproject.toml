@@ -28,6 +28,8 @@ statsmodels = "^0.14.4"
 pandas-stubs = "^2.2.3.241126"
 rich = "^13.9.4"
 markdown2 = "^2.4.13"
+jinja2 = "^3.1.3"
+networkx = "^3.5"
 
 [tool.poetry.scripts]
 test-models = "tests.test_model_running:test_model_basic_chat"
@@ -40,6 +42,10 @@ generate-report = "src.scripts.generate_report:main"
 test-pipeline = "src.scripts.run_pipeline_test:main"
 analyze-scores = "src.scripts.analyze_scores:main"
 continue-eval = "src.run_eval_continue:main"
+generate-results = "src.generate_results:main"
+results = "src.run_single_script:main"
+verify-annotations = "src.scripts.verification.verify_annotations:verify_annotations"
+analyze-normalization-failures = "src.scripts.verification.analyze_normalization_failures:main"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.0.0"

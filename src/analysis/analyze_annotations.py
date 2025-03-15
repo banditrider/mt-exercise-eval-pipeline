@@ -128,12 +128,25 @@ def run_analysis() -> Optional[Path]:
         Path to the output file if successful, None otherwise
     """
     try:
-        # Get input file path
-        input_file = (
+        # Try output directory first
+        output_file = (
             get_output_dir()
             / "aggregated_annotations"
             / config.evaluation.analysis.aggregated_annotations_file
         )
+        
+        # If not found in output, try data directory
+        if not output_file.exists():
+            logger.info(f"File not found in output directory, checking data directory...")
+            data_file = Path("data") / config.evaluation.analysis.aggregated_annotations_file
+            if data_file.exists():
+                logger.info(f"Found file in data directory, using: {data_file}")
+                input_file = data_file
+            else:
+                logger.error(f"File not found in either output or data directory")
+                return None
+        else:
+            input_file = output_file
 
         # Extract timestamp from input filename
         timestamp = extract_timestamp(input_file.name)

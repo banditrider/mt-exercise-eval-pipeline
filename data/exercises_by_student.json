@@ -1,0 +1,2877 @@
+[
+    {
+        "student_id": "2024-12-18_10",
+        "exercises": [
+            {
+                "exercise_uuid": "42ea2d40-0341-4b21-8efa-517ae31dd047",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "befa5ec6-a077-401b-bd45-ee58cd53c96f",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "c0c65365-acc0-4815-b2ca-f808541b5592",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "dd22c8f5-ff8f-46f3-b107-3d405b326006",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "a9bbfd8e-8db3-40d1-ab91-86b1cd91d100",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "f640c986-6535-4aca-a8b1-bab3c37cc778",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "523e8988-796a-4e59-8a73-fba3da88f79c",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "c7f69123-9634-479d-a525-3d2f100e829a",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "31341438-82ab-4462-961f-abd3298112da",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "58137cf1-83eb-455f-9431-7c48bbe1ad4c",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "ccb55397-623f-4c76-a6da-00f21db92bac",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "5cd2d447-955b-4b1e-a94f-8b3ea558b0df",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "9612a29c-5ead-436d-928e-1107a8576561",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "37e254f2-bc3e-4c74-802a-9b6c3b5571f4",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "e8032a16-5f45-4ef8-a0ea-cc0a277ec47c",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "eaec30ab-f1aa-4126-b2a4-8eed5294610c",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "d1624cb4-5249-4b40-8981-44463f6d59b2",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "368c9e10-68ad-426f-b462-22873cf4000b",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "fec141da-1e8e-4115-aab8-a759f90c5c66",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "15dfab31-699a-436a-8cb1-bb54f282bd28",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "95b7a4ac-cc7c-4ce1-8e3f-5a5bcbb24149",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "20dd4124-58bb-4a7d-8d6c-f43f3ba04762",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "f6ab92a2-459e-4053-ad21-2443ca63e19f",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "a1a86e22-cf21-44a6-9aa3-1c784d5110b8",
+                "chosen": false,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2024-12-18_5",
+        "exercises": [
+            {
+                "exercise_uuid": "7659b8b3-45a2-4316-a6ed-6f6f635709bb",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "b9a0cb24-4182-4359-9d95-15c77b5fb36b",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "7ef7d15b-b6cd-4712-981d-ad55db2230fb",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "b9c4da5f-dd0e-4fb1-8101-17aa48068a7c",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "b4738dd1-22f5-474f-b7dc-ac8404883b76",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "6966701f-b6f2-44f3-b999-1e4ecfe9f8d0",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "66d6fd04-5fe9-4731-9675-a6b0e18130ca",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "72fe3956-b9a1-4dd2-8a18-123b751fb995",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "0ccf7842-8b60-46b9-8f40-a9916c136f31",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "d112dc4c-d261-44b3-8de3-d3f4d9d11d9f",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "40f6b717-6137-4998-8c86-14dcbf108a95",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "84bafe89-5a7a-4a76-aba3-4f0e0de8a11d",
+                "chosen": false,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2024-12-18_9",
+        "exercises": [
+            {
+                "exercise_uuid": "452b234a-b9d8-465e-9f50-bf97d2c6c81c",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "f8b38e4c-23f0-46e5-a032-407eacfa36d6",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "d831a7bb-3148-4b99-b64f-da5afdfe4b0a",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "d9e071c0-e4ca-4cd5-85c5-2b42ae07e272",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "5a7673d7-6b74-4e5f-8744-69ebf06d62e9",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "337cdfce-2777-416d-bcb9-d100ed2e02b8",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "85cc5b56-e712-4cd8-95cb-aa51c5b12c2a",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "01305a50-7f60-403f-8873-131c8195e6c2",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "7e6b1373-e78b-4894-9831-39368aab1daf",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "e46a9200-af7a-4a5a-943f-ff381b0b5e5c",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "a0418486-8ee9-4638-b666-b5647aa3d5c4",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "60787b84-9ce9-42db-a1e1-50847b7c2ddd",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "01542857-e69d-493b-841e-063ef8b6ceb1",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "38071073-bf2e-4bc1-a9a6-80183ddd99c9",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "3391b346-73e8-47fd-a1d5-aa604bda2acf",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "7462ff40-fa26-477b-91eb-2ea7dff7920b",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "379d20a5-ca5a-4aaa-ae0d-e40400f0b1b2",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "d26c2902-e23b-48fa-b542-f0d5534172e9",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "61baab7c-c2b5-477a-aaae-670e5e5d99bc",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "e3aa212d-74a9-4f7d-9dce-3fd098531501",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "50056cc0-83f0-42c0-b45f-622a689ff255",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "caef9686-2572-4fda-9d57-a50da4999b3d",
+                "chosen": true,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2024-12-18_4",
+        "exercises": [
+            {
+                "exercise_uuid": "a5807639-ede0-4a67-8709-b7aeca649057",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "d8d7b32c-7967-4bdb-b1ac-4ff4c45925a1",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "15e0b0ee-b51e-48e9-98b6-8bb7cffce79b",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "267e875e-dab6-472b-b500-f50c9831e228",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "0b08e794-c2b3-46b0-b992-7b2829675536",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "81a2bf6f-deb9-4776-987f-0d23d1db09e9",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "3021ed33-f69a-4b43-aa68-3a18c095e9df",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "cfbaca59-bb03-4b7e-8584-5335900e7817",
+                "chosen": false,
+                "answer_type": "numerical"
+            }
+        ]
+    },
+    {
+        "student_id": "2024-12-18_2",
+        "exercises": [
+            {
+                "exercise_uuid": "7685ffa6-e41e-4cae-98a3-625888529f7e",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "8e7c973e-1e46-44b3-9014-511b04053bd5",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "736f17e6-74f2-4054-942e-4ff4b7ca7cd4",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "e39d39c0-be39-4a25-93e2-b8054b5f8580",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "86e1e3b6-bf50-4065-8cf1-acd3e3648f00",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "87ea71a1-0926-4f6c-81d2-d38b2b9ecea5",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "53b67d98-5586-4255-9cd5-64acc40e716f",
+                "chosen": false,
+                "answer_type": "numerical"
+            }
+        ]
+    },
+    {
+        "student_id": "2024-12-18_8",
+        "exercises": [
+            {
+                "exercise_uuid": "033e573b-daf5-4f58-8129-b8e90a4c90fe",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "b3ed80d8-271a-49e8-8675-33df52ed9732",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "58811f49-e219-47b2-8cd0-0e9cce010e9a",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "b6ea3581-6f06-4ef6-854a-82d10b6428cc",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "1fd44ae1-e44f-44be-b4a4-d71ae2b00a88",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "ee193075-c8ea-414d-99b7-2a044fe98d9b",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "bf557535-785f-425e-b575-748796b3500e",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "93756202-1d6b-403d-a241-90bec34ce040",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "0b81b8ff-466e-4112-aa44-317b536c2f9f",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "8984c378-de63-472e-a7cc-555454f8c687",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "0dfd61d7-9d6e-4363-8053-7325aad3a4e3",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "68f5142a-52aa-4229-9cb8-686d3efb8c0d",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "fa38b0a2-b663-45ec-8c9b-985549f4ff73",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "d36e86bb-b0a3-40b1-84bf-8feca774a958",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "c4bdc88e-5f93-4aa8-8d78-c29a90c74f8f",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "6d2e8cb8-6fdd-4255-8fc6-cf5e56012cde",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "b6768c4f-fb24-4d73-b316-22c9851dfb02",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "3fa60ca4-eae5-4396-b81d-15b3a887f792",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "4ba60bd1-9bf3-4246-9127-874a42522e92",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "cbee487a-d715-4c1c-86e6-333ca5a561f5",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "e2e116c0-38f7-4d6f-b1f2-4c1bebffb78b",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "f6f6637b-6ed3-40b6-91ff-27784bf41397",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "31822e88-b893-450c-927b-2d1b1cbc3661",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "89f4a2d9-7d2f-445b-9383-586b439afd1a",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "244a7948-0322-43bf-8675-5f303ea7f2a2",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "59af5ca3-9bff-4c29-9c43-31249ca8c3b5",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "9c4b65f9-3ffa-4181-8a28-695bfc438008",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "6e4f9e70-f685-4e8d-bece-18284e427946",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "a4cd8b9f-bf27-4800-ab92-89fe756218be",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "228f872e-a47d-4f2d-9de3-0060cba20a51",
+                "chosen": true,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2024-12-18_6",
+        "exercises": [
+            {
+                "exercise_uuid": "8089d51f-1154-460e-8d60-6be8a66c0759",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "a4e039c9-0a78-4123-a540-1cc8590ca0db",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "097848e5-dae3-448d-8d7c-192f3700253a",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "5e460a87-b419-4c53-a05c-656c0d469757",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "de6428b2-8a2d-4bd8-83f9-c8cb345d4688",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "09ecff45-1f86-481b-93c2-596c87830878",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "8ed862b5-f73e-4906-a0ea-a7e91aeb7e86",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "fc650fe4-b2b8-4cbc-9e61-26f8a9ee6c27",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "8dd0768d-c639-4d06-b611-fbdc7c12b966",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "4a230f01-f2c1-4582-b689-53aec787a2a7",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "fbc55d26-6fa4-4a8f-9699-fb5d0a7ebfda",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "117d0ecf-9563-4777-afd9-3c4f35635192",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "512748a6-3e6e-43f8-8969-7195fb2b38d2",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "3456a830-8ff7-4f2a-9baa-c6b44bf0bbde",
+                "chosen": false,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2025-01-09_4",
+        "exercises": [
+            {
+                "exercise_uuid": "936478dd-491c-423d-b4d1-954821e585cf",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "60d4bd6f-9e13-4676-8a1f-10b721d40d98",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "c6ccbc95-7f1a-4bc3-807e-fb531751f7c8",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "7f5dd524-4d86-4374-9bc0-bc4a3db73ff7",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "0fb72f13-aca7-40f9-a3b1-645e3b62aef6",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "7cd78e65-7779-445d-8858-38f639a170c5",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "74215567-b0d8-495b-b6e8-520a750d7301",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "13ef8593-034a-498b-95e3-f01938833545",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "a5748d2a-656a-4987-a366-c41c9230b983",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "658933f2-6e5f-4a23-baff-26f6c477066d",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "1155c56d-967e-4adc-bd6d-a98271f10e39",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "f348eafd-e69d-4794-8cfd-f5e94397c951",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "e7c40169-742b-402b-aed2-2d2a4455a6d3",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "c19ac957-e33b-4524-b452-2d293f748f4b",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "4cfc5323-8283-4184-ba45-a426728aecfb",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "75e77a25-ae49-41e5-941a-63cb3a222094",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "3c15e617-3e94-4cf1-bcb3-28d4d243c6db",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "7f943bf6-258f-4483-9bd7-387f591fc394",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "6ebb1be0-07e8-4a45-ae85-1e462dddad18",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "ff101e5c-ae67-44aa-b3b1-9f551790a23a",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "681907c4-ab1e-4d28-8929-2358fe1626d1",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "b6de956d-d901-4d9c-b28c-3e3f8af4a15e",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "5dcff803-0872-4d04-b43e-284f1ade5273",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "1d53c8a8-4070-44b2-b7c6-30a7ed115fd8",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "e224620e-59c3-42b9-a3c8-1c8139148bc1",
+                "chosen": true,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2025-01-09_10",
+        "exercises": [
+            {
+                "exercise_uuid": "b36de86f-e9af-4b9f-be8e-4b399a4da312",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "65e68b85-dd1f-40fc-804d-4a2bbe578e5d",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "7d5d365e-4e24-435f-903c-1fa55dbb5276",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "46bdc817-7954-4d65-9152-21a53af2af9f",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "c469b4c6-d54e-4f08-abd6-3dde77e18004",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "80ae903a-bcf5-4f7c-b9cc-bd5825dd8b13",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "f7f02c5c-6efc-472b-a4ce-21f14d76c20e",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "bd835de9-707f-44c4-b4db-19fe9541aebe",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "1184802f-732a-4324-b951-1035c867ee0d",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "a070d395-137b-4494-9b6c-219379b34a5e",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "ed68a556-2f18-49f2-bb58-152b04482219",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "0d534a1a-1810-47c0-810f-728efd6dd947",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "5bac3e65-8398-4364-8440-1b60a30e8e4b",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "8dddb89a-7198-4a5b-b7fa-65afb72c051c",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "94aed48a-c3c0-4f61-9bc4-49041be8cec8",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "4efddb2d-14f6-47c9-a18f-b84089389668",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "bd3eb11c-53c5-4cba-8cf2-0aae86928f8d",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "a06a395d-af07-407c-a882-801ac7d946be",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "ddfe9785-63f5-4431-9417-feddb51ea49d",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "1c9fdca9-735f-462c-8e0d-74678ab8207f",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "49c042ee-321d-4933-ac73-d76603cf443f",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "bf64d45e-e0e8-4ff6-8886-e71349005623",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "338c2aa2-2fc8-4c63-957a-610c0c8db257",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "cf5bb236-5443-44bf-a7e9-d54d427aad4b",
+                "chosen": true,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2025-01-09_9",
+        "exercises": [
+            {
+                "exercise_uuid": "f15e1eaf-ffd4-489b-8b03-adf687fe92bf",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "15c4c972-d97c-4dd2-ab1a-3f4ddd488537",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "6f2b951c-7171-4c47-bd4c-98e9eabe7ecd",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "9bed6b29-3878-48bc-858d-d2ef315311e8",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "1665aeb3-93b6-4197-9ab1-77fe4461731c",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "58ac4ca7-cb5c-4202-9d9a-869640be6e0b",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "9fb5875b-452a-4932-a295-51a228a89499",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "cecbdd78-dff7-43ff-85df-9eb7f1ea72ef",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "aed20473-6541-4bc3-b3de-b811e3f9d16f",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "bd8eac20-17a8-433e-8a5d-860b2efb62ad",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "deba57d2-f9a4-450d-b69b-12a2609b3775",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "b5f576aa-507a-4d2e-bec4-c3ccb6e5f5a0",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "37a402b7-915a-41e4-9c64-63a101ca7304",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "d3800546-fcb5-4fc1-92f0-0bce8f771713",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "d3370a1e-113c-46ab-aa92-ceb562916266",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "49eb61a8-afc3-42a0-af05-81322037fcb9",
+                "chosen": true,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2025-01-09_5",
+        "exercises": [
+            {
+                "exercise_uuid": "e1945e55-1d7e-44cf-96f4-ef4a6e5577f3",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "c1163244-49e2-4f86-9ba0-1ac3274e419f",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "0ebdba62-597b-4e78-a5d5-f0b981a3b252",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "0c13d30e-1a14-4aa5-8df3-85916d46c2f3",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "8e69feeb-e14f-4b25-b540-8184f5fd0e06",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "63c67300-05b1-46eb-adf6-d2956f05cc62",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "8c7c03da-1c92-47a9-a040-572f2804a751",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "8ae67d45-34dc-475d-b011-5786a0de9173",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "a12b8d9b-2fd7-494c-ad84-21d1536b6f2c",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "e564f0b3-9b61-4da9-ad74-ca2249745c7e",
+                "chosen": false,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2025-01-09_2",
+        "exercises": [
+            {
+                "exercise_uuid": "76614fe3-c774-4593-9307-773ecc94d90c",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "8c2bb2a0-ef85-495a-afcf-066f1a9daed4",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "dd3132ba-66d5-45a6-8ee2-669f0ecfb28e",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "f3adeab7-ace7-4f89-ac1e-c635db6672c9",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "d3d9ebac-d194-4572-8b8d-6cb99bd58b12",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "cd1cce08-68c0-4752-b1fb-8dc84e2eda1d",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "421f644a-de41-4664-81fb-93aae3429de1",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "92d5db94-a14c-48df-b41e-b60f1f3a972d",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "255b7ede-fdc3-4bc7-9a43-f64cd721b99e",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "97fdda8d-f9b6-4e1f-9cfb-01c67e55ac6f",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "ab4eb474-ead7-451e-8732-573f1e4e5fed",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "74270ad6-aaaf-463c-9f7b-bb883942bb11",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "ae462067-0314-4b89-9a41-d3e8e04c408d",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "1ad10afe-8c2c-4719-a121-05045589d84b",
+                "chosen": false,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2025-01-09_3",
+        "exercises": [
+            {
+                "exercise_uuid": "99f6717c-de2b-4c18-8588-bd0c1235b098",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "5a8615de-5bd8-4fd4-8080-42fb0a135c89",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "e87f4618-6c3a-4f11-b167-b6a4aef6cd21",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "cb475c15-869d-46f4-bc6b-85aa226522dc",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "f6de7afc-6a40-4a9c-a1df-2bd6a2ae11bf",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "971c7208-b16b-4fa9-95a1-05a24831dc07",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "d6c98a21-fb58-445c-8ceb-37a06e0583f4",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "5c2bcbf2-100f-45e9-9b87-0f24d78ec720",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "9f53a9ff-dd7b-425d-b653-1aa3e16462b3",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "004adde5-c1a4-4612-9bb4-5bb4c39d746c",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "608b5968-2b61-4dbf-b934-1a200d696adb",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "853680af-de23-447c-a8ea-7f0db713dbcd",
+                "chosen": true,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2025-01-09_11",
+        "exercises": [
+            {
+                "exercise_uuid": "26b425d1-79a5-4bcb-bab7-d472263d1145",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "7573f58c-1c9f-43c3-9b2c-f48b74091315",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "ff40edab-7ff3-4119-95f7-ff5953acda2f",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "6d1d3f14-c2f5-4fc9-b25c-aeba6a015fe2",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "07cbe177-69b9-4fb1-8da2-de2df0e9a0a7",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "ef2af47b-f65c-49a5-8464-7c777348c3d3",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "525b4b80-0f5c-483a-864c-0e4152c9fdb3",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "3336788a-dc7a-4d95-9533-1d743d67f5d2",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "c0af2868-6f1e-49b9-aba5-991dacf2bb3b",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "85b043ba-1df0-4644-8783-7dedb0e6b6a3",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "202cc304-20f8-4bbc-bf33-aadc3bad34f3",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "2c0aac54-b2f4-4d86-98e2-067998a9ef12",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "49fa6c0f-7970-4773-bb50-c3aad4151a9b",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "47ee60c7-778a-48a3-a898-afa5fb8cec55",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "8317fd45-2448-416f-af4c-0ea40ab145f7",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "2894d0fc-ecb7-4e0d-85d9-48b8969a3e1f",
+                "chosen": false,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2025-01-09_6",
+        "exercises": [
+            {
+                "exercise_uuid": "6f8040be-a221-4f4d-a198-c91ead03a23c",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "d6ecb845-1db8-4b67-8153-ca058cdd3686",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "5654e477-7ff8-445b-b5fa-f637aa87e9d0",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "2d26a912-98d3-438f-88b0-7c5cf158c48a",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "39da2108-b3cc-4227-ab54-efa0ccb6077a",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "26ced291-b491-4311-8b49-9d54ca7c493a",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "8f83b528-c494-43a1-8332-63178a752614",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "09c43b19-a4e3-4111-b551-a7596a4847cf",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "611cdfe8-db31-485b-a116-afca505a39ba",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "de3007c9-f4aa-4c23-9f91-ba119d131380",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "b98ab7b6-6c51-428b-99c5-7163695537ea",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "491d9923-d8df-4e66-b341-985bd99386e0",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "ae12369f-809e-4159-bf7e-322d903d951d",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "5c92989a-0436-4d93-8913-39fd43198541",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "a6048bbd-9b2c-4b27-a05d-4d1a3d887477",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "6432ddf3-4004-4824-87ce-46ab86a68a64",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "a5d92970-ddda-460d-a3e0-504f451327a3",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "a4cf8a28-7f50-4e7e-aabf-9040ccd46629",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "77a449ff-fd26-42ce-b213-04c823cee98d",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "f8911324-9ecd-4c1a-8fd7-e312beeefe38",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "319d54bc-545b-41eb-b2f8-441074863cb0",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "52a02c50-4d4d-47a9-96fb-4c4c1ac11521",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "39592a2e-740c-4ae3-bdc5-f5aa414d5594",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "0104db07-3195-43cd-a529-6075ad9c7aae",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "7405ce0b-f9f6-4b1b-81d4-2f49fa40b0ee",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "75347733-18a5-4013-9ce9-95fe2bda9d0f",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "1af20b5a-3535-40f8-961c-b476b301b1a6",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "c25dcd60-1c61-4ebe-9060-7ee1dc143aa2",
+                "chosen": true,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2025-01-14_8",
+        "exercises": [
+            {
+                "exercise_uuid": "4ada3def-6c86-4432-979f-73fdfb4476f1",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "2315decf-a4fb-420e-b894-7e488ab0345a",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "fea33db6-bb31-457a-ab21-0a0fb409d879",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "17a05163-c944-40d0-a15a-29fa0eb8d48f",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "b2817c14-41e9-40b2-a466-0c3bf6ac36cc",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "ad2bde62-5d86-4b2e-8673-54941825ae19",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "9fd83035-4a06-41ba-99de-8f9641d073ec",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "22bb003e-5bd9-4224-81e4-a9cf131a2764",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "fb6630de-8c75-4403-ba0f-13d87ebcf76a",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "8f32cc96-1279-4188-9bcd-b5306f81fa94",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "9c41afe2-af13-49a1-8930-e7af4dc45f0d",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "914f43b4-40d0-472b-80b4-3181bc2f2d13",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "7d902667-f1df-429c-b162-434c203eff4c",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "a2d2e2e7-db74-458c-a5bc-b7411440625b",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "d2ac407c-5245-4721-8d51-5978e65a9bd7",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "4d0651d1-e994-47aa-b296-c51613c39121",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "dce6c8df-b3ba-431e-b98f-1bf677874a58",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "c1e9f885-655b-4804-b9bb-acca84c684b9",
+                "chosen": false,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2025-01-14_5",
+        "exercises": [
+            {
+                "exercise_uuid": "8d579292-6f9c-45f6-964f-dff6e803be23",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "1bac2611-a710-4d26-a403-0015227dfd73",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "780fa02e-a1d9-49a5-a5c1-db62310a2792",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "6175843a-283d-41ff-a418-2342005fa029",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "41d4ac1e-fb68-477a-8068-ffc8c833b8ba",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "975fead5-87ea-4f8b-8bc8-9bd0d579764d",
+                "chosen": true,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2025-01-14_2",
+        "exercises": [
+            {
+                "exercise_uuid": "25128da3-e4f5-4435-92e7-058ec0a86f6d",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "e6124ba6-d5ee-4600-9542-b28b31668b3e",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "a0a153f3-881d-4f51-b527-f8c3ee16176b",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "a895d757-1529-4c60-977c-71985439faa7",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "cdc120ad-51f5-4ac4-b8ef-7551fc458905",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "3b5efaae-dd86-4413-b341-e9162d0c36bf",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "77fc7a95-3f18-45ce-89b5-cf26291a379a",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "c1913bc5-5570-4f70-b793-6a231a82af29",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "6fc80eb0-414b-413a-9e22-1a6a647caab4",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "f9e65c78-f5de-4906-b40c-2cfc75c2b704",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "f939f8e8-7278-4bbf-87ec-ce77d13851ce",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "05924e37-2c36-49d6-b6e2-e023823879cc",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "1725ba7a-39c9-4049-bfa1-201d3bd3e693",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "642b5ddb-d904-4e60-8344-814459d7842d",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "f8993eb2-5408-431d-a396-7197c5d1a09d",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "6aceaa35-37ea-482f-aeb4-a7badcf3a554",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "76563a95-5e7f-4f94-94d1-300ad8f07f9b",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "37880654-c7ad-43e7-9061-0249182c3373",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "aa4d494b-8a85-4529-9976-13e46478aba2",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "89213cdf-b71d-49e3-ae03-44dc85018260",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "2e4ca5d0-5ef8-4c6b-92f2-f1820a3450fd",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "bdbeefd6-1cc8-45c2-8625-f50fad453677",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "a9296dd8-984b-4e43-ae17-5c034496311d",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "d022293e-3260-49e4-a822-6a0a0f308c22",
+                "chosen": false,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2025-01-14_11",
+        "exercises": [
+            {
+                "exercise_uuid": "245559e2-d673-4588-9523-48072393d936",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "3c3ea928-273f-4be9-aa6c-56c7f23ad7af",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "25f31f75-a06a-4f54-8925-f0a5586740b2",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "f45bec47-a3a5-475f-ac64-76cde33a2086",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "ae7d45f9-eda0-4979-89bb-bb9499302b48",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "a6e7348e-4b3b-45db-809f-4bcfa7b289bf",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "8ffb87b8-46a8-4317-8032-21c27c4400a3",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "97483bec-128d-4d9f-beef-e5043e9c4764",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "1b3f3670-0907-490f-b10d-dd6fa15d3906",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "7252788c-eed3-443c-b2e6-cd62633a3623",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "e513fcd8-2c68-4024-b91e-7a2cfc9fe7f8",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "8a4b68a0-ef47-4deb-aecb-91e028f02f62",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "43e09cef-5ca1-474a-af8a-b62438f22d13",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "47210526-2690-43a3-a5f0-f32f146ced1d",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "96c38d42-85f8-4b04-b1eb-8a3377ca4486",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "6ae29572-c072-4bbe-8166-6e334546614f",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "5efeafdd-5961-48c4-8e7d-c90308bb4b0f",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "f9cf1659-b843-4662-ab16-10c0a9892a55",
+                "chosen": false,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2025-01-14_13",
+        "exercises": [
+            {
+                "exercise_uuid": "ebd165b2-ae82-458d-a5aa-eb2c9fdf5782",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "ffd43cab-a571-4d24-adc8-1c4fa10a676e",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "c944ea31-ca67-4b23-858f-e273de1a41c2",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "f51113b1-974b-4763-b54d-45903ffdc8cd",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "0106157c-2ab5-434b-85af-721f7089f070",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "ff5e3fb0-23ca-4ed9-98d7-34ebc0b274f9",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "460542cd-dcb8-4aaf-9296-df212e55333e",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "85b73cd1-126d-4c0f-be95-63128b4acd5e",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "bbe14cb9-355c-4a2d-b6e0-110bdfbd0c75",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "d9f47e3e-fd18-4687-8235-2a2703b44f97",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "a53858f5-ff58-4bfd-bcf8-b95ff50af027",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "1b1897c3-176f-4360-bad0-19fc93c2de04",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "5c403e6d-98ee-463e-9374-f6a1aea8acdc",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "543c3895-b7ef-4b65-8885-fc47d8dc2a91",
+                "chosen": true,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2025-01-14_3",
+        "exercises": [
+            {
+                "exercise_uuid": "f1886427-4c54-412d-98e5-9c7e27eba061",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "a784dc24-5fc6-47ca-b061-f4ba6d2e5400",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "e734e562-6257-48f3-9ea1-e3df56ed4118",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "1b570a24-d29c-4642-bbd0-93d8547b0f94",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "ed4de014-7a0e-499a-b35a-e855f564fd51",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "3e1b3a9e-9c8a-4263-97f2-6a01ed60cfe9",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "2a0f47f4-de7d-4690-98f9-65817b4b2ce5",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "b86d932d-2bdb-4df3-bf7d-1a248e7d8682",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "a143e104-822f-4c84-baa3-b53598246a93",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "99f4a7a4-5b0e-4eed-9561-8c3aa530ff2a",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "de023055-2718-4a01-83c3-cf0017e07471",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "7d589092-5456-4c54-b3c1-17c17515446f",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "a842bb78-86d5-4052-9671-9123ff0e757f",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "029b86cf-2080-4095-a73b-0b4ef56567f4",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "be395c71-7282-4159-8b07-db1537465f67",
+                "chosen": false,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2025-01-14_10",
+        "exercises": [
+            {
+                "exercise_uuid": "37e6fe19-2a71-4edd-9d40-4ca5749db428",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "b491f097-4cf6-4403-bce2-21d1369ebe28",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "5b83f828-4a55-4be3-8733-f50f277697ab",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "6cbdfa8d-4b18-44a6-b402-e2a39bc68578",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "6d77a4f7-2b65-47f9-bfc6-66d818c06213",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "9f92922f-6b44-431d-b5b9-d17f99cc8f82",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "29785242-8f17-400a-9f64-c03fc4a9f266",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "6b9b84c0-da7f-4154-b916-895b825f3dc1",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "a142ebf2-8d65-4c42-b74d-ba595ee204a1",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "bd0a105d-b05b-4a54-a513-0aaf3c162f73",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "ceabea62-217c-4380-ad1c-b04c2b667271",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "5e6bda32-ce50-4bd2-bd97-6710761ad132",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "287633f3-d4bb-4bc3-858d-f8c51ba99f3d",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "8bf44539-a815-44bd-9730-41a3962db553",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "bc3e0f62-9d31-49e8-b492-0b732085db06",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "3a16e3fc-7a30-4077-8cb0-6bdb60852a28",
+                "chosen": false,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2025-01-14_18",
+        "exercises": [
+            {
+                "exercise_uuid": "63fc589f-62be-4bbb-8725-3c882aa61e4a",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "2beb6d41-cf90-4bab-81d4-2973321fd363",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "15010946-c18a-4cad-b0af-18ef66604f09",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "ed908931-4e75-4d6f-bde2-e7c30c462bb1",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "84b2d21e-cf1f-429f-b493-e04d1653694a",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "e58afc06-0ef1-4f0d-a0ec-e374132ac6b4",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "907771c1-fec6-41c9-85aa-38c7cb1920de",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "5650f79f-1e2b-4b34-bc01-e862cb3800fb",
+                "chosen": false,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2025-01-14_12",
+        "exercises": [
+            {
+                "exercise_uuid": "87da29b3-5969-46f3-b42a-2c5dc93e38b6",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "b8569de8-7be3-4065-b6d2-600b52a8c03c",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "8592f09b-9f5f-4fcd-bcb3-6fca712e0488",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "bd052c2b-1237-4c8b-978a-9519ae7e12ef",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "38a073e8-20a2-45d7-b559-2fd206dee13a",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "37c92bff-ac03-487a-baa3-41de7794bf81",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "2ca295e2-474e-4d4c-9fdb-827becb599c2",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "2491fc14-055d-47b5-bcb0-cb3f0b263160",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "b0ee97ff-8e19-4180-add2-96dd2950bc9a",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "40de00d6-507e-4d6d-9e4f-9596dab0fe40",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "c31d6b25-04b2-4f1c-b4b0-03b26ef551c0",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "5fac9f10-3b0a-4169-a96e-aaaa98779f01",
+                "chosen": true,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2025-01-14_15",
+        "exercises": [
+            {
+                "exercise_uuid": "d6c63e5b-b04d-4b7e-9012-eee2dcb71a80",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "918591fe-b3b9-42b0-bdad-1d3ce3636002",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "b5f151b5-589e-4259-9d2e-12ccf302290a",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "0740730d-5903-40d1-aa88-4f96ec9d8c4a",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "4784b867-1a37-42d3-a155-f67afc9d2ad3",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "a5c78dc0-0159-4538-8806-43855ec463c1",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "cac329a4-83cd-4dc7-88fb-e9220a96ea11",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "36e155f2-d338-4ab9-9480-97979ae601b8",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "29eb2655-cc81-4758-bc47-c82073c28ece",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "c35e6a1c-ff0a-41d2-8550-b147d8d44d24",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "1fdac8c0-e48e-4f57-8c69-e752edfa76fc",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "e4260b75-cf9f-4d13-96df-2193ec987ba8",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "3ad23e7e-f860-4408-8327-a66d0676ef61",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "dee8459b-ed4e-4ef6-a2b3-84efea0aa158",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "3a7122b7-d003-4691-8f17-440f6ffd3fd8",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "5d860410-8bfb-496a-93ef-183e89e2b8f9",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "4d06f21a-fdb7-4bff-be40-c9f6856418eb",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "679b82a5-fa48-46f9-bdd1-bf13c38b4774",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "e1d8e329-3151-434e-a8f6-41b722c2151b",
+                "chosen": false,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2025-01-14_17",
+        "exercises": [
+            {
+                "exercise_uuid": "c6297c77-763c-46b6-bebb-4f01ef54f3b7",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "a356bdcd-dd05-4199-9859-f3c770b77b32",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "134f4d87-5e3a-44d1-ba58-c975bbbbcd29",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "4d379f45-02df-4e65-9f09-47ebed026332",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "67f6407e-fa99-4601-b10c-9f322f052e05",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "1adaada6-b38f-4964-a786-cd915df79d4c",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "e6915ba0-3731-4ec1-a2b9-5365fd50a184",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "059240b9-12c5-4595-8109-7c37fb7aba6f",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "ec713190-6b96-4595-a6a1-3d9de7e4317f",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "f4c100bc-ab78-4b82-b21e-66008757e587",
+                "chosen": false,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2025-01-14_14",
+        "exercises": [
+            {
+                "exercise_uuid": "dc70388e-74f7-4ec5-8490-1a359241b8f1",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "14a6bccc-e9be-435c-bc49-dbd4aae6e6f5",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "1a179fcd-5e27-470e-99ac-0de9a86eed43",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "a20db51a-61c5-447f-aa43-dbff344559b8",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "bebabe57-2999-4c42-8e5e-7c82d6b4d822",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "5dc88949-47c4-4fa7-9f14-004910fc7531",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "e6535b0c-64b6-44ea-b989-6616a336945a",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "2af60e52-ee8f-46c0-8fc1-b7a2bc00ea94",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "62753742-5a75-4155-8f0a-849a3fa3acf0",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "f4e306c5-eaa7-4bb8-9a8e-96254f11ab06",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "1bc11c8e-2ede-4223-93f1-773f538f7550",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "3b64054a-b68d-4166-9300-2f75044d6caa",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "765c5595-0993-40ee-9361-d2d92a87b6c2",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "9879c060-1e2f-42a6-b541-de6f3c5c84ce",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "267e261d-56e3-4781-8bf9-809d8fe070ae",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "3e9681a5-62dc-4b0f-bab2-996cb5484699",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "b41bf855-9e3a-47a7-ad76-bbdb7e9206aa",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "bcc49020-4e8f-42e7-b27f-0e206c9deca6",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "0a49c5f3-1367-4113-aafd-6432ea3046e2",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "98452535-78d2-4eed-9399-8eeed12fc195",
+                "chosen": true,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2025-01-14_1",
+        "exercises": [
+            {
+                "exercise_uuid": "b8d3df55-3e75-48e8-970e-18439987063e",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "81fbb04d-8f31-43c6-a36a-34139c28dbad",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "5e701b7d-139e-4ba9-bfdc-ffd55d0adac9",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "beb6f289-9691-4484-9e33-53a7449be360",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "f3ae10cf-996d-4fe7-8e99-027573ec7070",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "a4f9d4f1-d844-46ad-889f-e4f5eb7c6ab2",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "c0dd8a87-a690-483a-b4b1-5fcb59307645",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "e2e4763f-986c-4a4d-9284-b9f6019a8197",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "f07d7b69-d3b2-4cf2-89bd-2e96189dd3dc",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "45d4ba5e-8177-4fc8-9458-84a9ea101321",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "e87f92b9-60cd-4054-a8e6-f31684e547be",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "898a5687-2f42-4097-a5a3-eb9178aed92b",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "683ad1d3-75fd-4438-8916-86f54c35fb49",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "5722ad90-dfe1-4e79-967f-e9800fbddbcc",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "589bffdb-9d58-415b-8a2a-eb56210a8bb9",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "aeb6355c-f020-4405-9c87-457f307964d4",
+                "chosen": false,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2025-01-14_6",
+        "exercises": [
+            {
+                "exercise_uuid": "305dc17e-ab56-4027-a761-528a1ba0d1b4",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "eb5b6ff0-fb51-47ab-a10f-c40d18111b31",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "6a119ed5-0c3e-4f45-9b23-ead742466598",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "ad86bbe2-6b12-4f44-a54f-c5ecd405cc0c",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "00d3bb5c-fa36-4645-adad-9d45d6b493fd",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "24eb65fc-f3f4-4ef7-8987-498ecadb0138",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "d58fa8af-6fca-4c8f-8d6f-f51083f540cb",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "4862b198-92d7-4bde-a4ce-188273d43cf7",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "404f67a4-6009-45b6-a3d5-f8ecd394bd69",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "eb86e3c3-302b-4b63-8de8-a3f115586f2b",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "a8f97efc-6284-4c56-8be0-7d57aaf81391",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "7e5c2fe8-c083-41e9-8337-720ab1e15d24",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "9bb1afe0-45a8-402a-9027-787eb2c5bdfd",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "f64bcb44-ab40-4d86-820f-a6cce5365248",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "fd3ad050-cb59-4cb9-bc6f-626ee3277ef0",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "601df25c-5f42-43d2-9115-44c040940ea4",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "0a19e224-acff-4670-91ac-4c234ab2b58f",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "85180e45-2732-438c-aee6-fa5c9629c2a7",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "632b5e84-8786-4c32-a2a6-8de463f692c3",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "af96d230-c8e4-48d9-bb0d-e87a2bcbbf25",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "9531ffc7-cef2-40d4-ac17-101943814689",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "0ae998a1-e6f8-4871-81cd-c09b8e4c7452",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "d32d6e31-daa6-475e-8e26-0d268ef5a0df",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "3b99ea3c-d845-4611-b1c3-9bd685d191b2",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "078dd9ec-7df8-41c7-b632-ba88be05c3b8",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "8e0719d7-f0cf-41eb-9d47-99ea7eabf1da",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "d3ce9c7f-daed-420b-940b-7db7227954af",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "e351f89a-2a55-415d-bd30-b4ae1991e2b7",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "c5d113b4-5734-4d6b-8946-7dd116a6ca1f",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "8948c88b-72ab-46d8-9bf8-76555c084e04",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "617e8bad-32ce-4d1e-a8a9-c33fd9d34c6a",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "ec43a6cd-c470-4a21-8603-dce0b96015a7",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "35ca1da0-9928-48a7-b148-892a45969ce8",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "a06a7c80-6516-443a-a9b3-7f661fe4b9b1",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "5446f843-b19a-4678-9e04-f8906b38733e",
+                "chosen": false,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2025-01-14_9",
+        "exercises": [
+            {
+                "exercise_uuid": "e55d0548-950d-4045-a20c-66d3baa22e6c",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "a58f52f1-9487-4dbd-9465-3601d86a6fca",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "4eee5572-fbf6-41af-a8dc-a69c369cd3bf",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "c3a424dc-85aa-4d8b-a89e-be4b309b6a46",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "c3235fcb-fb82-4971-8db1-882b78581357",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "83faa650-5f80-43f4-9303-81717c8c892a",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "80e47844-9e6b-45f7-8631-d1f13d0cd8d0",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "8b49c523-5675-489f-82be-b601162a5bf3",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "a43ced07-3198-458f-8e39-3e88f2f29f29",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "c5742e2b-e1c4-4dac-b14a-fc58e18a1998",
+                "chosen": true,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2025-01-14_16",
+        "exercises": [
+            {
+                "exercise_uuid": "4daabedd-90b6-47e4-8e60-ac7a540317dc",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "011f9694-4c34-4530-876c-1b90d80fae90",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "fee65dc3-03fb-4994-9770-69e89732b806",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "c15aa8a2-5efa-405f-b81a-bf3dddaf64ff",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "66504265-aa09-446d-9b31-bf08118f9392",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "23078d13-f58e-46e0-854a-fb9465780d34",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "4992defc-09a2-452b-8b18-bbd54d98490d",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "eaeee516-ef72-4d28-be97-aee0c5abcfd3",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "17c9939c-6257-46b1-9fb7-ad772997f0da",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "6cb0e446-e896-415c-83ba-4e5d5108a433",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "5380c080-4baf-40dd-a79c-eb1f26ab6f94",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "4e24dd6c-29ea-4d1e-9cb0-7fceb792f42b",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "6d536474-25f4-4c54-832d-60b99368d360",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "00d5f4a7-4342-4ea7-979a-53a796f953bc",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "3ae3e29d-1114-457e-a674-8577436ed68a",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "96c17ed9-2dd1-4c60-ae40-7c598a946cfc",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "4b7e3c67-d4b6-4e81-a696-fff01c3d30c7",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "12451369-bc5e-4cf3-9ace-05a3891b3e2c",
+                "chosen": true,
+                "answer_type": "radio_button"
+            }
+        ]
+    },
+    {
+        "student_id": "2025-01-14_4",
+        "exercises": [
+            {
+                "exercise_uuid": "31ba6436-efef-4fc3-a182-3cfc6549054d",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "ae261d0f-216f-4dc5-8105-7305731125aa",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "dfdc278e-b66f-48da-b03c-1f879f3eb706",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "5a47b338-f063-4afa-8ebc-3641a75da555",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "c1332a5d-0fc3-45f4-95a7-fc5a86366575",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "b1a36f75-c95e-4baf-bd1d-6a2213e78167",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "4bcf7bb6-c3e7-47c4-8194-01f06b8c4888",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "bc78d270-df2c-4b9a-8600-1d0efcee9d09",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "f716c752-eea8-4b76-abd7-fbfc61abf7c0",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "24253232-59ca-4c9e-8974-98f379a679c5",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "125df253-3f21-4d34-be7d-12b318e3b828",
+                "chosen": false,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "c1565cb8-9d8b-4470-a6c3-de5c2ca58bb6",
+                "chosen": true,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "f5d60f98-5586-4a33-ab99-523727fba37d",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "58a88726-57f1-4a68-8270-0cc15ad474e5",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "f665c661-9787-4c64-b000-a83d7d03106d",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "a9d75dbc-3d60-4d09-8d4f-67deffcbc82c",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "e922eda2-6a59-4c7f-967e-08b1f3f2c1af",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "a97c41fd-a110-4ca9-a372-812172c72f7d",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "1b8ffa17-adc8-44ec-b069-36a74e1e25ed",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "7649aaf1-b52e-4f9c-8fe9-1e5d6d2be75d",
+                "chosen": false,
+                "answer_type": "radio_button"
+            },
+            {
+                "exercise_uuid": "5041a581-ecff-4480-9b6c-c497dd5ed69c",
+                "chosen": true,
+                "answer_type": "numerical"
+            },
+            {
+                "exercise_uuid": "9e723c45-c551-4cb0-93dc-8b72cf6721f5",
+                "chosen": false,
+                "answer_type": "radio_button"
+            }
+        ]
+    }
+]

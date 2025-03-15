@@ -60,6 +60,7 @@ class MetricEnum(BaseModel):
         """Convert input values to a string representation."""
         # Always convert None to NOT_SET
         if v is None:
+            logger.warning(f"[NORMALIZATION] {cls.__name__}: Converting None to {cls.NOT_SET}")
             return cls.NOT_SET
 
         # Get all mappings
@@ -79,7 +80,7 @@ class MetricEnum(BaseModel):
                     return str_val
                 # Log warning for invalid numeric value
                 logger.warning(
-                    f"Invalid numeric value for {cls.__name__}: {v} (type: {type(v).__name__})"
+                    f"[NORMALIZATION] {cls.__name__}: Invalid numeric value '{v}' (type: {type(v).__name__}) -> {cls.INVALID}. "
                 )
                 return cls.INVALID
 
@@ -88,7 +89,12 @@ class MetricEnum(BaseModel):
             v_lower = v.lower().strip()
             # Check string mappings
             if v_lower in mappings["str"]:
-                return mappings["str"][v_lower]
+                mapped_value = mappings["str"][v_lower]
+                if mapped_value in [cls.NOT_SET, cls.INVALID]:
+                    logger.warning(
+                        f"[NORMALIZATION] {cls.__name__}: Mapping string '{v}' to {mapped_value}"
+                    )
+                return mapped_value
             # Check direct match with valid values
             if v in cls.get_valid_values():
                 return v
@@ -99,7 +105,7 @@ class MetricEnum(BaseModel):
                 pass
             # Log warning for invalid string value
             logger.warning(
-                f"Invalid string value for {cls.__name__}: {v} (type: {type(v).__name__})"
+                f"[NORMALIZATION] {cls.__name__}: Invalid string value '{v}' (type: {type(v).__name__}) -> {cls.INVALID}. "
             )
             return cls.INVALID
 
@@ -108,7 +114,9 @@ class MetricEnum(BaseModel):
             return v.value
 
         # Log warning for invalid type
-        logger.warning(f"Invalid type for {cls.__name__}: {v} (type: {type(v).__name__})")
+        logger.warning(
+            f"[NORMALIZATION] {cls.__name__}: Invalid type '{type(v).__name__}' for value '{v}' -> {cls.INVALID}. "
+        )
         return cls.INVALID
 
     @classmethod
@@ -403,6 +411,7 @@ def validate_strict_bool(value: Union[bool, int, float, str]) -> bool:
 
 # Mapping of metric IDs to their expected value types
 METRIC_TYPE_MAPPING: Dict[str, type] = {
+    # TODO: switch implementation to use control_type field of metric
     # Boolean metrics
     "task_is_clear": bool,
     "task_is_solvable": bool,

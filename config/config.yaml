@@ -28,12 +28,15 @@ evaluation:
     metrics_file_for_lookup: "metrics_002"
   analysis:
     # aggregated_annotations_file: "2025-02-21_16-58-24_aggregated_annotations.json"  # Name of aggregated annotations file in output/aggregated_annotations/
-    aggregated_annotations_file: "2025-02-28_17-02-35_aggregated_annotations.json"  # Name of aggregated annotations file in output/aggregated_annotations/
+    # aggregated_annotations_file: "2025-02-28_17-12-22_filtered_aggregated_annotations_final.json"  # Name of aggregated annotations file in data/
+    # aggregated_annotations_file: "2025-06-01_17-09-09_aggregated_annotations.json" # with corrected assignment of realistic-data-used
+    aggregated_annotations_file: "2025-06-02_21-58-50_aggregated_annotations.json" # corrected llm-solution-generated counts
     steps:
       correlation:
         expert_technique_id: "expert/kortemeyer" # Expert technique ID to use for correlation analysis, all other techniques will be correlated with this one
   reporting:
-    analysis_file: "2025-02-19_21-30-33_analysis.json"  # Name of analysis file in output/analysis/
+    # analysis_file: "2025-02-19_21-30-33_analysis.json"  # Name of analysis file in output/analysis/
+    analysis_file: "2025-06-02_21-58-50_analysis.json"  # Name of analysis file in output/analysis/
 
 # Model configurations
 models:
