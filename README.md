@@ -13,13 +13,19 @@ LLM-based evaluation framework for physics exercises generated with LLM chatbots
 
 ### 2 - LLM Evaluations
 
-We ran LLM-as-a-judge evaluations with different models for the metrics ([metrics_002.json](data/metric_versions/metrics_002.json)) on [dataset.json](data/dataset.json) with different LLMs to obtain the evaluation data. The results are aggregated in [filtered_aggregated_annotations_final.json](data/2025-06-02_21-58-50_aggregated_annotations.json) together with the expert annotations.
+We ran LLM-as-a-judge evaluations with different models for the metrics ([metrics_002.json](data/metric_versions/metrics_002.json)) on [dataset.json](data/dataset.json) with different LLMs to obtain the evaluation data. The results are aggregated in [aggregated_annotations_final.json.gz](data/2025-06-02_21-58-50_aggregated_annotations.json.gz) together with the expert annotations.
+
+For use, unzip [aggregated_annotations_final.json.gz](data/2025-06-02_21-58-50_aggregated_annotations.json.gz):
+
+```bash
+gzip -dk data/2025-06-02_21-58-50_aggregated_annotations.json.gz
+```
 
 See [Using the Pipeline](#using-the-pipeline) for instructions on how to run the LLM-as-a-judge evals.
 
 ### 3 - Analysis
 
-We ran `poetry run analyze` on [filtered_aggregated_annotations_final.json](data/2025-06-02_21-58-50_aggregated_annotations.json) to obtain general statistics as well as correlation and classification scores in `output/analysis`.
+We ran `poetry run analyze` on [aggregated_annotations_final.json.gz](data/2025-06-02_21-58-50_aggregated_annotations.json.gz) to obtain general statistics as well as correlation and classification scores in `output/analysis`.
 The final analysis results used in the thesis report are additionally saved in [analysis_final_filtered.json](data/2025-06-02_21-58-50_analysis.json).
 
 
